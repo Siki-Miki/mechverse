@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { Check, Plus, RotateCcw, TriangleAlert } from "lucide-react";
+import { useI18n } from "../../../i18n/I18nContext";
 import {
   FORCE_UNITS,
   type ForceSpec,
@@ -19,6 +20,8 @@ import {
   type DraftField,
   type ForceDraft,
 } from "../lib/forceDraft";
+import { translateValidationError } from "../lib/mechlabI18n";
+import { IsolatedText, renderIsolationMarkers } from "./Ltr";
 
 interface ForceFormProps {
   mode: "add" | "edit";
@@ -44,6 +47,7 @@ export function ForceForm({
   onLiveChange,
   onCancel,
 }: ForceFormProps) {
+  const { t } = useI18n();
   const formId = useId();
   const [draft, setDraft] = useState<ForceDraft>(initialDraft);
   const [touched, setTouched] = useState<TouchedMap>(untouched);
@@ -125,7 +129,7 @@ export function ForceForm({
     if (!message) return null;
     return (
       <p className="ml-error" id={`${formId}-${field}-error`} role="alert">
-        {message}
+        <IsolatedText text={translateValidationError(message, t)} />
       </p>
     );
   };
@@ -135,19 +139,23 @@ export function ForceForm({
       className="ml-form"
       onSubmit={handleSubmit}
       noValidate
-      aria-label={mode === "edit" ? "Edit force" : "Add force"}
+      aria-label={mode === "edit" ? t("mechlab.forceForm.editAria") : t("mechlab.forceForm.addAria")}
     >
       {mode === "edit" && (
         <div className="ml-edit-banner" style={bannerStyle}>
           <span className="ml-edit-banner-dot" />
-          Editing live — changes update the canvas and results.
+          {t("mechlab.forceForm.editBanner")}
         </div>
       )}
 
       <div className="ml-field">
         <div className="ml-label-row">
-          <label htmlFor={ids.magnitude}>Magnitude</label>
-          <div className="ml-unit-toggle" role="group" aria-label="Magnitude unit">
+          <label htmlFor={ids.magnitude}>{t("mechlab.forceForm.magnitude")}</label>
+          <div
+            className="ml-unit-toggle"
+            role="group"
+            aria-label={t("mechlab.forceForm.magnitudeUnitAria")}
+          >
             {FORCE_UNITS.map((unit) => (
               <button
                 key={unit}
@@ -169,7 +177,9 @@ export function ForceForm({
           onChange={(event) => handleChange("magnitude", event.target.value)}
           onBlur={() => markTouched("magnitude")}
           inputMode="decimal"
-          placeholder="e.g. 5"
+          placeholder={renderIsolationMarkers(
+            t("mechlab.forceForm.magnitudePlaceholder", { value: "5" }),
+          )}
           autoComplete="off"
           spellCheck={false}
           aria-invalid={errorFor("magnitude") ? true : undefined}
@@ -180,8 +190,10 @@ export function ForceForm({
 
       <div className="ml-field">
         <div className="ml-label-row">
-          <label htmlFor={ids.angleDeg}>Direction angle</label>
-          <span className="ml-hint">CCW from +x</span>
+          <label htmlFor={ids.angleDeg}>{t("mechlab.forceForm.directionAngle")}</label>
+          <span className="ml-hint">
+            <IsolatedText text={t("mechlab.forceForm.ccwFromX")} />
+          </span>
         </div>
         <div className={`ml-input-affix ${errorFor("angleDeg") ? "is-invalid" : ""}`}>
           <input
@@ -190,7 +202,9 @@ export function ForceForm({
             onChange={(event) => handleChange("angleDeg", event.target.value)}
             onBlur={() => markTouched("angleDeg")}
             inputMode="decimal"
-            placeholder="e.g. 30"
+            placeholder={renderIsolationMarkers(
+              t("mechlab.forceForm.anglePlaceholder", { value: "30" }),
+            )}
             autoComplete="off"
             spellCheck={false}
             aria-invalid={errorFor("angleDeg") ? true : undefined}
@@ -206,14 +220,16 @@ export function ForceForm({
       <div className="ml-field">
         <div className="ml-label-row">
           <span className="ml-label-text" id={ids.pointLabel}>
-            Application point
+            {t("mechlab.forceForm.applicationPoint")}
           </span>
-          <span className="ml-hint">x, y in metres</span>
+          <span className="ml-hint">
+            <IsolatedText text={t("mechlab.forceForm.xyInMetres")} />
+          </span>
         </div>
         <div className="ml-point-grid" role="group" aria-labelledby={ids.pointLabel}>
           <div className="ml-subfield">
             <label htmlFor={ids.x}>
-              x <span>(m)</span>
+              <IsolatedText text={t("mechlab.forceForm.xLabel")} />
             </label>
             <input
               id={ids.x}
@@ -231,7 +247,7 @@ export function ForceForm({
           </div>
           <div className="ml-subfield">
             <label htmlFor={ids.y}>
-              y <span>(m)</span>
+              <IsolatedText text={t("mechlab.forceForm.yLabel")} />
             </label>
             <input
               id={ids.y}
@@ -253,7 +269,7 @@ export function ForceForm({
       {mode === "edit" && !validation.valid && (
         <div className="ml-form-warning" role="status">
           <TriangleAlert size={13} />
-          <span>Invalid input — analysis keeps the last valid values until fixed.</span>
+          <span>{t("mechlab.forceForm.invalidWarning")}</span>
         </div>
       )}
 
@@ -261,19 +277,19 @@ export function ForceForm({
         {mode === "edit" && (
           <button type="button" className="outline-btn ml-btn" onClick={onCancel}>
             <RotateCcw size={13} />
-            Cancel
+            {t("mechlab.forceForm.cancel")}
           </button>
         )}
         <button type="submit" className="primary-btn ml-btn ml-btn-primary">
           {mode === "edit" ? (
             <>
               <Check size={15} />
-              Done
+              {t("mechlab.forceForm.done")}
             </>
           ) : (
             <>
               <Plus size={15} />
-              Add force
+              {t("mechlab.forceForm.add")}
             </>
           )}
         </button>

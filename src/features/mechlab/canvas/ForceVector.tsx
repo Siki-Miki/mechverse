@@ -1,6 +1,8 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { useI18n } from "../../../i18n/I18nContext";
 import type { ForceUnit, ResolvedForce } from "../engine/statics";
 import { formatNumber, trimTrailingZeros } from "../lib/format";
+import { renderIsolationMarkers } from "../components/Ltr";
 import {
   arrowGeometry,
   worldToScreen,
@@ -120,6 +122,7 @@ export function ForceVector({
   onSelect,
   onHandleDown,
 }: ForceVectorProps) {
+  const { t } = useI18n();
   const start = worldToScreen(view, force.x, force.y);
   const end = worldToScreen(
     view,
@@ -200,7 +203,7 @@ export function ForceVector({
             data-handle="point"
             onPointerDown={(event) => onHandleDown(event, force.id, "point")}
           >
-            <title>Drag to move the application point</title>
+            <title>{t("mechlab.canvas.handlePointTip")}</title>
             <circle cx={start.x} cy={start.y} r={16} className="ml-handle-hit" />
             <circle cx={start.x} cy={start.y} r={11} className="ml-handle-ring" />
             <circle cx={start.x} cy={start.y} r={6} className="ml-handle-dot" />
@@ -210,7 +213,7 @@ export function ForceVector({
             data-handle="vector"
             onPointerDown={(event) => onHandleDown(event, force.id, "vector")}
           >
-            <title>Drag to change magnitude and direction (hold Shift to snap to 15°)</title>
+            <title>{renderIsolationMarkers(t("mechlab.canvas.handleVectorTip"))}</title>
             <circle cx={end.x} cy={end.y} r={18} className="ml-handle-hit" />
             <circle cx={end.x} cy={end.y} r={11} className="ml-handle-ring tip" />
             <circle cx={end.x} cy={end.y} r={6} className="ml-handle-dot tip" />

@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Crosshair, Scan, ZoomIn, ZoomOut } from "lucide-react";
+import { useI18n, type Translate, type TranslationKey } from "../../../i18n/I18nContext";
 import {
   degreesToRadians,
   normalizeDegrees,
@@ -21,6 +22,7 @@ import type {
 import type { ForcePatch, SupportPatch } from "../hooks/useMechLabWorkspace";
 import { useElementSize } from "../hooks/useElementSize";
 import { formatForceAuto, formatNumber } from "../lib/format";
+import { supportTypeLabel } from "../lib/mechlabI18n";
 import {
   MOMENT_COLOR,
   REACTION_COLOR,
@@ -42,6 +44,7 @@ import {
   type CanvasView,
   type Point,
 } from "../canvas/canvasMath";
+import { bidiIsolate, IsolatedText, Ltr, renderIsolationMarkers } from "./Ltr";
 
 interface StaticsCanvasProps {
   forces: readonly ForceInput[];
@@ -69,32 +72,65 @@ function roundTo(value: number, decimals: number): number {
   return Math.round(value * factor) / factor + 0;
 }
 
+const SUMMARY_CLASSIFICATION_KEYS: Record<
+  EquilibriumResult["classification"],
+  TranslationKey
+> = {
+  determinate: "mechlab.equilibrium.classification.determinate.label",
+  indeterminate: "mechlab.equilibrium.classification.indeterminate.label",
+  unstable: "mechlab.equilibrium.classification.unstableWithReactions.label",
+  unsolvable: "mechlab.equilibrium.classification.unsolvable.label",
+};
+
 function buildSummary(
   analysis: StaticsResult,
   forceCount: number,
   supportCount: number,
   momentCount: number,
   equilibrium: EquilibriumResult,
+  t: Translate,
 ): string {
   const base =
     forceCount === 0
-      ? "Force diagram. No forces defined yet."
+      ? t("mechlab.canvas.summary.noForces")
       : analysis.isZeroResultant
-        ? `Force diagram with ${forceCount} forces. The resultant force is zero. Moment about the origin is ${formatNumber(analysis.momentAboutOrigin, 2)} newton metres.`
-        : `Force diagram with ${forceCount} forces. Resultant magnitude ${formatForceAuto(analysis.resultantMagnitude)}, direction ${formatNumber(analysis.resultantDirectionDeg ?? 0, 1)} degrees counterclockwise from the positive x axis. Moment about the origin ${formatNumber(analysis.momentAboutOrigin, 2)} newton metres.`;
+        ? t("mechlab.canvas.summary.zeroResultant", {
+            count: forceCount,
+            moment: formatNumber(analysis.momentAboutOrigin, 2),
+          })
+        : t("mechlab.canvas.summary.general", {
+            count: forceCount,
+            force: formatForceAuto(analysis.resultantMagnitude),
+            angle: formatNumber(analysis.resultantDirectionDeg ?? 0, 1),
+            moment: formatNumber(analysis.momentAboutOrigin, 2),
+          });
   const momentNote =
     momentCount > 0
-      ? ` ${momentCount} applied free moment${momentCount === 1 ? "" : "s"} ${momentCount === 1 ? "acts" : "act"} on the rigid body.`
+      ? ` ${
+          momentCount === 1
+            ? t("mechlab.canvas.summary.momentSingle")
+            : t("mechlab.canvas.summary.momentPlural", { count: momentCount })
+        }`
       : "";
   if (supportCount === 0) return `${base}${momentNote}`;
-  const classification = equilibrium.classification;
+  const classification =
+    equilibrium.classification === "unstable"
+      ? t(
+          equilibrium.reactions !== null
+            ? "mechlab.equilibrium.classification.unstableWithReactions.label"
+            : "mechlab.equilibrium.classification.unstableNoReactions.label",
+        )
+      : t(SUMMARY_CLASSIFICATION_KEYS[equilibrium.classification]);
   const reactionNote =
     equilibrium.reactions !== null && equilibrium.reactions.length > 0
-      ? "Reactions solved for the current loads."
+      ? t("mechlab.canvas.summary.reactionsSolved")
       : equilibrium.reactions !== null
-        ? "No reaction forces are present."
-        : "No unique reaction set is available.";
-  return `${base}${momentNote} ${supportCount} supports; structural classification: ${classification}. ${reactionNote}`;
+        ? t("mechlab.canvas.summary.noReactions")
+        : t("mechlab.canvas.summary.noUnique");
+  return `${base}${momentNote} ${t("mechlab.canvas.summary.supportClassification", {
+    count: supportCount,
+    classification,
+  })} ${reactionNote}`;
 }
 
 export function StaticsCanvas({
@@ -111,6 +147,7 @@ export function StaticsCanvas({
   onDragForce,
   onDragSupport,
 }: StaticsCanvasProps) {
+  const { t } = useI18n();
   const { ref: stageRef, size } = useElementSize<HTMLDivElement>();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const cursorRef = useRef<HTMLSpanElement | null>(null);
@@ -400,39 +437,46 @@ export function StaticsCanvas({
     : [];
   const displayScale =
     view?.forceScale ?? chooseForceScale(analysis.forces, reactionMagnitudes);
-  const summary = buildSummary(analysis, forces.length, supports.length, moments.length, equilibrium);
+  const summary = renderIsolationMarkers(
+    buildSummary(analysis, forces.length, supports.length, moments.length, equilibrium, t),
+  );
 
-  let statusText = "Awaiting forces";
+  let statusText = t("mechlab.canvas.status.awaiting");
   let chipTone = "";
   if (supports.length > 0) {
     if (equilibrium.classification === "determinate") {
       statusText = reactions
-        ? "Equilibrium · statically determinate · reactions solved"
-        : "Equilibrium · statically determinate";
+        ? t("mechlab.canvas.status.determinateSolved")
+        : t("mechlab.canvas.status.determinate");
       chipTone = "is-zero";
     } else if (equilibrium.classification === "indeterminate") {
-      statusText = `Statically indeterminate · ${equilibrium.redundancy} redundant · no unique reactions`;
+      statusText = t("mechlab.canvas.status.indeterminate", {
+        redundancy: equilibrium.redundancy,
+      });
       chipTone = "is-warn";
     } else if (equilibrium.classification === "unstable") {
       statusText = reactions
-        ? "Unstable structure · reactions shown for current loads only"
-        : "Unstable structure · no unique reactions";
+        ? t("mechlab.canvas.status.unstableWithReactions")
+        : t("mechlab.canvas.status.unstableNoReactions");
       chipTone = "is-warn";
     } else {
-      statusText = "Unsolvable · no reaction set satisfies equilibrium";
+      statusText = t("mechlab.canvas.status.unsolvable");
       chipTone = "is-danger";
     }
   } else if (forces.length > 0) {
     if (analysis.isZeroResultant) {
       statusText = analysis.isZeroMoment
-        ? "R = 0 · Mz = 0 · equilibrium"
-        : "R = 0 · pure couple";
+        ? t("mechlab.canvas.status.equilibrium")
+        : t("mechlab.canvas.status.pureCouple");
       chipTone = "is-zero";
     } else {
-      statusText = `R = ${formatForceAuto(analysis.resultantMagnitude)} ∠ ${formatNumber(analysis.resultantDirectionDeg ?? 0, 1)}°`;
+      statusText = t("mechlab.canvas.status.resultant", {
+        force: formatForceAuto(analysis.resultantMagnitude),
+        angle: formatNumber(analysis.resultantDirectionDeg ?? 0, 1),
+      });
     }
   } else if (moments.length > 0) {
-    statusText = "Applied moment only · no supports";
+    statusText = t("mechlab.canvas.status.appliedMomentOnly");
     chipTone = "is-warn";
   }
 
@@ -455,29 +499,50 @@ export function StaticsCanvas({
             <Crosshair size={15} />
           </span>
           <div>
-            <div className="section-kicker">PLOT · 2D</div>
+            <div className="section-kicker">{t("mechlab.canvas.kicker")}</div>
             <h3 id="ml-canvas-heading">
-              {supports.length > 0 ? "Force & reaction diagram" : "Force diagram"}
+              {supports.length > 0
+                ? t("mechlab.canvas.headingWithSupports")
+                : t("mechlab.canvas.headingForces")}
             </h3>
           </div>
         </div>
         <div className="ml-canvas-controls">
           <span
             className="ml-scale-chip"
-            title="Vector scale: newtons represented by one grid division (loads and reactions)"
+            title={t("mechlab.canvas.scaleTitle")}
           >
-            1 div = {formatForceScale(displayScale)}
+            <IsolatedText
+              text={t("mechlab.canvas.scaleChip", { value: formatForceScale(displayScale) })}
+            />
           </span>
           <div className="ml-zoom-group">
-            <button type="button" className="ml-icon-action" aria-label="Zoom out" title="Zoom out" onClick={() => zoomBy(0.8)}>
+            <button
+              type="button"
+              className="ml-icon-action"
+              aria-label={t("mechlab.canvas.zoomOut")}
+              title={t("mechlab.canvas.zoomOut")}
+              onClick={() => zoomBy(0.8)}
+            >
               <ZoomOut size={15} />
             </button>
-            <button type="button" className="ml-icon-action" aria-label="Zoom in" title="Zoom in" onClick={() => zoomBy(1.25)}>
+            <button
+              type="button"
+              className="ml-icon-action"
+              aria-label={t("mechlab.canvas.zoomIn")}
+              title={t("mechlab.canvas.zoomIn")}
+              onClick={() => zoomBy(1.25)}
+            >
               <ZoomIn size={15} />
             </button>
-            <button type="button" className="ml-fit-btn" title="Fit all loads, supports and reactions in view" onClick={fitToView}>
+            <button
+              type="button"
+              className="ml-fit-btn"
+              title={t("mechlab.canvas.fitTitle")}
+              onClick={fitToView}
+            >
               <Scan size={14} />
-              <span>Fit</span>
+              <span>{t("mechlab.canvas.fit")}</span>
             </button>
           </div>
         </div>
@@ -528,10 +593,10 @@ export function StaticsCanvas({
 
         <div className={`ml-canvas-chip ${chipTone}`} aria-hidden="true">
           <span className="ml-chip-dot" />
-          {statusText}
+          <IsolatedText text={statusText} />
         </div>
 
-        <div className="ml-canvas-coords" aria-hidden="true">
+        <div className="ml-canvas-coords" aria-hidden="true" dir="ltr">
           <span ref={cursorRef}>x — m  ·  y — m</span>
         </div>
 
@@ -540,16 +605,13 @@ export function StaticsCanvas({
             <Crosshair size={22} />
             {moments.length > 0 ? (
               <>
-                <strong>Applied moment only — no forces or supports</strong>
-                <span>
-                  Free moments are listed in the supports &amp; moments panel and equilibrium
-                  results. Add a force or support to draw the diagram.
-                </span>
+                <strong>{t("mechlab.canvas.emptyMomentTitle")}</strong>
+                <span>{t("mechlab.canvas.emptyMomentHint")}</span>
               </>
             ) : (
               <>
-                <strong>No loads or supports on the plane</strong>
-                <span>Add a force or support from the tools panel, or load an example system.</span>
+                <strong>{t("mechlab.canvas.emptyTitle")}</strong>
+                <span>{t("mechlab.canvas.emptyHint")}</span>
               </>
             )}
           </div>
@@ -564,7 +626,7 @@ export function StaticsCanvas({
               className={`ml-legend-item ${force.id === selectedId ? "is-active" : ""}`}
             >
               <i style={{ background: forceColorAt(index) }} />
-              F{index + 1}
+              <Ltr>F{index + 1}</Ltr>
             </span>
           ))}
           {equilibrium.supports.map((support) => (
@@ -573,31 +635,30 @@ export function StaticsCanvas({
               className={`ml-legend-item ${support.id === selectedSupportId ? "is-active" : ""}`}
             >
               <i style={{ background: SUPPORT_COLOR }} />
-              {support.letter} ({support.type})
+              {bidiIsolate(`${support.letter} (${supportTypeLabel(support.type, t)})`)}
             </span>
           ))}
           {showReactionLegend && (
             <span className="ml-legend-item">
               <i className="is-dashed" style={{ background: REACTION_COLOR }} />
-              Reactions (calculated)
+              {t("mechlab.canvas.legendReactions")}
             </span>
           )}
           {showResultantLegend && (
             <span className="ml-legend-item">
               <i style={{ background: RESULTANT_COLOR }} />
-              R (free vector at O)
+              <IsolatedText text={t("mechlab.canvas.legendResultant")} />
             </span>
           )}
           {showMomentLegend && (
             <span className="ml-legend-item">
               <i style={{ background: MOMENT_COLOR }} />
-              M<sub>z</sub> sense
+              <IsolatedText text={t("mechlab.canvas.legendMoment")} />
             </span>
           )}
         </div>
         <span className="ml-canvas-hint">
-          Drag background to pan · Scroll to zoom · Drag selected handles to edit · Drag supports to
-          move · Hold Shift to snap force direction to 15°
+          <IsolatedText text={t("mechlab.canvas.hint")} />
         </span>
       </footer>
     </section>

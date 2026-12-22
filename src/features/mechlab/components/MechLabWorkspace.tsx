@@ -1,10 +1,13 @@
 import { useCallback, useState } from "react";
 import { BookOpen, ChevronDown, Trash2, Workflow } from "lucide-react";
+import { useI18n } from "../../../i18n/I18nContext";
 import { MAX_SUPPORTS, type AppliedMomentSpec, type SupportSpec } from "../engine/equilibrium";
 import type { ForceSpec } from "../engine/statics";
 import { MAX_APPLIED_MOMENTS, useMechLabWorkspace } from "../hooks/useMechLabWorkspace";
 import { EQUILIBRIUM_PRESETS } from "../model/equilibriumPresets";
 import { FORCE_PRESETS } from "../model/presets";
+import { presetNameKey } from "../lib/mechlabI18n";
+import { IsolatedText, renderIsolationMarkers } from "./Ltr";
 import { ResultsPanel } from "./ResultsPanel";
 import { StaticsCanvas } from "./StaticsCanvas";
 import { ToolsPanel, type ToolsTab } from "./ToolsPanel";
@@ -20,6 +23,7 @@ interface MechLabWorkspaceProps {
  * analysis results (right). All state is local to this module.
  */
 export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
+  const { t } = useI18n();
   const workspace = useMechLabWorkspace();
   const {
     forces,
@@ -43,7 +47,8 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
     const preset = workspace.loadPreset(presetId);
     if (preset) {
       setToolsTab(preset.kind === "equilibrium" ? "supports" : "forces");
-      onNotify?.(`Loaded example: ${preset.name}`);
+      const name = renderIsolationMarkers(t(presetNameKey(preset.id)));
+      onNotify?.(renderIsolationMarkers(t("mechlab.workspace.toastLoadedExample", { name })));
     }
   };
 
@@ -68,7 +73,7 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
   const handleClear = () => {
     if (!hasContent) return;
     workspace.clearAll();
-    onNotify?.("MechLab workspace cleared.");
+    onNotify?.(renderIsolationMarkers(t("mechlab.workspace.toastCleared")));
   };
 
   const { selectForce, selectSupport } = workspace;
@@ -93,23 +98,22 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
         <div className="ml-header-copy">
           <div className="eyebrow">
             <Workflow size={13} />
-            MECHANICS LABORATORY · STATICS 2D
+            {t("mechlab.workspace.kicker")}
           </div>
-          <h1>2D Statics &amp; Equilibrium Workspace</h1>
+          <h1>{t("mechlab.workspace.title")}</h1>
           <p className="muted">
-            Add planar forces, pin, roller or fixed supports and applied moments. MechLab locates
-            the resultant and solves support reactions from rigid-body equilibrium (ΣFx = 0, ΣFy =
-            0, ΣMz = 0) in SI units with counterclockwise-positive angles.
+            <IsolatedText text={t("mechlab.workspace.descriptionLead")} />{" "}
+            <IsolatedText text={t("mechlab.workspace.descriptionTail")} />
           </p>
         </div>
 
         <div className="ml-header-actions">
           <label className="ml-example">
-            <span className="ml-example-label">EXAMPLE SYSTEM</span>
+            <span className="ml-example-label">{t("mechlab.workspace.exampleLabel")}</span>
             <span className="ml-select-wrap">
               <BookOpen size={14} className="ml-select-icon" aria-hidden="true" />
               <select
-                aria-label="Load an example system"
+                aria-label={t("mechlab.workspace.loadExampleAria")}
                 value=""
                 onChange={(event) => {
                   const presetId = event.target.value;
@@ -118,19 +122,19 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
                 }}
               >
                 <option value="" disabled>
-                  Load an example…
+                  {t("mechlab.workspace.loadExamplePlaceholder")}
                 </option>
-                <optgroup label="Supported structures — equilibrium">
+                <optgroup label={t("mechlab.workspace.groupEquilibrium")}>
                   {EQUILIBRIUM_PRESETS.map((preset) => (
                     <option key={preset.id} value={preset.id}>
-                      {preset.name}
+                      {renderIsolationMarkers(t(presetNameKey(preset.id)))}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Force systems — resultant">
+                <optgroup label={t("mechlab.workspace.groupForce")}>
                   {FORCE_PRESETS.map((preset) => (
                     <option key={preset.id} value={preset.id}>
-                      {preset.name}
+                      {renderIsolationMarkers(t(presetNameKey(preset.id)))}
                     </option>
                   ))}
                 </optgroup>
@@ -146,12 +150,12 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
             disabled={!hasContent}
             title={
               hasContent
-                ? "Remove every force, support and applied moment from the workspace"
-                : "Workspace is already empty"
+                ? t("mechlab.workspace.clearTitleEnabled")
+                : t("mechlab.workspace.clearTitleDisabled")
             }
           >
             <Trash2 size={14} />
-            Clear all
+            {t("mechlab.workspace.clearAll")}
           </button>
         </div>
       </section>
@@ -214,11 +218,8 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
       </div>
 
       <p className="ml-footnote">
-        <span>COMPUTED LOCALLY</span>
-        MechLab evaluates forces in newtons (N), positions in metres (m) and moments in N·m.
-        Supports are ideal rigid-body constraints; stability is first-order rank-based and excludes
-        member self-weight, deformation, buckling and multi-body mechanisms. Unstable, singular or
-        indeterminate systems never receive fabricated reactions.
+        <span>{t("mechlab.workspace.footnoteTag")}</span>{" "}
+        <IsolatedText text={t("mechlab.workspace.footnoteBody")} />
       </p>
     </div>
   );

@@ -1,12 +1,11 @@
 import type { CSSProperties } from "react";
 import { Check, Pencil, Trash2 } from "lucide-react";
-import {
-  SUPPORT_TYPE_LABELS,
-  supportLetter,
-  type SupportInput,
-} from "../engine/equilibrium";
+import { useI18n } from "../../../i18n/I18nContext";
+import { supportLetter, type SupportInput } from "../engine/equilibrium";
 import { formatNumber, trimTrailingZeros } from "../lib/format";
+import { supportTypeLabel } from "../lib/mechlabI18n";
 import { SUPPORT_COLOR } from "../lib/palette";
+import { bidiIsolate, IsolatedText, Ltr } from "./Ltr";
 
 interface SupportListProps {
   supports: readonly SupportInput[];
@@ -28,19 +27,23 @@ export function SupportList({
   onFinishEdit,
   onDelete,
 }: SupportListProps) {
+  const { t } = useI18n();
   return (
     <div className="ml-force-list ml-support-list">
       <div className="ml-subhead">
-        <span>Supports</span>
-        <span className="ml-count" aria-label={`${supports.length} supports`}>
+        <span>{t("mechlab.supportList.title")}</span>
+        <span
+          className="ml-count"
+          aria-label={t("mechlab.supportList.countAria", { count: supports.length })}
+        >
           {supports.length}
         </span>
       </div>
 
       {supports.length === 0 ? (
         <div className="ml-list-empty">
-          <p>No supports defined yet.</p>
-          <span>Add a pin, roller or fixed support above to calculate reactions.</span>
+          <p>{t("mechlab.supportList.emptyTitle")}</p>
+          <span>{t("mechlab.supportList.emptyHint")}</span>
         </div>
       ) : (
         <ul className="ml-force-items">
@@ -48,10 +51,12 @@ export function SupportList({
             const letter = supportLetter(index);
             const selected = support.id === selectedId;
             const editing = support.id === editingId;
-            const typeLabel = SUPPORT_TYPE_LABELS[support.type];
-            const angleText =
+            const typeLabel = supportTypeLabel(support.type, t);
+            const angleSuffix =
               support.type === "roller"
-                ? ` · surface ${trimTrailingZeros(formatNumber(support.surfaceAngleDeg, 1))}°`
+                ? t("mechlab.supportList.surfaceSuffix", {
+                    angle: trimTrailingZeros(formatNumber(support.surfaceAngleDeg, 1)),
+                  })
                 : "";
 
             return (
@@ -66,10 +71,10 @@ export function SupportList({
                   aria-pressed={selected}
                   title={
                     editing
-                      ? "Currently editing"
+                      ? t("mechlab.supportList.currentlyEditing")
                       : selected
-                        ? "Click to deselect"
-                        : "Select support"
+                        ? t("mechlab.supportList.clickToDeselect")
+                        : t("mechlab.supportList.selectSupport")
                   }
                   onClick={() => {
                     if (editing) return;
@@ -79,19 +84,30 @@ export function SupportList({
                   <span className="ml-force-swatch ml-support-swatch" aria-hidden="true" />
                   <span className="ml-force-copy">
                     <span className="ml-force-line">
-                      <strong>{letter}</strong>
+                      <strong>
+                        <Ltr>{letter}</Ltr>
+                      </strong>
                       <span>{typeLabel}</span>
                       <span className="ml-sep" aria-hidden="true">
                         ·
                       </span>
-                      <span>
+                      <span dir="ltr" style={{ unicodeBidi: "isolate" }}>
                         ({formatNumber(support.x, 2)}, {formatNumber(support.y, 2)}) m
                       </span>
                     </span>
                     <span className="ml-force-meta">
-                      {support.type === "pin" && "Reactions: Rx, Ry"}
-                      {support.type === "roller" && `Reaction ⟂ surface${angleText}`}
-                      {support.type === "fixed" && "Reactions: Rx, Ry, Mz"}
+                      {support.type === "pin" && (
+                        <IsolatedText text={t("mechlab.supportList.metaPin")} />
+                      )}
+                      {support.type === "roller" && (
+                        <>
+                          <IsolatedText text={t("mechlab.supportList.metaRoller")} />
+                          {angleSuffix && <IsolatedText text={angleSuffix} />}
+                        </>
+                      )}
+                      {support.type === "fixed" && (
+                        <IsolatedText text={t("mechlab.supportList.metaFixed")} />
+                      )}
                     </span>
                   </span>
                 </button>
@@ -100,8 +116,18 @@ export function SupportList({
                   <button
                     type="button"
                     className={`ml-icon-action ${editing ? "is-active" : ""}`}
-                    aria-label={editing ? `Finish editing support ${letter}` : `Edit support ${letter}`}
-                    title={editing ? "Finish editing" : "Edit support"}
+                    aria-label={
+                      editing
+                        ? t("mechlab.supportList.finishEditAria", {
+                            label: bidiIsolate(letter),
+                          })
+                        : t("mechlab.supportList.editAria", { label: bidiIsolate(letter) })
+                    }
+                    title={
+                      editing
+                        ? t("mechlab.supportList.finishEditing")
+                        : t("mechlab.supportList.editSupport")
+                    }
                     onClick={() => (editing ? onFinishEdit() : onStartEdit(support.id))}
                   >
                     {editing ? <Check size={14} /> : <Pencil size={13} />}
@@ -109,8 +135,10 @@ export function SupportList({
                   <button
                     type="button"
                     className="ml-icon-action is-danger"
-                    aria-label={`Delete support ${letter}`}
-                    title="Delete support"
+                    aria-label={t("mechlab.supportList.deleteAria", {
+                      label: bidiIsolate(letter),
+                    })}
+                    title={t("mechlab.supportList.deleteSupport")}
                     onClick={() => onDelete(support.id)}
                   >
                     <Trash2 size={14} />

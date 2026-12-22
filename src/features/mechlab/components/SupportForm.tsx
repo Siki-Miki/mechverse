@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import { Check, Plus, RotateCcw, TriangleAlert } from "lucide-react";
+import { useI18n, type TranslationKey } from "../../../i18n/I18nContext";
 import {
   MAX_SUPPORTS,
   SUPPORT_TYPES,
@@ -14,12 +15,14 @@ import {
 } from "../engine/equilibrium";
 import { normalizeDegrees } from "../engine/statics";
 import { parseDraftNumber } from "../lib/forceDraft";
+import { supportTypeLabel, translateValidationError } from "../lib/mechlabI18n";
 import {
   emptySupportDraft,
   validateSupportDraft,
   type SupportDraft,
   type SupportDraftField,
 } from "../lib/supportDraft";
+import { IsolatedText, renderIsolationMarkers } from "./Ltr";
 
 interface SupportFormProps {
   mode: "add" | "edit";
@@ -37,12 +40,6 @@ interface SupportFormProps {
 type TouchedMap = Record<SupportDraftField, boolean>;
 const untouched: TouchedMap = { type: false, x: false, y: false, surfaceAngleDeg: false };
 
-const TYPE_COPY: Record<SupportType, { label: string; detail: string }> = {
-  pin: { label: "Pin", detail: "Unknowns: Rx, Ry" },
-  roller: { label: "Roller", detail: "Unknown: normal Rn" },
-  fixed: { label: "Fixed", detail: "Unknowns: Rx, Ry, Mz" },
-};
-
 export function SupportForm({
   mode,
   initialDraft,
@@ -51,7 +48,10 @@ export function SupportForm({
   onCancel,
   limitReached = false,
 }: SupportFormProps) {
+  const { t } = useI18n();
   const formId = useId();
+  const typeDetail = (type: SupportType): string =>
+    t(`mechlab.supportForm.typeDetails.${type}` as TranslationKey);
   const [draft, setDraft] = useState<SupportDraft>(initialDraft);
   const [touched, setTouched] = useState<TouchedMap>(untouched);
   const [attempted, setAttempted] = useState(false);
@@ -121,7 +121,7 @@ export function SupportForm({
     if (!message) return null;
     return (
       <p className="ml-error" id={`${formId}-${field}-error`} role="alert">
-        {message}
+        <IsolatedText text={translateValidationError(message, t)} />
       </p>
     );
   };
@@ -135,21 +135,23 @@ export function SupportForm({
       className="ml-form"
       onSubmit={handleSubmit}
       noValidate
-      aria-label={mode === "edit" ? "Edit support" : "Add support"}
+      aria-label={
+        mode === "edit" ? t("mechlab.supportForm.editAria") : t("mechlab.supportForm.addAria")
+      }
     >
       {mode === "edit" && (
         <div className="ml-edit-banner ml-edit-banner-support">
           <span className="ml-edit-banner-dot" />
-          Editing live — reactions update as the support moves.
+          {t("mechlab.supportForm.editBanner")}
         </div>
       )}
 
       <div className="ml-field">
         <div className="ml-label-row">
           <span className="ml-label-text" id={`${formId}-type-label`}>
-            Support type
+            {t("mechlab.supportForm.typeLabel")}
           </span>
-          <span className="ml-hint">3 types</span>
+          <span className="ml-hint">{t("mechlab.supportForm.typesHint")}</span>
         </div>
         <div
           className="ml-type-toggle"
@@ -162,27 +164,31 @@ export function SupportForm({
               type="button"
               className={`ml-type-option ${draft.type === type ? "is-active" : ""}`}
               aria-pressed={draft.type === type}
-              title={TYPE_COPY[type].detail}
+              title={renderIsolationMarkers(typeDetail(type))}
               onClick={() => handleChange("type", type)}
             >
-              {TYPE_COPY[type].label}
+              {supportTypeLabel(type, t)}
             </button>
           ))}
         </div>
-        <p className="ml-type-hint">{TYPE_COPY[draft.type].detail}</p>
+        <p className="ml-type-hint">
+          <IsolatedText text={typeDetail(draft.type)} />
+        </p>
       </div>
 
       <div className="ml-field">
         <div className="ml-label-row">
           <span className="ml-label-text" id={ids.positionLabel}>
-            Support position
+            {t("mechlab.supportForm.positionLabel")}
           </span>
-          <span className="ml-hint">x, y in metres</span>
+          <span className="ml-hint">
+            <IsolatedText text={t("mechlab.supportForm.xyInMetres")} />
+          </span>
         </div>
         <div className="ml-point-grid" role="group" aria-labelledby={ids.positionLabel}>
           <div className="ml-subfield">
             <label htmlFor={ids.x}>
-              x <span>(m)</span>
+              <IsolatedText text={t("mechlab.supportForm.xLabel")} />
             </label>
             <input
               id={ids.x}
@@ -201,7 +207,7 @@ export function SupportForm({
           </div>
           <div className="ml-subfield">
             <label htmlFor={ids.y}>
-              y <span>(m)</span>
+              <IsolatedText text={t("mechlab.supportForm.yLabel")} />
             </label>
             <input
               id={ids.y}
@@ -223,8 +229,10 @@ export function SupportForm({
       {draft.type === "roller" && (
         <div className="ml-field">
           <div className="ml-label-row">
-            <label htmlFor={ids.angle}>Surface angle</label>
-            <span className="ml-hint">CCW from +x</span>
+            <label htmlFor={ids.angle}>{t("mechlab.supportForm.surfaceAngle")}</label>
+            <span className="ml-hint">
+              <IsolatedText text={t("mechlab.supportForm.ccwFromX")} />
+            </span>
           </div>
           <div className={`ml-input-affix ${errorFor("surfaceAngleDeg") ? "is-invalid" : ""}`}>
             <input
@@ -233,7 +241,9 @@ export function SupportForm({
               onChange={(event) => handleChange("surfaceAngleDeg", event.target.value)}
               onBlur={() => markTouched("surfaceAngleDeg")}
               inputMode="decimal"
-              placeholder="e.g. 30"
+              placeholder={renderIsolationMarkers(
+                t("mechlab.supportForm.anglePlaceholder", { value: "30" }),
+              )}
               autoComplete="off"
               spellCheck={false}
               aria-invalid={errorFor("surfaceAngleDeg") ? true : undefined}
@@ -247,8 +257,15 @@ export function SupportForm({
           </div>
           {renderError("surfaceAngleDeg")}
           <p className="ml-type-hint">
-            The reaction acts normal to the surface
-            {normalAngle === null ? " (+90°)." : `, at ${Number(normalAngle.toFixed(2))}°.`}
+            <IsolatedText
+              text={
+                normalAngle === null
+                  ? t("mechlab.supportForm.normalHintDefault")
+                  : t("mechlab.supportForm.normalHintAt", {
+                      angle: Number(normalAngle.toFixed(2)),
+                    })
+              }
+            />
           </p>
         </div>
       )}
@@ -256,7 +273,7 @@ export function SupportForm({
       {mode === "edit" && !validation.valid && (
         <div className="ml-form-warning" role="status">
           <TriangleAlert size={13} />
-          <span>Invalid input — reactions keep the last valid position until fixed.</span>
+          <span>{t("mechlab.supportForm.invalidWarning")}</span>
         </div>
       )}
 
@@ -264,7 +281,9 @@ export function SupportForm({
         <div className="ml-form-warning" role="status">
           <TriangleAlert size={13} />
           <span>
-            Support limit reached ({MAX_SUPPORTS}). Delete a support to add another.
+            <IsolatedText
+              text={t("mechlab.supportForm.limitWarning", { max: MAX_SUPPORTS })}
+            />
           </span>
         </div>
       )}
@@ -273,7 +292,7 @@ export function SupportForm({
         {mode === "edit" && (
           <button type="button" className="outline-btn ml-btn" onClick={onCancel}>
             <RotateCcw size={13} />
-            Cancel
+            {t("mechlab.supportForm.cancel")}
           </button>
         )}
         <button
@@ -284,12 +303,12 @@ export function SupportForm({
           {mode === "edit" ? (
             <>
               <Check size={15} />
-              Done
+              {t("mechlab.supportForm.done")}
             </>
           ) : (
             <>
               <Plus size={15} />
-              Add support
+              {t("mechlab.supportForm.add")}
             </>
           )}
         </button>

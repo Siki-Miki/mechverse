@@ -1,5 +1,6 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import { RotateCcw, RotateCw, Sigma } from "lucide-react";
+import { useI18n, type Translate } from "../../../i18n/I18nContext";
 import type {
   AppliedMoment,
   EquilibriumResult,
@@ -19,6 +20,7 @@ import {
 } from "../lib/format";
 import { forceColorAt } from "../lib/palette";
 import { EquilibriumPanel } from "./EquilibriumPanel";
+import { bidiIsolate, IsolatedText, Ltr } from "./Ltr";
 
 interface ResultsPanelProps {
   forces: readonly ForceInput[];
@@ -35,46 +37,51 @@ type StatusTone = "idle" | "resultant" | "couple" | "equilibrium";
 function systemStatus(
   forceCount: number,
   analysis: StaticsResult,
+  t: Translate,
 ): { label: string; tone: StatusTone; note: string } {
   if (forceCount === 0) {
     return {
-      label: "Awaiting input",
+      label: t("mechlab.systemStatus.awaitingLabel"),
       tone: "idle",
-      note: "Add a force to evaluate the resultant and the moment about the origin.",
+      note: t("mechlab.systemStatus.awaitingNote"),
     };
   }
   if (analysis.isZeroResultant && analysis.isZeroMoment) {
     return {
-      label: "Equilibrium",
+      label: t("mechlab.systemStatus.equilibriumLabel"),
       tone: "equilibrium",
-      note: "Both the resultant force and the moment about the origin vanish.",
+      note: t("mechlab.systemStatus.equilibriumNote"),
     };
   }
   if (analysis.isZeroResultant) {
-    const sense = analysis.momentAboutOrigin > 0 ? "counterclockwise" : "clockwise";
+    const sense =
+      analysis.momentAboutOrigin > 0
+        ? t("mechlab.common.counterclockwise")
+        : t("mechlab.common.clockwise");
     return {
-      label: "Pure couple",
+      label: t("mechlab.systemStatus.pureCoupleLabel"),
       tone: "couple",
-      note: `Zero resultant force. The system reduces to a free couple of ${formatNumber(Math.abs(analysis.momentAboutOrigin) / 1000, 3)} kN·m ${sense}.`,
+      note: t("mechlab.systemStatus.pureCoupleNote", {
+        magnitude: `${formatNumber(Math.abs(analysis.momentAboutOrigin) / 1000, 3)} kN·m`,
+        sense,
+      }),
     };
   }
   return {
-    label: "Resultant force",
+    label: t("mechlab.systemStatus.resultantLabel"),
     tone: "resultant",
     note: analysis.isZeroMoment
-      ? "The resultant passes through the origin (Mz = 0)."
-      : "The resultant does not pass through the origin (Mz ≠ 0). It is equivalent to R acting at O plus the couple Mz.",
+      ? t("mechlab.systemStatus.resultantZeroMomentNote")
+      : t("mechlab.systemStatus.resultantMomentNote"),
   };
 }
 
-/** Compact couple description for the equivalent force-couple system at O. */
-function formatCouple(coupleNm: number): string {
+/** Compact couple magnitude for the equivalent force-couple system at O. */
+function formatCoupleMagnitude(coupleNm: number): string {
   const magnitude = Math.abs(coupleNm);
-  const value =
-    magnitude >= 1000
-      ? `${formatNumber(magnitude / 1000, 3)} kN·m`
-      : `${formatNumber(magnitude, 2)} N·m`;
-  return `${value} ${coupleNm > 0 ? "CCW" : "CW"}`;
+  return magnitude >= 1000
+    ? `${formatNumber(magnitude / 1000, 3)} kN·m`
+    : `${formatNumber(magnitude, 2)} N·m`;
 }
 
 /** Right workspace column: resultant summary, component tiles, per-force table, method and equilibrium results. */
@@ -87,6 +94,7 @@ export function ResultsPanel({
   selectedId,
   onSelect,
 }: ResultsPanelProps) {
+  const { t } = useI18n();
   const {
     rx,
     ry,
@@ -97,16 +105,20 @@ export function ResultsPanel({
     isZeroMoment,
   } = analysis;
   const forceCount = forces.length;
-  const status = systemStatus(forceCount, analysis);
+  const status = systemStatus(forceCount, analysis, t);
 
   const momentPositive = !isZeroMoment && momentAboutOrigin > 0;
   const momentNegative = !isZeroMoment && momentAboutOrigin < 0;
-  const momentSenseShort = isZeroMoment ? "Zero" : momentPositive ? "CCW +" : "CW −";
-  const momentSenseLong = isZeroMoment
-    ? "No net rotation about O"
+  const momentSenseShort = isZeroMoment
+    ? t("mechlab.results.senseZero")
     : momentPositive
-      ? "Counterclockwise (positive)"
-      : "Clockwise (negative)";
+      ? t("mechlab.common.ccwPlus")
+      : t("mechlab.common.cwMinus");
+  const momentSenseLong = isZeroMoment
+    ? t("mechlab.results.senseNoNetRotation")
+    : momentPositive
+      ? t("mechlab.common.ccwPositive")
+      : t("mechlab.common.cwNegative");
   const showLineOfAction =
     forceCount > 0 &&
     !isZeroResultant &&
@@ -139,126 +151,180 @@ export function ResultsPanel({
           <div>
             <div className="section-kicker">
               <Sigma size={12} />
-              ANALYSIS
+              {t("mechlab.results.kicker")}
             </div>
-            <h3 id="ml-results-heading">Resultant &amp; moment</h3>
+            <h3 id="ml-results-heading">{t("mechlab.results.heading")}</h3>
           </div>
-          <span className="ml-badge">Live</span>
+          <span className="ml-badge">{t("mechlab.common.live")}</span>
         </header>
 
         <div className={`ml-result-hero ${forceCount === 0 ? "is-idle" : ""} ${isZeroResultant && forceCount > 0 ? "is-zero" : ""}`}>
           <div className="ml-result-hero-top">
-            <span className="ml-result-label">Resultant force · R</span>
+            <span className="ml-result-label">
+              <IsolatedText text={t("mechlab.results.heroLabel")} />
+            </span>
             <span className={`ml-status is-${status.tone}`}>{status.label}</span>
           </div>
 
           {forceCount === 0 ? (
             <div className="ml-result-value">
-              —<small>no forces</small>
+              —<small>{t("mechlab.results.noForces")}</small>
             </div>
           ) : (
-            <div className="ml-result-value">
+            <div className="ml-result-value" dir="ltr">
               {resultantPrimary.value}
               <small>{resultantPrimary.unit}</small>
             </div>
           )}
 
           {forceCount === 0 ? (
-            <div className="ml-result-sub">Awaiting force system</div>
+            <div className="ml-result-sub">{t("mechlab.results.awaitingSystem")}</div>
           ) : isZeroResultant ? (
             <div className="ml-result-sub">
-              {resultantPrimary.value} {resultantPrimary.unit} · {resultantSecondary} · direction undefined
+              <Ltr>
+                {resultantPrimary.value} {resultantPrimary.unit} · {resultantSecondary} ·{" "}
+              </Ltr>
+              {t("mechlab.results.directionUndefined")}
             </div>
           ) : (
             <>
-              <div className="ml-result-sub">{resultantSecondary}</div>
+              <div className="ml-result-sub">
+                <Ltr>{resultantSecondary}</Ltr>
+              </div>
               <div className="ml-result-direction">
-                <span className="ml-dir-chip">θ = {formatAngle(resultantDirectionDeg ?? 0, 2)}</span>
-                <span>CCW from +x axis</span>
+                <span className="ml-dir-chip" dir="ltr">
+                  θ = {formatAngle(resultantDirectionDeg ?? 0, 2)}
+                </span>
+                <span>
+                  <IsolatedText text={t("mechlab.results.ccwFromXAxis")} />
+                </span>
               </div>
             </>
           )}
 
-          <p className="ml-result-note">{status.note}</p>
+          <p className="ml-result-note">
+            <IsolatedText text={status.note} />
+          </p>
         </div>
 
         {showLineOfAction && (
-          <div className="ml-loa" role="note" aria-label="Resultant line of action">
+          <div
+            className="ml-loa"
+            role="note"
+            aria-label={t("mechlab.results.lineOfActionAria")}
+          >
             <div className="ml-loa-head">
-              <span className="ml-loa-title">Resultant line of action</span>
-              <span className="ml-loa-formula">d = Mz / R</span>
+              <span className="ml-loa-title">{t("mechlab.results.lineOfActionTitle")}</span>
+              <span className="ml-loa-formula" dir="ltr">
+                d = Mz / R
+              </span>
             </div>
             <div className="ml-loa-value-row">
-              <strong className="ml-loa-value">
+              <strong className="ml-loa-value" dir="ltr">
                 {formatSigned(lineOffset, 3)} <small>m</small>
               </strong>
-              <span className="ml-loa-distance">{formatNumber(lineDistance, 3)} m from O</span>
+              <span className="ml-loa-distance">
+                <IsolatedText
+                  text={t("mechlab.results.lineDistanceFromOrigin", {
+                    distance: `${formatNumber(lineDistance, 3)} m`,
+                  })}
+                />
+              </span>
             </div>
             <p className="ml-loa-note">
-              Equivalent force–couple at O: R = {formatForceAuto(resultantMagnitude)} ∠{" "}
-              {formatAngle(resultantDirectionDeg ?? 0, 2)} acting at O plus the couple{" "}
-              {formatCouple(momentAboutOrigin)}.
+              <IsolatedText
+                text={t("mechlab.results.lineOfActionNote", {
+                  force: formatForceAuto(resultantMagnitude),
+                  angle: formatAngle(resultantDirectionDeg ?? 0, 2),
+                  couple: formatCoupleMagnitude(momentAboutOrigin),
+                  sense:
+                    momentAboutOrigin > 0
+                      ? t("mechlab.common.counterclockwise")
+                      : t("mechlab.common.clockwise"),
+                })}
+              />
             </p>
           </div>
         )}
 
         <div className="ml-stat-grid">
           <div className="ml-stat">
-            <div className="ml-stat-label">ΣFx · Rx</div>
-            <div className="ml-stat-value">
+            <div className="ml-stat-label">
+              <IsolatedText text={t("mechlab.results.statFx")} />
+            </div>
+            <div className="ml-stat-value" dir="ltr">
               {formatSigned(rx, 2)} <small>N</small>
             </div>
-            <div className="ml-stat-sub">{formatSigned(fromNewtons(rx, "kN"), 3)} kN</div>
+            <div className="ml-stat-sub" dir="ltr">
+              {formatSigned(fromNewtons(rx, "kN"), 3)} kN
+            </div>
           </div>
 
           <div className="ml-stat">
-            <div className="ml-stat-label">ΣFy · Ry</div>
-            <div className="ml-stat-value">
+            <div className="ml-stat-label">
+              <IsolatedText text={t("mechlab.results.statFy")} />
+            </div>
+            <div className="ml-stat-value" dir="ltr">
               {formatSigned(ry, 2)} <small>N</small>
             </div>
-            <div className="ml-stat-sub">{formatSigned(fromNewtons(ry, "kN"), 3)} kN</div>
+            <div className="ml-stat-sub" dir="ltr">
+              {formatSigned(fromNewtons(ry, "kN"), 3)} kN
+            </div>
           </div>
 
           <div className="ml-stat is-wide">
             <div className="ml-stat-head">
-              <span className="ml-stat-label">Moment about origin · Mz</span>
+              <span className="ml-stat-label">
+                <IsolatedText text={t("mechlab.results.statMoment")} />
+              </span>
               <span
                 className={`ml-sense-chip ${momentPositive ? "is-ccw" : momentNegative ? "is-cw" : "is-zero"}`}
               >
                 {momentPositive && <RotateCcw size={11} />}
                 {momentNegative && <RotateCw size={11} />}
-                {momentSenseShort}
+                <Ltr>{momentSenseShort}</Ltr>
               </span>
             </div>
-            <div className="ml-stat-value">
+            <div className="ml-stat-value" dir="ltr">
               {formatSigned(momentAboutOrigin, 2)} <small>N·m</small>
             </div>
             <div className="ml-stat-sub">
-              {formatSigned(fromNewtons(momentAboutOrigin, "kN"), 3)} kN·m · {momentSenseLong}
+              <Ltr>{formatSigned(fromNewtons(momentAboutOrigin, "kN"), 3)} kN·m</Ltr> ·{" "}
+              <IsolatedText text={momentSenseLong} />
             </div>
           </div>
         </div>
 
         <div className="ml-table-block">
           <div className="ml-subhead">
-            <span>Force breakdown</span>
-            <span className="ml-table-hint">SI: N, m, N·m</span>
+            <span>{t("mechlab.results.breakdownTitle")}</span>
+            <span className="ml-table-hint">
+              <IsolatedText text={t("mechlab.results.siHint")} />
+            </span>
           </div>
 
           {analysis.forces.length === 0 ? (
             <div className="ml-table-empty">
-              Per-force components (Fx, Fy) and moment contributions appear here.
+              <IsolatedText text={t("mechlab.results.breakdownEmpty")} />
             </div>
           ) : (
             <div className="ml-table-scroll">
               <table className="ml-table">
                 <thead>
                   <tr>
-                    <th scope="col">Force</th>
-                    <th scope="col">θ (°)</th>
-                    <th scope="col">Fx (N)</th>
-                    <th scope="col">Fy (N)</th>
-                    <th scope="col">Mz (N·m)</th>
+                    <th scope="col">{t("mechlab.results.columnForce")}</th>
+                    <th scope="col">
+                      <IsolatedText text={t("mechlab.results.columnTheta")} />
+                    </th>
+                    <th scope="col">
+                      <IsolatedText text={t("mechlab.results.columnFx")} />
+                    </th>
+                    <th scope="col">
+                      <IsolatedText text={t("mechlab.results.columnFy")} />
+                    </th>
+                    <th scope="col">
+                      <IsolatedText text={t("mechlab.results.columnMz")} />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -277,7 +343,7 @@ export function ResultsPanel({
                         style={{ "--force-color": forceColorAt(index) } as CSSProperties}
                         tabIndex={0}
                         aria-selected={selected}
-                        title={`Select ${label}`}
+                        title={t("mechlab.results.selectRow", { label: bidiIsolate(label) })}
                         onClick={() => onSelect(force.id)}
                         onKeyDown={(event) => handleRowKey(event, force.id)}
                       >
@@ -285,26 +351,32 @@ export function ResultsPanel({
                           <div className="ml-cell-force">
                             <span className="ml-cell-dot" aria-hidden="true" />
                             <span className="ml-cell-force-text">
-                              <strong>{label}</strong>
-                              <small>{magnitudeText}</small>
+                              <strong>
+                                <Ltr>{label}</Ltr>
+                              </strong>
+                              <small>
+                                <Ltr>{magnitudeText}</Ltr>
+                              </small>
                             </span>
                           </div>
                         </td>
-                        <td>{formatNumber(force.angleDeg, 1)}</td>
-                        <td>{formatSigned(force.fx, 2)}</td>
-                        <td>{formatSigned(force.fy, 2)}</td>
-                        <td>{formatSigned(force.momentZ, 2)}</td>
+                        <td dir="ltr">{formatNumber(force.angleDeg, 1)}</td>
+                        <td dir="ltr">{formatSigned(force.fx, 2)}</td>
+                        <td dir="ltr">{formatSigned(force.fy, 2)}</td>
+                        <td dir="ltr">{formatSigned(force.momentZ, 2)}</td>
                       </tr>
                     );
                   })}
                 </tbody>
                 <tfoot>
                   <tr className="ml-table-total">
-                    <td>Σ Total</td>
+                    <td>
+                      <IsolatedText text={t("mechlab.results.total")} />
+                    </td>
                     <td>—</td>
-                    <td>{formatSigned(rx, 2)}</td>
-                    <td>{formatSigned(ry, 2)}</td>
-                    <td>{formatSigned(momentAboutOrigin, 2)}</td>
+                    <td dir="ltr">{formatSigned(rx, 2)}</td>
+                    <td dir="ltr">{formatSigned(ry, 2)}</td>
+                    <td dir="ltr">{formatSigned(momentAboutOrigin, 2)}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -313,25 +385,20 @@ export function ResultsPanel({
         </div>
 
         <details className="ml-method">
-          <summary>Method, units &amp; sign conventions</summary>
+          <summary>{t("mechlab.results.methodSummary")}</summary>
           <div className="ml-method-body">
-            <code>Fx = F · cos θ</code>
-            <code>Fy = F · sin θ</code>
-            <code>Rx = ΣFx</code>
-            <code>Ry = ΣFy</code>
-            <code>R = √(Rx² + Ry²)</code>
-            <code>θR = atan2(Ry, Rx)</code>
-            <code className="is-wide">Mz = Σ(x·Fy − y·Fx)</code>
-            <code className="is-wide">d = Mz / R (offset from O)</code>
+            <code dir="ltr">Fx = F · cos θ</code>
+            <code dir="ltr">Fy = F · sin θ</code>
+            <code dir="ltr">Rx = ΣFx</code>
+            <code dir="ltr">Ry = ΣFy</code>
+            <code dir="ltr">R = √(Rx² + Ry²)</code>
+            <code dir="ltr">θR = atan2(Ry, Rx)</code>
+            <code className="is-wide" dir="ltr">Mz = Σ(x·Fy − y·Fx)</code>
+            <code className="is-wide" dir="ltr">
+              <IsolatedText text={t("mechlab.results.methodOffsetFormula")} />
+            </code>
             <p>
-              SI units are used throughout: force in newtons (N, entered as N or kN), coordinates in
-              metres (m) and moments in newton-metres (N·m). Angles are measured counterclockwise
-              from the +x axis. A positive Mz acts counterclockwise about the origin. When the
-              resultant is zero within numerical tolerance, its direction is reported as undefined.
-              When R is non-zero and Mz is outside tolerance, the resultant line of action is offset
-              from the origin by d = Mz / R; equivalently, the system reduces to R acting at O plus a
-              couple Mz. Applied free couples are handled separately in the equilibrium panel: they
-              add directly to ΣMz without changing the force resultant.
+              <IsolatedText text={t("mechlab.results.methodParagraph")} />
             </p>
           </div>
         </details>

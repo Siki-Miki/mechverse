@@ -533,3 +533,29 @@ html[dir="rtl"] .welcome-row h1:not([dir="ltr"] *),
 html[dir="rtl"] .hero-content h2:not([dir="ltr"] *),
 html[dir="rtl"] .section-heading h3:not([dir="ltr"] *){letter-spacing:0}
 html[dir="rtl"] .nav-item{justify-content:flex-start;text-align:right}
+
+/* MechLab RTL mirroring: direction-sensitive chrome, inputs and technical tables. */
+html[dir="rtl"] .ml-select-icon{left:auto;right:10px}
+html[dir="rtl"] .ml-select-chevron{right:auto;left:9px}
+html[dir="rtl"] .ml-select-wrap select{padding:0 31px 0 30px}
+html[dir="rtl"] .ml-example-label{padding-left:0;padding-right:1px}
+html[dir="rtl"] .ml-input-affix input{padding-right:10px;padding-left:30px}
+html[dir="rtl"] .ml-affix{right:auto;left:11px}
+html[dir="rtl"] .ml-moment-input-wrap .ml-input{padding-right:10px;padding-left:40px}
+html[dir="rtl"] .ml-moment-unit{right:auto;left:9px}
+html[dir="rtl"] .ml-force-main{text-align:right}
+html[dir="rtl"] .ml-force-items{padding:0 0 0 2px}
+html[dir="rtl"] .ml-force-item{padding:4px 6px 4px 4px}
+html[dir="rtl"] .ml-moment-item{padding:4px 8px 4px 4px}
+html[dir="rtl"] .ml-force-item.is-selected,html[dir="rtl"] .ml-support-item.is-selected{background:linear-gradient(270deg,#132538,#0d1722 78%);box-shadow:inset -2px 0 0 var(--force-color,#5bb8ff)}
+html[dir="rtl"] .ml-table th{text-align:left}
+html[dir="rtl"] .ml-table th:first-child{text-align:right;padding-left:7px;padding-right:10px}
+html[dir="rtl"] .ml-table td{text-align:left}
+html[dir="rtl"] .ml-table td:first-child{text-align:right;padding-left:7px;padding-right:10px}
+html[dir="rtl"] .ml-table tbody tr:focus-visible{box-shadow:inset -2px 0 0 #4aa6ee}
+html[dir="rtl"] .ml-table tbody tr.is-selected{background:linear-gradient(270deg,#12283c,#0d1926 80%);box-shadow:inset -2px 0 0 var(--force-color,#5bb8ff)}
+html[dir="rtl"] .ml-canvas-chip{left:auto;right:11px}
+html[dir="rtl"] .ml-canvas-coords{right:auto;left:11px}
+html[dir="rtl"] .ml-eq-steps{padding:8px 18px 0 0}
+html[dir="rtl"] .ml-page :is(.section-kicker,.ml-example-label,.ml-badge,.ml-subhead,.ml-result-label,.ml-status,.ml-loa-title,.ml-stat-label,.ml-sense-chip,.ml-table th,.ml-eq-moment-title,.ml-eq-section-head,.ml-rx-label,.ml-eq-stat span,.ml-table-total td:first-child,.ml-method summary,.ml-footnote span,.ml-tool-tab,.ml-eq-callout strong,.ml-rx-card-title strong){letter-spacing:0}
+html[dir="rtl"] .ml-page :is(h1,h3,.ml-result-value,.ml-eq-hero-title,.ml-loa-value,.ml-stat-value,.ml-rx-value,.ml-result-sub,.ml-result-direction,.ml-force-line,.ml-force-meta,.ml-edit-banner,.ml-form-warning,.ml-error,.ml-type-hint,.ml-hint,.ml-list-empty,.ml-canvas-hint,.ml-loa-note,.ml-result-note,.ml-eq-hero-note,.ml-eq-callout p,.ml-eq-verify-row,.ml-eq-steps li,.ml-eq-warnings li,.ml-rx-note,.ml-method-body p,.ml-footnote,.ml-table,.ml-moment-empty,.ml-canvas-empty span){letter-spacing:0}

@@ -6,14 +6,20 @@ import {
   Sigma,
   TriangleAlert,
 } from "lucide-react";
+import { useI18n, type Translate } from "../../../i18n/I18nContext";
 import {
-  SUPPORT_TYPE_LABELS,
   type AppliedMoment,
   type EquilibriumResult,
   type SupportReaction,
   type SupportInput,
 } from "../engine/equilibrium";
 import { formatNumber, formatSigned } from "../lib/format";
+import {
+  localizeSolutionSteps,
+  localizeWarnings,
+  supportTypeLabel,
+} from "../lib/mechlabI18n";
+import { IsolatedText, Ltr } from "./Ltr";
 
 interface EquilibriumPanelProps {
   supports: readonly SupportInput[];
@@ -34,6 +40,7 @@ interface ClassificationCopy {
 function classificationCopy(
   equilibrium: EquilibriumResult,
   supports: readonly SupportInput[],
+  t: Translate,
 ): ClassificationCopy {
   const { classification, status, reactions, rank, augmentedRank, redundancy, freeDegrees, unknowns } =
     equilibrium;
@@ -41,78 +48,91 @@ function classificationCopy(
   if (supports.length === 0) {
     if (status === "inconsistent") {
       return {
-        label: "Unsolvable · no supports",
+        label: t("mechlab.equilibrium.classification.unsolvableNoSupports.label"),
         tone: "danger",
-        badge: "No solution",
+        badge: t("mechlab.equilibrium.classification.unsolvableNoSupports.badge"),
         badgeTone: "danger",
-        note: "Loads are applied but there are no supports to react against them, so equilibrium cannot be satisfied.",
+        note: t("mechlab.equilibrium.classification.unsolvableNoSupports.note"),
       };
     }
     const hasLoads = equilibrium.forces.length > 0 || equilibrium.appliedMoments.length > 0;
     if (hasLoads) {
       return {
-        label: "Unstable · no supports",
+        label: t("mechlab.equilibrium.classification.unstableNoSupports.label"),
         tone: "danger",
-        badge: "No constraints",
+        badge: t("mechlab.equilibrium.classification.unstableNoSupports.badge"),
         badgeTone: "danger",
-        note: "The applied loads happen to balance each other, but no supports are defined. The body is unconstrained and unstable, and no reaction forces exist.",
+        note: t("mechlab.equilibrium.classification.unstableNoSupports.note"),
       };
     }
     return {
-      label: "Awaiting supports",
+      label: t("mechlab.equilibrium.classification.awaitingSupports.label"),
       tone: "idle",
-      badge: "No supports",
+      badge: t("mechlab.equilibrium.classification.awaitingSupports.badge"),
       badgeTone: "idle",
-      note: "Add a pin, roller or fixed support to formulate the equilibrium equations and solve reactions.",
+      note: t("mechlab.equilibrium.classification.awaitingSupports.note"),
     };
   }
 
   if (classification === "determinate") {
     return {
-      label: "Statically determinate",
+      label: t("mechlab.equilibrium.classification.determinate.label"),
       tone: "good",
-      badge: "Reactions solved",
+      badge: t("mechlab.equilibrium.classification.determinate.badge"),
       badgeTone: "good",
-      note: `${unknowns.length} unknowns, rank(A) = ${rank}. The equilibrium equations give one unique reaction set, verified below.`,
+      note: t("mechlab.equilibrium.classification.determinate.note", {
+        unknowns: unknowns.length,
+        rank,
+      }),
     };
   }
 
   if (classification === "indeterminate") {
     return {
-      label: "Statically indeterminate",
+      label: t("mechlab.equilibrium.classification.indeterminate.label"),
       tone: "warn",
-      badge: "No unique solution",
+      badge: t("mechlab.equilibrium.classification.indeterminate.badge"),
       badgeTone: "warn",
-      note: `rank(A) = ${rank} with ${unknowns.length} unknowns — ${redundancy} redundant reaction${redundancy === 1 ? "" : "s"}. Infinitely many reaction distributions satisfy equilibrium; statics alone cannot select one.`,
+      note: t("mechlab.equilibrium.classification.indeterminate.note", {
+        rank,
+        unknowns: unknowns.length,
+        redundancy,
+      }),
     };
   }
 
   if (classification === "unsolvable") {
     return {
-      label: "Unsolvable / singular",
+      label: t("mechlab.equilibrium.classification.unsolvable.label"),
       tone: "danger",
-      badge: "No solution",
+      badge: t("mechlab.equilibrium.classification.unsolvable.badge"),
       badgeTone: "danger",
-      note: `rank(A) = ${rank}, rank([A|b]) = ${augmentedRank}. The applied loads lie outside the loads these supports can balance, so no reaction set exists.`,
+      note: t("mechlab.equilibrium.classification.unsolvable.note", {
+        rank,
+        augmentedRank,
+      }),
     };
   }
 
   // Unstable structure.
   if (reactions !== null) {
     return {
-      label: "Unstable structure",
+      label: t("mechlab.equilibrium.classification.unstableWithReactions.label"),
       tone: "danger",
-      badge: "Reactions solved · unstable",
+      badge: t("mechlab.equilibrium.classification.unstableWithReactions.badge"),
       badgeTone: "warn",
-      note: `rank(A) = ${rank} < 3: ${freeDegrees} rigid-body degree${freeDegrees === 1 ? "" : "s"} of freedom remain unconstrained. The reactions shown balance these particular loads, but they do not make the structure stable.`,
+      note: t("mechlab.equilibrium.classification.unstableWithReactions.note", {
+        rank,
+        freeDegrees,
+      }),
     };
   }
   return {
-    label: "Unstable structure",
+    label: t("mechlab.equilibrium.classification.unstableNoReactions.label"),
     tone: "danger",
-    badge: "No unique solution",
+    badge: t("mechlab.equilibrium.classification.unstableNoReactions.badge"),
     badgeTone: "warn",
-    note: `rank(A) = ${rank} < 3: the structure is unstable, and the equilibrium equations have infinitely many reaction solutions for these loads. No unique reactions are shown.`,
+    note: t("mechlab.equilibrium.classification.unstableNoReactions.note", { rank }),
   };
 }
 
@@ -151,37 +171,53 @@ function ComponentTile({
   secondary: string;
   moment?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div className="ml-rx-tile">
-      <span className="ml-rx-label">{label}</span>
-      <span className="ml-rx-value">
+      <span className="ml-rx-label">
+        <IsolatedText text={label} />
+      </span>
+      <span className="ml-rx-value" dir="ltr">
         {formatSigned(value, 2)} <small>{unit}</small>
       </span>
       <span className="ml-rx-sub">
-        {secondary}
-        {moment && value !== 0 ? (value > 0 ? " · CCW" : " · CW") : ""}
+        <Ltr>{secondary}</Ltr>
+        {moment && value !== 0 ? (
+          <>
+            {" · "}
+            <Ltr>
+              {value > 0 ? t("mechlab.common.ccwPlus") : t("mechlab.common.cwMinus")}
+            </Ltr>
+          </>
+        ) : null}
       </span>
     </div>
   );
 }
 
 function ReactionCard({ reaction }: { reaction: SupportReaction }) {
-  const typeLabel = SUPPORT_TYPE_LABELS[reaction.type];
+  const { t } = useI18n();
+  const typeLabel = supportTypeLabel(reaction.type, t);
   return (
     <li className="ml-rx-card">
       <div className="ml-rx-card-head">
         <div className="ml-rx-card-title">
-          <span className="ml-rx-letter">{reaction.letter}</span>
+          <span className="ml-rx-letter">
+            <Ltr>{reaction.letter}</Ltr>
+          </span>
           <span>
-            <strong>{typeLabel} support</strong>
-            <small>
+            <strong>{t("mechlab.equilibrium.rxCard.typeSupport", { type: typeLabel })}</strong>
+            <small dir="ltr">
               ({formatNumber(reaction.x, 2)}, {formatNumber(reaction.y, 2)}) m
             </small>
           </span>
         </div>
         {reaction.type === "roller" && reaction.normalAngleDeg !== null && (
-          <span className="ml-rx-angle" title="Outward normal direction for the roller reaction">
-            n̂ ∠ {formatNumber(reaction.normalAngleDeg, 2)}°
+          <span
+            className="ml-rx-angle"
+            title={t("mechlab.equilibrium.rxCard.normalAngleTitle")}
+          >
+            <Ltr>n̂ ∠ {formatNumber(reaction.normalAngleDeg, 2)}°</Ltr>
           </span>
         )}
       </div>
@@ -190,19 +226,19 @@ function ReactionCard({ reaction }: { reaction: SupportReaction }) {
         {reaction.type === "roller" ? (
           <>
             <ComponentTile
-              label="Normal reaction · Rn"
+              label={t("mechlab.equilibrium.rxCard.normalReaction")}
               value={reaction.normalN ?? 0}
               unit="N"
               secondary={forceSecondary(reaction.normalN ?? 0)}
             />
             <ComponentTile
-              label="Rx component"
+              label={t("mechlab.equilibrium.rxCard.rxComponent")}
               value={reaction.rx ?? 0}
               unit="N"
               secondary={forceSecondary(reaction.rx ?? 0)}
             />
             <ComponentTile
-              label="Ry component"
+              label={t("mechlab.equilibrium.rxCard.ryComponent")}
               value={reaction.ry ?? 0}
               unit="N"
               secondary={forceSecondary(reaction.ry ?? 0)}
@@ -211,20 +247,20 @@ function ReactionCard({ reaction }: { reaction: SupportReaction }) {
         ) : (
           <>
             <ComponentTile
-              label="Horizontal · Rx"
+              label={t("mechlab.equilibrium.rxCard.horizontal")}
               value={reaction.rx ?? 0}
               unit="N"
               secondary={forceSecondary(reaction.rx ?? 0)}
             />
             <ComponentTile
-              label="Vertical · Ry"
+              label={t("mechlab.equilibrium.rxCard.vertical")}
               value={reaction.ry ?? 0}
               unit="N"
               secondary={forceSecondary(reaction.ry ?? 0)}
             />
             {reaction.type === "fixed" && reaction.momentZ !== null && (
               <ComponentTile
-                label="Reaction moment · Mz"
+                label={t("mechlab.equilibrium.rxCard.reactionMoment")}
                 value={reaction.momentZ}
                 unit="N·m"
                 secondary={momentSecondary(reaction.momentZ)}
@@ -236,8 +272,11 @@ function ReactionCard({ reaction }: { reaction: SupportReaction }) {
       </div>
       {reaction.type === "roller" && reaction.surfaceAngleDeg !== null && (
         <p className="ml-rx-note">
-          Surface at {formatNumber(reaction.surfaceAngleDeg, 2)}°; reaction acts along the normal
-          (+90°). A negative Rn means the roller would have to pull.
+          <IsolatedText
+            text={t("mechlab.equilibrium.rxCard.surfaceNote", {
+              angle: formatNumber(reaction.surfaceAngleDeg, 2),
+            })}
+          />
         </p>
       )}
     </li>
@@ -246,8 +285,11 @@ function ReactionCard({ reaction }: { reaction: SupportReaction }) {
 
 /** Equilibrium results: classification, verification, reactions, equations and limitations. */
 export function EquilibriumPanel({ supports, moments, equilibrium }: EquilibriumPanelProps) {
-  const copy = classificationCopy(equilibrium, supports);
-  const { reactions, verification, warnings, solutionSteps, equations } = equilibrium;
+  const { t } = useI18n();
+  const copy = classificationCopy(equilibrium, supports, t);
+  const { reactions, verification, equations } = equilibrium;
+  const localizedWarnings = localizeWarnings(equilibrium.warnings, equilibrium, t);
+  const localizedSteps = localizeSolutionSteps(equilibrium, t);
   const hasReactions = reactions !== null && reactions.length > 0;
   const noSolution = reactions === null;
   const hasAppliedLoads = equilibrium.forces.length > 0 || equilibrium.appliedMoments.length > 0;
@@ -255,11 +297,11 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
   const headBadgeText =
     supports.length === 0
       ? equilibrium.status === "inconsistent"
-        ? "No solution"
-        : "No supports"
+        ? t("mechlab.equilibrium.headBadges.noSolution")
+        : t("mechlab.equilibrium.headBadges.noSupports")
       : equilibrium.isUnique
-        ? "Unique solution"
-        : "Rank deficient";
+        ? t("mechlab.equilibrium.headBadges.uniqueSolution")
+        : t("mechlab.equilibrium.headBadges.rankDeficient");
 
   return (
     <section className="ml-panel ml-equilibrium" aria-labelledby="ml-equilibrium-heading">
@@ -267,41 +309,49 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
         <div>
           <div className="section-kicker">
             <Sigma size={12} />
-            EQUILIBRIUM
+            {t("mechlab.equilibrium.kicker")}
           </div>
-          <h3 id="ml-equilibrium-heading">Reactions &amp; stability</h3>
+          <h3 id="ml-equilibrium-heading">{t("mechlab.equilibrium.heading")}</h3>
         </div>
         <span className={`ml-badge ml-eq-head-badge is-${copy.tone}`}>{headBadgeText}</span>
       </header>
 
       <div className={`ml-eq-hero is-${copy.tone}`}>
         <div className="ml-eq-hero-top">
-          <span className="ml-result-label">Structural classification</span>
+          <span className="ml-result-label">{t("mechlab.equilibrium.classificationLabel")}</span>
           <span className={`ml-status is-${copy.badgeTone}`}>{copy.badge}</span>
         </div>
         <div className="ml-eq-hero-title">{copy.label}</div>
-        <p className="ml-eq-hero-note">{copy.note}</p>
+        <p className="ml-eq-hero-note">
+          <IsolatedText text={copy.note} />
+        </p>
       </div>
 
-      <div className="ml-eq-stats" aria-label="System rank and determinacy">
+      <div className="ml-eq-stats" aria-label={t("mechlab.equilibrium.statsAria")}>
         <div className="ml-eq-stat">
-          <span>Unknowns</span>
+          <span>{t("mechlab.equilibrium.unknowns")}</span>
           <strong>{equilibrium.unknowns.length}</strong>
         </div>
         <div className="ml-eq-stat">
-          <span>rank(A)</span>
+          <span>
+            <IsolatedText text={t("mechlab.equilibrium.rank")} />
+          </span>
           <strong>{equilibrium.rank}</strong>
         </div>
         <div className="ml-eq-stat">
-          <span>rank([A|b])</span>
+          <span>
+            <IsolatedText text={t("mechlab.equilibrium.augmentedRank")} />
+          </span>
           <strong>{equilibrium.augmentedRank}</strong>
         </div>
         <div className="ml-eq-stat">
-          <span>Redundant</span>
+          <span>{t("mechlab.equilibrium.redundant")}</span>
           <strong>{equilibrium.redundancy}</strong>
         </div>
         <div className="ml-eq-stat is-wide">
-          <span>Free rigid-body DOF (3 − rank A)</span>
+          <span>
+            <IsolatedText text={t("mechlab.equilibrium.freeDof")} />
+          </span>
           <strong>{equilibrium.freeDegrees}</strong>
         </div>
       </div>
@@ -315,13 +365,17 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
           <div>
             <strong>
               {equilibrium.status === "inconsistent"
-                ? "No reaction solution exists"
-                : "No unique reaction solution"}
+                ? t("mechlab.equilibrium.callout.noSolutionTitle")
+                : t("mechlab.equilibrium.callout.noUniqueTitle")}
             </strong>
             <p>
-              {equilibrium.status === "inconsistent"
-                ? "The equilibrium equations are inconsistent (rank([A|b]) > rank(A)). Reactions are not fabricated; verification is unavailable."
-                : "The equilibrium equations are consistent but rank-deficient or over-constrained. Infinitely many reaction sets exist, so no reaction values are reported or verified."}
+              <IsolatedText
+                text={
+                  equilibrium.status === "inconsistent"
+                    ? t("mechlab.equilibrium.callout.inconsistentNote")
+                    : t("mechlab.equilibrium.callout.nonUniqueNote")
+                }
+              />
             </p>
           </div>
         </div>
@@ -330,27 +384,53 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
       {showVerification && verification && (
         <div className="ml-eq-verify">
           <div className="ml-eq-section-head">
-            <span>Equilibrium verification</span>
+            <span>{t("mechlab.equilibrium.verification.title")}</span>
             <span className={`ml-eq-pass ${verification.passes ? "is-pass" : "is-fail"}`}>
               {verification.passes ? <Check size={11} /> : <TriangleAlert size={11} />}
-              {verification.passes ? "Balanced" : "Outside tolerance"}
+              {verification.passes
+                ? t("mechlab.equilibrium.verification.balanced")
+                : t("mechlab.equilibrium.verification.outsideTolerance")}
             </span>
           </div>
           <div className="ml-eq-verify-grid">
             <div className="ml-eq-verify-row">
-              <span>ΣFx</span>
-              <strong>{forcePrimary(verification.sumFx)}</strong>
-              <small>tol {formatTolerance(verification.forceToleranceN, "N")}</small>
+              <span>
+                <IsolatedText text={t("mechlab.equilibrium.verification.fx")} />
+              </span>
+              <strong dir="ltr">{forcePrimary(verification.sumFx)}</strong>
+              <small>
+                <IsolatedText
+                  text={t("mechlab.equilibrium.verification.tolerance", {
+                    value: formatTolerance(verification.forceToleranceN, "N"),
+                  })}
+                />
+              </small>
             </div>
             <div className="ml-eq-verify-row">
-              <span>ΣFy</span>
-              <strong>{forcePrimary(verification.sumFy)}</strong>
-              <small>tol {formatTolerance(verification.forceToleranceN, "N")}</small>
+              <span>
+                <IsolatedText text={t("mechlab.equilibrium.verification.fy")} />
+              </span>
+              <strong dir="ltr">{forcePrimary(verification.sumFy)}</strong>
+              <small>
+                <IsolatedText
+                  text={t("mechlab.equilibrium.verification.tolerance", {
+                    value: formatTolerance(verification.forceToleranceN, "N"),
+                  })}
+                />
+              </small>
             </div>
             <div className="ml-eq-verify-row">
-              <span>ΣMz</span>
-              <strong>{momentPrimary(verification.sumMz)}</strong>
-              <small>tol {formatTolerance(verification.momentToleranceNm, "N·m")}</small>
+              <span>
+                <IsolatedText text={t("mechlab.equilibrium.verification.mz")} />
+              </span>
+              <strong dir="ltr">{momentPrimary(verification.sumMz)}</strong>
+              <small>
+                <IsolatedText
+                  text={t("mechlab.equilibrium.verification.tolerance", {
+                    value: formatTolerance(verification.momentToleranceNm, "N·m"),
+                  })}
+                />
+              </small>
             </div>
           </div>
         </div>
@@ -358,13 +438,15 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
 
       <div className="ml-eq-reactions">
         <div className="ml-eq-section-head">
-          <span>Support reactions</span>
-          <span className="ml-table-hint">SI: N, m, N·m · CCW +</span>
+          <span>{t("mechlab.equilibrium.reactions.title")}</span>
+          <span className="ml-table-hint">
+            <IsolatedText text={t("mechlab.equilibrium.reactions.siHint")} />
+          </span>
         </div>
 
         {supports.length === 0 ? (
           <div className="ml-table-empty">
-            No supports defined. Add a support in the tools panel or load a supported example.
+            {t("mechlab.equilibrium.reactions.emptyNoSupports")}
           </div>
         ) : hasReactions ? (
           <ul className="ml-rx-list">
@@ -374,33 +456,42 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
           </ul>
         ) : (
           <div className="ml-table-empty">
-            Per-support reactions are hidden because no unique reaction set exists for this
-            structure and load case.
+            {t("mechlab.equilibrium.reactions.hiddenNoUnique")}
           </div>
         )}
       </div>
 
       {moments.length > 0 && (
         <div className="ml-eq-moment-summary">
-          <span className="ml-eq-moment-title">Applied free moments</span>
+          <span className="ml-eq-moment-title">
+            {t("mechlab.equilibrium.appliedMomentsTitle")}
+          </span>
           <div className="ml-eq-moment-chips">
             {moments.map((moment, index) => (
               <span key={moment.id} className="ml-eq-moment-chip">
                 {moment.magnitudeNm >= 0 ? <RotateCcw size={11} /> : <RotateCw size={11} />}
-                M{index + 1} = {formatNumber(Math.abs(moment.magnitudeNm) / 1000, 3)} kN·m{" "}
-                {moment.magnitudeNm >= 0 ? "CCW +" : "CW −"}
+                <Ltr>
+                  M{index + 1} = {formatNumber(Math.abs(moment.magnitudeNm) / 1000, 3)} kN·m
+                </Ltr>{" "}
+                <Ltr>
+                  {moment.magnitudeNm >= 0
+                    ? t("mechlab.common.ccwPlus")
+                    : t("mechlab.common.cwMinus")}
+                </Ltr>
               </span>
             ))}
           </div>
         </div>
       )}
 
-      {warnings.length > 0 && (
-        <ul className="ml-eq-warnings" aria-label="Solver warnings">
-          {warnings.map((warning, index) => (
+      {localizedWarnings.length > 0 && (
+        <ul className="ml-eq-warnings" aria-label={t("mechlab.equilibrium.warningsAria")}>
+          {localizedWarnings.map((warning, index) => (
             <li key={index}>
               <TriangleAlert size={13} aria-hidden="true" />
-              <span>{warning}</span>
+              <span>
+                <IsolatedText text={warning} />
+              </span>
             </li>
           ))}
         </ul>
@@ -408,41 +499,39 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
 
       <div className="ml-eq-breakdown">
         <div className="ml-eq-section-head">
-          <span>Equations &amp; solution</span>
-          <span className="ml-loa-formula">A·u = b</span>
+          <span>{t("mechlab.equilibrium.breakdown.title")}</span>
+          <span className="ml-loa-formula">
+            <IsolatedText text={t("mechlab.equilibrium.breakdown.formula")} />
+          </span>
         </div>
         <div className="ml-eq-equations">
           {equations.map((equation) => (
-            <code key={equation.id}>{equation.text}</code>
+            <code key={equation.id} dir="ltr">
+              {equation.text}
+            </code>
           ))}
         </div>
         <ol className="ml-eq-steps">
-          {solutionSteps.map((step, index) => (
-            <li key={index}>{step}</li>
+          {localizedSteps.map((step, index) => (
+            <li key={index}>
+              <IsolatedText text={step} />
+            </li>
           ))}
         </ol>
       </div>
 
       <details className="ml-method ml-eq-assumptions">
-        <summary>Assumptions &amp; limitations</summary>
+        <summary>{t("mechlab.equilibrium.assumptions.summary")}</summary>
         <div className="ml-method-body">
           <p>
-            The body is treated as a single rigid body in planar static equilibrium. Supports are
-            ideal: frictionless pins and rollers, and perfectly rigid fixed supports. Member
-            self-weight, internal forces, deformation compatibility, buckling and multi-body
-            mechanisms are not modelled; add self-weight or other loads explicitly as forces or
-            moments.
+            <IsolatedText text={t("mechlab.equilibrium.assumptions.p1")} />
           </p>
           <p>
-            Stability is first-order rigid-body stability from rank(A) = 3. A solvable load case on
-            an unstable structure still has reactions, but they do not prove stability. Negative
-            roller reactions indicate that an ideal bilateral constraint would need to pull; a
-            physical unilateral roller cannot.
+            <IsolatedText text={t("mechlab.equilibrium.assumptions.p2")} />
           </p>
           <p>
-            <Info size={11} aria-hidden="true" /> Linear solver: Gaussian elimination with full
-            pivoting after row normalisation, relative rank tolerance 1e−9. Equilibrium residuals
-            are checked against absolute and relative tolerances in N and N·m.
+            <Info size={11} aria-hidden="true" />
+            <IsolatedText text={t("mechlab.equilibrium.assumptions.p3")} />
           </p>
         </div>
       </details>

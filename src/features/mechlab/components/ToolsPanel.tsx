@@ -1,6 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
+import { useI18n } from "../../../i18n/I18nContext";
 import {
-  SUPPORT_TYPE_LABELS,
   supportLetter,
   type AppliedMoment,
   type AppliedMomentSpec,
@@ -9,6 +9,7 @@ import {
 } from "../engine/equilibrium";
 import type { ForceInput, ForceSpec } from "../engine/statics";
 import { draftFromSpec, emptyDraft } from "../lib/forceDraft";
+import { supportTypeLabel } from "../lib/mechlabI18n";
 import { forceColorAt } from "../lib/palette";
 import {
   emptySupportDraft,
@@ -16,6 +17,7 @@ import {
 } from "../lib/supportDraft";
 import { ForceForm } from "./ForceForm";
 import { ForceList } from "./ForceList";
+import { bidiIsolate } from "./Ltr";
 import { MomentControls } from "./MomentControls";
 import { SupportForm } from "./SupportForm";
 import { SupportList } from "./SupportList";
@@ -86,6 +88,7 @@ export function ToolsPanel({
   supportLimitReached,
   momentLimitReached,
 }: ToolsPanelProps) {
+  const { t } = useI18n();
   const editingIndex = editingId
     ? forces.findIndex((force) => force.id === editingId)
     : -1;
@@ -97,7 +100,9 @@ export function ToolsPanel({
     : -1;
   const editingSupport = editingSupportIndex >= 0 ? supports[editingSupportIndex] : null;
   const editingSupportLabel = editingSupport
-    ? `${supportLetter(editingSupportIndex)} (${SUPPORT_TYPE_LABELS[editingSupport.type]})`
+    ? bidiIsolate(
+        `${supportLetter(editingSupportIndex)} (${supportTypeLabel(editingSupport.type, t)})`,
+      )
     : "";
 
   const handleForceSubmit = (spec: ForceSpec) => {
@@ -119,19 +124,19 @@ export function ToolsPanel({
   const kicker =
     activeTab === "forces"
       ? editingForce
-        ? "EDIT FORCE"
-        : "FORCE INPUT"
+        ? t("mechlab.tools.editForceKicker")
+        : t("mechlab.tools.forceInputKicker")
       : editingSupport
-        ? "EDIT SUPPORT"
-        : "SUPPORT INPUT";
+        ? t("mechlab.tools.editSupportKicker")
+        : t("mechlab.tools.supportInputKicker");
   const heading =
     activeTab === "forces"
       ? editingForce
-        ? `Edit ${editingLabel}`
-        : "Add a force"
+        ? t("mechlab.tools.editForceHeading", { label: bidiIsolate(editingLabel) })
+        : t("mechlab.tools.addForceHeading")
       : editingSupport
-        ? `Edit support ${editingSupportLabel}`
-        : "Add a support";
+        ? t("mechlab.tools.editSupportHeading", { label: editingSupportLabel })
+        : t("mechlab.tools.addSupportHeading");
   const liveEditing =
     (activeTab === "forces" && editingForce !== null) ||
     (activeTab === "supports" && editingSupport !== null);
@@ -149,14 +154,14 @@ export function ToolsPanel({
         {liveEditing ? (
           <span className="ml-badge is-live">
             <span className="ml-badge-dot" />
-            Live edit
+            {t("mechlab.tools.liveEdit")}
           </span>
         ) : (
-          <span className="ml-badge">SI units</span>
+          <span className="ml-badge">{t("mechlab.common.siUnits")}</span>
         )}
       </header>
 
-      <div className="ml-tool-tabs" role="tablist" aria-label="Workspace inputs">
+      <div className="ml-tool-tabs" role="tablist" aria-label={t("mechlab.tools.inputsAria")}>
         <button
           type="button"
           role="tab"
@@ -166,7 +171,7 @@ export function ToolsPanel({
           className={`ml-tool-tab ${activeTab === "forces" ? "is-active" : ""}`}
           onClick={() => onTabChange("forces")}
         >
-          <span>Forces</span>
+          <span>{t("mechlab.tools.tabForces")}</span>
           <span className="ml-tool-tab-count">{forces.length}</span>
         </button>
         <button
@@ -178,7 +183,7 @@ export function ToolsPanel({
           className={`ml-tool-tab ${activeTab === "supports" ? "is-active" : ""}`}
           onClick={() => onTabChange("supports")}
         >
-          <span>Supports &amp; moments</span>
+          <span>{t("mechlab.tools.tabSupports")}</span>
           <span className="ml-tool-tab-count">{supports.length}</span>
         </button>
       </div>

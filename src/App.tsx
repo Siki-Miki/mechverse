@@ -181,8 +181,7 @@ export default function App() {
               </div>
             </section>
           </> : active === "MechLab" ? (
-            // MechLab strings and RTL layout are handled in a later step; keep the module LTR for now.
-            <div dir="ltr"><MechLabWorkspace onNotify={setNotice} /></div>
+            <MechLabWorkspace onNotify={setNotice} />
           )
           : <section className="module-placeholder"><div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div><div className="placeholder-icon"><Settings size={30}/></div><h1>{breadcrumbLabel(active, t)}</h1><p>{t("placeholder.description")}</p><button className="outline-btn" onClick={() => setActive("Overview")}>{t("placeholder.back")}</button></section>}
             <footer className="footer"><span>© 2026 MECHVERSE</span><span>{t("footer.tagline")}</span><span>{t("footer.buildLabel")} <b>0.1.0</b></span></footer>

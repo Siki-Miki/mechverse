@@ -3,13 +3,15 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
+import { useI18n } from "../../../i18n/I18nContext";
 import {
-  SUPPORT_TYPE_LABELS,
   type ResolvedSupport,
   type SupportReaction,
 } from "../engine/equilibrium";
 import { formatNumber } from "../lib/format";
+import { supportTypeLabel } from "../lib/mechlabI18n";
 import { SUPPORT_COLOR } from "../lib/palette";
+import { renderIsolationMarkers } from "../components/Ltr";
 import {
   arrowGeometry,
   momentArcGeometry,
@@ -152,6 +154,7 @@ export function SupportSymbols({
   view,
   onSupportPointerDown,
 }: SupportSymbolsProps) {
+  const { t } = useI18n();
   const ordered = [...supports].sort(
     (a, b) => Number(a.id === selectedSupportId) - Number(b.id === selectedSupportId),
   );
@@ -162,7 +165,7 @@ export function SupportSymbols({
         const point = worldToScreen(view, support.x, support.y);
         const geometry = supportGeometry(support, point);
         const selected = support.id === selectedSupportId;
-        const typeLabel = SUPPORT_TYPE_LABELS[support.type];
+        const typeLabel = supportTypeLabel(support.type, t);
         return (
           <g
             key={support.id}
@@ -171,7 +174,14 @@ export function SupportSymbols({
             style={{ "--support-color": SUPPORT_COLOR } as CSSProperties}
           >
             <title>
-              {`${support.letter} · ${typeLabel} at (${formatNumber(support.x, 2)}, ${formatNumber(support.y, 2)}) m — drag to move`}
+              {renderIsolationMarkers(
+                t("mechlab.canvas.supportTooltip", {
+                  letter: support.letter,
+                  type: typeLabel,
+                  x: formatNumber(support.x, 2),
+                  y: formatNumber(support.y, 2),
+                }),
+              )}
             </title>
 
             {selected && (

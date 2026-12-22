@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 import { Check, Pencil, Trash2 } from "lucide-react";
+import { useI18n } from "../../../i18n/I18nContext";
 import { normalizeDegrees, type ForceInput } from "../engine/statics";
 import { formatNumber, trimTrailingZeros } from "../lib/format";
 import { forceColorAt } from "../lib/palette";
+import { bidiIsolate, Ltr } from "./Ltr";
 
 interface ForceListProps {
   forces: readonly ForceInput[];
@@ -24,19 +26,23 @@ export function ForceList({
   onFinishEdit,
   onDelete,
 }: ForceListProps) {
+  const { t } = useI18n();
   return (
     <div className="ml-force-list">
       <div className="ml-subhead">
-        <span>Force system</span>
-        <span className="ml-count" aria-label={`${forces.length} forces`}>
+        <span>{t("mechlab.forceList.title")}</span>
+        <span
+          className="ml-count"
+          aria-label={t("mechlab.forceList.countAria", { count: forces.length })}
+        >
           {forces.length}
         </span>
       </div>
 
       {forces.length === 0 ? (
         <div className="ml-list-empty">
-          <p>No forces defined yet.</p>
-          <span>Add a force above or load an example system.</span>
+          <p>{t("mechlab.forceList.emptyTitle")}</p>
+          <span>{t("mechlab.forceList.emptyHint")}</span>
         </div>
       ) : (
         <ul className="ml-force-items">
@@ -58,7 +64,13 @@ export function ForceList({
                   type="button"
                   className="ml-force-main"
                   aria-pressed={selected}
-                  title={editing ? "Currently editing" : selected ? "Click to deselect" : "Select force"}
+                  title={
+                    editing
+                      ? t("mechlab.forceList.currentlyEditing")
+                      : selected
+                        ? t("mechlab.forceList.clickToDeselect")
+                        : t("mechlab.forceList.selectForce")
+                  }
                   onClick={() => {
                     if (editing) return;
                     onSelect(selected ? null : force.id);
@@ -67,13 +79,18 @@ export function ForceList({
                   <span className="ml-force-swatch" aria-hidden="true" />
                   <span className="ml-force-copy">
                     <span className="ml-force-line">
-                      <strong>{label}</strong>
-                      <span>{magnitudeText}</span>
+                      <strong>
+                        <Ltr>{label}</Ltr>
+                      </strong>
+                      <Ltr>{magnitudeText}</Ltr>
                       <span className="ml-sep" aria-hidden="true">∠</span>
-                      <span>{angleText}</span>
+                      <Ltr>{angleText}</Ltr>
                     </span>
                     <span className="ml-force-meta">
-                      at ({formatNumber(force.x, 2)}, {formatNumber(force.y, 2)}) m
+                      {t("mechlab.forceList.at")}{" "}
+                      <Ltr>
+                        ({formatNumber(force.x, 2)}, {formatNumber(force.y, 2)}) m
+                      </Ltr>
                     </span>
                   </span>
                 </button>
@@ -82,8 +99,16 @@ export function ForceList({
                   <button
                     type="button"
                     className={`ml-icon-action ${editing ? "is-active" : ""}`}
-                    aria-label={editing ? `Finish editing ${label}` : `Edit ${label}`}
-                    title={editing ? "Finish editing" : "Edit force"}
+                    aria-label={
+                      editing
+                        ? t("mechlab.forceList.finishEditAria", { label: bidiIsolate(label) })
+                        : t("mechlab.forceList.editAria", { label: bidiIsolate(label) })
+                    }
+                    title={
+                      editing
+                        ? t("mechlab.forceList.finishEditing")
+                        : t("mechlab.forceList.editForce")
+                    }
                     onClick={() => (editing ? onFinishEdit() : onStartEdit(force.id))}
                   >
                     {editing ? <Check size={14} /> : <Pencil size={13} />}
@@ -91,8 +116,8 @@ export function ForceList({
                   <button
                     type="button"
                     className="ml-icon-action is-danger"
-                    aria-label={`Delete ${label}`}
-                    title="Delete force"
+                    aria-label={t("mechlab.forceList.deleteAria", { label: bidiIsolate(label) })}
+                    title={t("mechlab.forceList.deleteForce")}
                     onClick={() => onDelete(force.id)}
                   >
                     <Trash2 size={14} />

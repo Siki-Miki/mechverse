@@ -135,5 +135,440 @@
   "toasts": {
     "created": "Project created successfully",
     "docsComingSoon": "Documentation will be available in a future release."
+  },
+  "mechlab": {
+    "common": {
+      "counterclockwise": "counterclockwise",
+      "clockwise": "clockwise",
+      "ccwPositive": "Counterclockwise (positive)",
+      "cwNegative": "Clockwise (negative)",
+      "ccwPlus": "CCW +",
+      "cwMinus": "CW −",
+      "siUnits": "SI units",
+      "live": "Live"
+    },
+    "supportTypes": {
+      "pin": "Pin",
+      "roller": "Roller",
+      "fixed": "Fixed"
+    },
+    "workspace": {
+      "kicker": "MECHANICS LABORATORY · STATICS 2D",
+      "title": "2D Statics & Equilibrium Workspace",
+      "descriptionLead": "Add planar forces, pin, roller or fixed supports and applied moments. MechLab locates the resultant and solves support reactions from rigid-body equilibrium [[(ΣFx = 0, ΣFy = 0, ΣMz = 0)]]",
+      "descriptionTail": "in SI units with counterclockwise-positive angles.",
+      "exampleLabel": "EXAMPLE SYSTEM",
+      "loadExampleAria": "Load an example system",
+      "loadExamplePlaceholder": "Load an example…",
+      "groupEquilibrium": "Supported structures — equilibrium",
+      "groupForce": "Force systems — resultant",
+      "clearAll": "Clear all",
+      "clearTitleEnabled": "Remove every force, support and applied moment from the workspace",
+      "clearTitleDisabled": "Workspace is already empty",
+      "toastLoadedExample": "Loaded example: {{name}}",
+      "toastCleared": "MechLab workspace cleared.",
+      "footnoteTag": "COMPUTED LOCALLY",
+      "footnoteBody": "MechLab evaluates forces in newtons ([[N]]), positions in metres ([[m]]) and moments in [[N·m]]. Supports are ideal rigid-body constraints; stability is first-order rank-based and excludes member self-weight, deformation, buckling and multi-body mechanisms. Unstable, singular or indeterminate systems never receive fabricated reactions."
+    },
+    "presets": {
+      "three-force": {
+        "name": "Three-force system",
+        "description": "A general, non-concurrent system with a non-zero resultant and moment."
+      },
+      "couple": {
+        "name": "Pure couple (R = 0, Mz ≠ 0)",
+        "description": "Two opposite 2 kN forces 2 m apart form a clockwise couple of 4 kN·m."
+      },
+      "concurrent": {
+        "name": "Concurrent forces at the origin",
+        "description": "Two forces acting at the origin produce a resultant but no moment."
+      },
+      "equilibrium": {
+        "name": "Equilibrium pair (R = 0, Mz = 0)",
+        "description": "Equal and opposite forces with the same line of action cancel completely."
+      },
+      "cantilever": {
+        "name": "Cantilever tip loads",
+        "description": "A 12 kN downward load and a 3 kN leftward load at x = 4 m give Mz = −48 kN·m."
+      },
+      "simply-supported": {
+        "name": "Simply supported beam",
+        "description": "Pin at x = 0 and roller at x = 6 m. 12 kN at 2 m and 18 kN at 4 m give A·Ry = 14 kN and B·Rn = 16 kN."
+      },
+      "cantilever-fixed": {
+        "name": "Cantilever beam (fixed)",
+        "description": "Fixed support at x = 0 with a 12 kN downward load, a 3 kN leftward load at x = 4 m and a 4 kN·m clockwise applied moment. Reactions: Rx = 3 kN, Ry = 12 kN, Mz = 52 kN·m CCW."
+      },
+      "unstable-rollers": {
+        "name": "Unstable: two vertical rollers",
+        "description": "Two horizontal-surface rollers at x = 0 and x = 4 m cannot resist horizontal motion or provide independent moment restraint. The 10 kN load gives 5 kN per roller, but the structure is unstable."
+      },
+      "indeterminate-beam": {
+        "name": "Indeterminate: pin + two rollers",
+        "description": "Pin at x = 0 with rollers at x = 3 m and x = 6 m. Four unknown reactions but only three independent equilibrium equations: one redundant reaction, so reactions are not unique."
+      },
+      "inclined-roller": {
+        "name": "Beam on an inclined roller (30°)",
+        "description": "Pin at x = 0 and a roller on a surface rising at 30° at x = 6 m. The 20 kN load at midspan gives B·Rn = 20/√3 kN along the 120° normal and A·Rx = 10/√3 kN, A·Ry = 10 kN."
+      },
+      "unstable-unsolvable": {
+        "name": "Unstable & unsolvable: horizontal load on rollers",
+        "description": "Two horizontal-surface rollers cannot equilibrate the 5 kN horizontal load. The equations are inconsistent, so no reaction values exist."
+      }
+    },
+    "tools": {
+      "editForceKicker": "EDIT FORCE",
+      "forceInputKicker": "FORCE INPUT",
+      "editSupportKicker": "EDIT SUPPORT",
+      "supportInputKicker": "SUPPORT INPUT",
+      "editForceHeading": "Edit {{label}}",
+      "addForceHeading": "Add a force",
+      "editSupportHeading": "Edit support {{label}}",
+      "addSupportHeading": "Add a support",
+      "liveEdit": "Live edit",
+      "inputsAria": "Workspace inputs",
+      "tabForces": "Forces",
+      "tabSupports": "Supports & moments"
+    },
+    "forceForm": {
+      "editAria": "Edit force",
+      "addAria": "Add force",
+      "editBanner": "Editing live — changes update the canvas and results.",
+      "magnitude": "Magnitude",
+      "magnitudeUnitAria": "Magnitude unit",
+      "magnitudePlaceholder": "e.g. [[{{value}}]]",
+      "directionAngle": "Direction angle",
+      "ccwFromX": "CCW from [[+x]]",
+      "anglePlaceholder": "e.g. [[{{value}}]]",
+      "applicationPoint": "Application point",
+      "xyInMetres": "[[x]], [[y]] in metres",
+      "xLabel": "[[x]] ([[m]])",
+      "yLabel": "[[y]] ([[m]])",
+      "invalidWarning": "Invalid input — analysis keeps the last valid values until fixed.",
+      "cancel": "Cancel",
+      "done": "Done",
+      "add": "Add force"
+    },
+    "supportForm": {
+      "editAria": "Edit support",
+      "addAria": "Add support",
+      "editBanner": "Editing live — reactions update as the support moves.",
+      "typeLabel": "Support type",
+      "typesHint": "3 types",
+      "typeDetails": {
+        "pin": "Unknowns: [[Rx]], [[Ry]]",
+        "roller": "Unknown: normal [[Rn]]",
+        "fixed": "Unknowns: [[Rx]], [[Ry]], [[Mz]]"
+      },
+      "positionLabel": "Support position",
+      "xyInMetres": "[[x]], [[y]] in metres",
+      "xLabel": "[[x]] ([[m]])",
+      "yLabel": "[[y]] ([[m]])",
+      "surfaceAngle": "Surface angle",
+      "ccwFromX": "CCW from [[+x]]",
+      "anglePlaceholder": "e.g. [[{{value}}]]",
+      "normalHintDefault": "The reaction acts normal to the surface ([[+90°]]).",
+      "normalHintAt": "The reaction acts normal to the surface, at [[{{angle}}°]].",
+      "invalidWarning": "Invalid input — reactions keep the last valid position until fixed.",
+      "limitWarning": "Support limit reached ([[{{max}}]]). Delete a support to add another.",
+      "cancel": "Cancel",
+      "done": "Done",
+      "add": "Add support"
+    },
+    "forceList": {
+      "title": "Force system",
+      "countAria": "{{count}} forces",
+      "emptyTitle": "No forces defined yet.",
+      "emptyHint": "Add a force above or load an example system.",
+      "at": "at",
+      "currentlyEditing": "Currently editing",
+      "clickToDeselect": "Click to deselect",
+      "selectForce": "Select force",
+      "editAria": "Edit {{label}}",
+      "finishEditAria": "Finish editing {{label}}",
+      "finishEditing": "Finish editing",
+      "editForce": "Edit force",
+      "deleteAria": "Delete {{label}}",
+      "deleteForce": "Delete force"
+    },
+    "supportList": {
+      "title": "Supports",
+      "countAria": "{{count}} supports",
+      "emptyTitle": "No supports defined yet.",
+      "emptyHint": "Add a pin, roller or fixed support above to calculate reactions.",
+      "surfaceSuffix": " · surface [[{{angle}}°]]",
+      "metaPin": "Reactions: [[Rx]], [[Ry]]",
+      "metaRoller": "Reaction [[⟂]] surface",
+      "metaFixed": "Reactions: [[Rx]], [[Ry]], [[Mz]]",
+      "currentlyEditing": "Currently editing",
+      "clickToDeselect": "Click to deselect",
+      "selectSupport": "Select support",
+      "editAria": "Edit support {{label}}",
+      "finishEditAria": "Finish editing support {{label}}",
+      "finishEditing": "Finish editing",
+      "editSupport": "Edit support",
+      "deleteAria": "Delete support {{label}}",
+      "deleteSupport": "Delete support"
+    },
+    "moments": {
+      "title": "Applied moments",
+      "countAria": "{{count}} applied moments",
+      "formAria": "Add applied moment",
+      "magnitudeLabel": "Applied moment magnitude in newton-metres",
+      "magnitudePlaceholder": "e.g. [[{{value}}]]",
+      "senseAria": "Moment sense",
+      "ccwTitle": "Counterclockwise (positive)",
+      "cwTitle": "Clockwise (negative)",
+      "add": "Add",
+      "addAria": "Add applied moment",
+      "errorEmpty": "Enter a moment magnitude.",
+      "errorNan": "Moment must be a number.",
+      "errorNotPositive": "Moment magnitude must be greater than zero. Use the direction toggle for sense.",
+      "errorRange": "Moment exceeds the supported range ([[±1e12 N·m]]).",
+      "limitWarning": "Applied-moment limit reached ([[{{max}}]]). Delete one to add another.",
+      "hint": "Free couple applied to the rigid body; CCW is positive.",
+      "empty": "No external moments applied.",
+      "deleteAria": "Delete applied moment {{label}}",
+      "deleteTitle": "Delete applied moment"
+    },
+    "systemStatus": {
+      "awaitingLabel": "Awaiting input",
+      "awaitingNote": "Add a force to evaluate the resultant and the moment about the origin.",
+      "equilibriumLabel": "Equilibrium",
+      "equilibriumNote": "Both the resultant force and the moment about the origin vanish.",
+      "pureCoupleLabel": "Pure couple",
+      "pureCoupleNote": "Zero resultant force. The system reduces to a free couple of [[{{magnitude}}]] {{sense}}.",
+      "resultantLabel": "Resultant force",
+      "resultantZeroMomentNote": "The resultant passes through the origin ([[Mz = 0]]).",
+      "resultantMomentNote": "The resultant does not pass through the origin ([[Mz ≠ 0]]). It is equivalent to [[R]] acting at [[O]] plus the couple [[Mz]]."
+    },
+    "results": {
+      "kicker": "ANALYSIS",
+      "heading": "Resultant & moment",
+      "heroLabel": "Resultant force · [[R]]",
+      "noForces": "no forces",
+      "awaitingSystem": "Awaiting force system",
+      "directionUndefined": "direction undefined",
+      "ccwFromXAxis": "CCW from [[+x]] axis",
+      "lineOfActionAria": "Resultant line of action",
+      "lineOfActionTitle": "Resultant line of action",
+      "lineDistanceFromOrigin": "[[{{distance}}]] from [[O]]",
+      "lineOfActionNote": "Equivalent force–couple at [[O]]: [[R = {{force}} ∠ {{angle}}]] acting at [[O]] plus the couple [[{{couple}}]] {{sense}}.",
+      "statFx": "[[ΣFx]] · [[Rx]]",
+      "statFy": "[[ΣFy]] · [[Ry]]",
+      "statMoment": "Moment about origin · [[Mz]]",
+      "senseZero": "Zero",
+      "senseNoNetRotation": "No net rotation about [[O]]",
+      "breakdownTitle": "Force breakdown",
+      "siHint": "SI: [[N]], [[m]], [[N·m]]",
+      "breakdownEmpty": "Per-force components ([[Fx]], [[Fy]]) and moment contributions appear here.",
+      "columnForce": "Force",
+      "columnTheta": "[[θ (°)]]",
+      "columnFx": "[[Fx (N)]]",
+      "columnFy": "[[Fy (N)]]",
+      "columnMz": "[[Mz (N·m)]]",
+      "selectRow": "Select {{label}}",
+      "total": "[[Σ]] Total",
+      "methodSummary": "Method, units & sign conventions",
+      "methodOffsetFormula": "[[d = Mz / R]] (offset from [[O]])",
+      "methodParagraph": "SI units are used throughout: force in newtons ([[N]], entered as [[N]] or [[kN]]), coordinates in metres ([[m]]) and moments in newton-metres ([[N·m]]). Angles are measured counterclockwise from the [[+x]] axis. A positive [[Mz]] acts counterclockwise about the origin. When the resultant is zero within numerical tolerance, its direction is reported as undefined. When [[R]] is non-zero and [[Mz]] is outside tolerance, the resultant line of action is offset from the origin by [[d = Mz / R]]; equivalently, the system reduces to [[R]] acting at [[O]] plus a couple [[Mz]]. Applied free couples are handled separately in the equilibrium panel: they add directly to [[ΣMz]] without changing the force resultant."
+    },
+    "equilibrium": {
+      "kicker": "EQUILIBRIUM",
+      "heading": "Reactions & stability",
+      "headBadges": {
+        "noSolution": "No solution",
+        "noSupports": "No supports",
+        "uniqueSolution": "Unique solution",
+        "rankDeficient": "Rank deficient"
+      },
+      "classificationLabel": "Structural classification",
+      "classification": {
+        "unsolvableNoSupports": {
+          "label": "Unsolvable · no supports",
+          "badge": "No solution",
+          "note": "Loads are applied but there are no supports to react against them, so equilibrium cannot be satisfied."
+        },
+        "unstableNoSupports": {
+          "label": "Unstable · no supports",
+          "badge": "No constraints",
+          "note": "The applied loads happen to balance each other, but no supports are defined. The body is unconstrained and unstable, and no reaction forces exist."
+        },
+        "awaitingSupports": {
+          "label": "Awaiting supports",
+          "badge": "No supports",
+          "note": "Add a pin, roller or fixed support to formulate the equilibrium equations and solve reactions."
+        },
+        "determinate": {
+          "label": "Statically determinate",
+          "badge": "Reactions solved",
+          "note": "[[{{unknowns}}]] unknowns, [[rank(A) = {{rank}}]]. The equilibrium equations give one unique reaction set, verified below."
+        },
+        "indeterminate": {
+          "label": "Statically indeterminate",
+          "badge": "No unique solution",
+          "note": "[[rank(A) = {{rank}}]] with [[{{unknowns}}]] unknowns — [[{{redundancy}}]] redundant reactions. Infinitely many reaction distributions satisfy equilibrium; statics alone cannot select one."
+        },
+        "unsolvable": {
+          "label": "Unsolvable / singular",
+          "badge": "No solution",
+          "note": "[[rank(A) = {{rank}}]], [[rank([A|b]) = {{augmentedRank}}]]. The applied loads lie outside the loads these supports can balance, so no reaction set exists."
+        },
+        "unstableWithReactions": {
+          "label": "Unstable structure",
+          "badge": "Reactions solved · unstable",
+          "note": "[[rank(A) = {{rank}} < 3]]: [[{{freeDegrees}}]] rigid-body degrees of freedom remain unconstrained. The reactions shown balance these particular loads, but they do not make the structure stable."
+        },
+        "unstableNoReactions": {
+          "label": "Unstable structure",
+          "badge": "No unique solution",
+          "note": "[[rank(A) = {{rank}} < 3]]: the structure is unstable, and the equilibrium equations have infinitely many reaction solutions for these loads. No unique reactions are shown."
+        }
+      },
+      "statsAria": "System rank and determinacy",
+      "unknowns": "Unknowns",
+      "rank": "[[rank(A)]]",
+      "augmentedRank": "[[rank([A|b])]]",
+      "redundant": "Redundant",
+      "freeDof": "Free rigid-body DOF ([[3 − rank A]])",
+      "callout": {
+        "noSolutionTitle": "No reaction solution exists",
+        "noUniqueTitle": "No unique reaction solution",
+        "inconsistentNote": "The equilibrium equations are inconsistent ([[rank([A|b]) > rank(A)]]). Reactions are not fabricated; verification is unavailable.",
+        "nonUniqueNote": "The equilibrium equations are consistent but rank-deficient or over-constrained. Infinitely many reaction sets exist, so no reaction values are reported or verified."
+      },
+      "verification": {
+        "title": "Equilibrium verification",
+        "balanced": "Balanced",
+        "outsideTolerance": "Outside tolerance",
+        "fx": "[[ΣFx]]",
+        "fy": "[[ΣFy]]",
+        "mz": "[[ΣMz]]",
+        "tolerance": "tol [[{{value}}]]"
+      },
+      "reactions": {
+        "title": "Support reactions",
+        "siHint": "SI: [[N]], [[m]], [[N·m]] · [[CCW +]]",
+        "emptyNoSupports": "No supports defined. Add a support in the tools panel or load a supported example.",
+        "hiddenNoUnique": "Per-support reactions are hidden because no unique reaction set exists for this structure and load case."
+      },
+      "rxCard": {
+        "typeSupport": "{{type}} support",
+        "normalAngleTitle": "Outward normal direction for the roller reaction",
+        "normalReaction": "Normal reaction · [[Rn]]",
+        "rxComponent": "[[Rx]] component",
+        "ryComponent": "[[Ry]] component",
+        "horizontal": "Horizontal · [[Rx]]",
+        "vertical": "Vertical · [[Ry]]",
+        "reactionMoment": "Reaction moment · [[Mz]]",
+        "surfaceNote": "Surface at [[{{angle}}°]]; reaction acts along the normal ([[+90°]]). A negative [[Rn]] means the roller would have to pull."
+      },
+      "appliedMomentsTitle": "Applied free moments",
+      "warningsAria": "Solver warnings",
+      "warning": {
+        "noSupports": "No supports are defined, so the body has no reaction constraints.",
+        "rank": "[[Rank(A) = {{rank}} < 3]]: the supports cannot resist every rigid-body motion. The configuration is unstable even if the current loads happen to balance.",
+        "indeterminate": "[[{{redundancy}}]] redundant reactions: statics alone cannot determine a unique reaction distribution.",
+        "inconsistent": "The applied loads lie outside the space of loads these supports can equilibrate. No reaction values are reported.",
+        "nonUniqueUnstable": "The equilibrium equations have infinitely many reaction solutions for these loads, so no unique reactions are reported.",
+        "rollerPull": "Roller [[{{letter}}]] would need to pull with [[{{force}}]]; a physical roller can only push."
+      },
+      "breakdown": {
+        "title": "Equations & solution",
+        "formula": "[[A·u = b]]"
+      },
+      "solution": {
+        "reference": "Reference point: ([[{{x}}]], [[{{y}}]]) [[m]]; CCW moments are positive.",
+        "appliedLoads": "Applied loads: [[ΣFx = {{fx}} N]], [[ΣFy = {{fy}} N]], [[ΣMz = {{mz}} N·m]].",
+        "unknowns": "Unknown reactions ([[{{count}}]]): [[{{list}}]].",
+        "none": "none",
+        "assemble": "Assemble [[A·u = b]] with [[b = −[ΣFx, ΣFy, ΣMz]]] = [[[{{b}}]]].",
+        "elimination": "Gaussian elimination with full pivoting: [[rank(A) = {{rank}}]], [[rank([A|b]) = {{augmentedRank}}]].",
+        "status": "The system is {{status}}.",
+        "statusUnique": "consistent with a unique solution",
+        "statusInconsistent": "inconsistent (no solution)",
+        "statusNonUnique": "consistent but rank-deficient (infinitely many solutions)",
+        "noSupports": "No supports are defined: no reaction constraints exist and the rigid body is unsupported (unstable).",
+        "reactions": "Solved reactions: [[{{reactions}}]].",
+        "verification": "Verification: [[ΣFx = {{fx}} N]], [[ΣFy = {{fy}} N]], [[ΣMz = {{mz}} N·m]] → {{result}}.",
+        "verified": "equilibrium verified",
+        "outsideTolerance": "outside tolerance"
+      },
+      "assumptions": {
+        "summary": "Assumptions & limitations",
+        "p1": "The body is treated as a single rigid body in planar static equilibrium. Supports are ideal: frictionless pins and rollers, and perfectly rigid fixed supports. Member self-weight, internal forces, deformation compatibility, buckling and multi-body mechanisms are not modelled; add self-weight or other loads explicitly as forces or moments.",
+        "p2": "Stability is first-order rigid-body stability from [[rank(A) = 3]]. A solvable load case on an unstable structure still has reactions, but they do not prove stability. Negative roller reactions indicate that an ideal bilateral constraint would need to pull; a physical unilateral roller cannot.",
+        "p3": "Linear solver: Gaussian elimination with full pivoting after row normalisation, relative rank tolerance [[1e−9]]. Equilibrium residuals are checked against absolute and relative tolerances in [[N]] and [[N·m]]."
+      }
+    },
+    "canvas": {
+      "kicker": "PLOT · 2D",
+      "headingWithSupports": "Force & reaction diagram",
+      "headingForces": "Force diagram",
+      "scaleChip": "1 div = [[{{value}}]]",
+      "scaleTitle": "Vector scale: newtons represented by one grid division (loads and reactions)",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "fitTitle": "Fit all loads, supports and reactions in view",
+      "fit": "Fit",
+      "status": {
+        "awaiting": "Awaiting forces",
+        "determinateSolved": "Equilibrium · statically determinate · reactions solved",
+        "determinate": "Equilibrium · statically determinate",
+        "indeterminate": "Statically indeterminate · [[{{redundancy}}]] redundant · no unique reactions",
+        "unstableWithReactions": "Unstable structure · reactions shown for current loads only",
+        "unstableNoReactions": "Unstable structure · no unique reactions",
+        "unsolvable": "Unsolvable · no reaction set satisfies equilibrium",
+        "equilibrium": "[[R = 0]] · [[Mz = 0]] · equilibrium",
+        "pureCouple": "[[R = 0]] · pure couple",
+        "resultant": "[[R = {{force}} ∠ {{angle}}°]]",
+        "appliedMomentOnly": "Applied moment only · no supports"
+      },
+      "emptyMomentTitle": "Applied moment only — no forces or supports",
+      "emptyMomentHint": "Free moments are listed in the supports & moments panel and equilibrium results. Add a force or support to draw the diagram.",
+      "emptyTitle": "No loads or supports on the plane",
+      "emptyHint": "Add a force or support from the tools panel, or load an example system.",
+      "legendReactions": "Reactions (calculated)",
+      "legendResultant": "[[R]] (free vector at [[O]])",
+      "legendMoment": "[[Mz]] sense",
+      "hint": "Drag background to pan · Scroll to zoom · Drag selected handles to edit · Drag supports to move · Hold [[Shift]] to snap force direction to [[15°]]",
+      "summary": {
+        "noForces": "Force diagram. No forces defined yet.",
+        "zeroResultant": "Force diagram with [[{{count}}]] forces. The resultant force is zero. Moment about the origin is [[{{moment}} N·m]].",
+        "general": "Force diagram with [[{{count}}]] forces. Resultant magnitude [[{{force}}]], direction [[{{angle}}°]] counterclockwise from the positive [[x]] axis. Moment about the origin [[{{moment}} N·m]].",
+        "momentSingle": "[[1]] applied free moment acts on the rigid body.",
+        "momentPlural": "[[{{count}}]] applied free moments act on the rigid body.",
+        "supportClassification": "[[{{count}}]] supports; structural classification: {{classification}}.",
+        "reactionsSolved": "Reactions solved for the current loads.",
+        "noReactions": "No reaction forces are present.",
+        "noUnique": "No unique reaction set is available."
+      },
+      "supportTooltip": "[[{{letter}}]] · {{type}} at [[({{x}}, {{y}}) m]] — drag to move",
+      "handlePointTip": "Drag to move the application point",
+      "handleVectorTip": "Drag to change magnitude and direction (hold [[Shift]] to snap to [[15°]])"
+    },
+    "errors": {
+      "enterMagnitude": "Enter a magnitude.",
+      "magnitudeNumber": "Magnitude must be a number.",
+      "enterAngle": "Enter an angle.",
+      "angleNumber": "Angle must be a number.",
+      "enterX": "Enter an x coordinate.",
+      "xNumber": "x must be a number.",
+      "enterY": "Enter a y coordinate.",
+      "yNumber": "y must be a number.",
+      "enterSurfaceAngle": "Enter a surface angle.",
+      "surfaceAngleNumber": "Surface angle must be a number.",
+      "unitInvalid": "Unit must be N or kN.",
+      "magnitudeFinite": "Magnitude must be a finite number.",
+      "magnitudeNegative": "Magnitude cannot be negative.",
+      "magnitudeRange": "Magnitude exceeds the supported range (max 1 TN).",
+      "angleFinite": "Angle must be a finite number.",
+      "xFinite": "x must be a finite number.",
+      "xRange": "x is outside the supported range (±1e9 m).",
+      "yFinite": "y must be a finite number.",
+      "yRange": "y is outside the supported range (±1e9 m).",
+      "supportTypeInvalid": "Support type must be pin, roller or fixed.",
+      "surfaceAngleFinite": "Surface angle must be a finite number."
+    }
   }
 }
