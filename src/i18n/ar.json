@@ -1,0 +1,117 @@
+{
+  "topbar": {
+    "workspace": "مساحة العمل",
+    "allSystemsOperational": "جميع الأنظمة تعمل",
+    "notifications": "الإشعارات",
+    "language": "اللغة",
+    "english": "الإنجليزية",
+    "arabic": "العربية"
+  },
+  "breadcrumbs": {
+    "overview": "نظرة عامة",
+    "myProjects": "مشاريعي"
+  },
+  "dashboard": {
+    "eyebrow": "الهندسة، برؤية جديدة",
+    "titleOverview": "مساحة عملك الهندسية.",
+    "titleProjects": "مشاريعك.",
+    "subtitle": "بيئة مركّزة للأفكار الهندسية والحسابات والاستكشاف.",
+    "newProject": "مشروع جديد"
+  },
+  "hero": {
+    "platform": "منصة MECHVERSE",
+    "version": "الإصدار 0.1",
+    "titleLead": "فكّر فيه.",
+    "titleHighlight": "صمّمه.",
+    "titleTail": "افهمه.",
+    "description": "أضف الحياة إلى المفاهيم الهندسية مع مجموعة متنامية من الأدوات التفاعلية المصممة للعقول الفضولية.",
+    "cta": "استكشف MechLab",
+    "builtForPrecision": "مصمم للدقة",
+    "toolkit": "مجموعة الأدوات الهندسية"
+  },
+  "stats": {
+    "totalProjects": "إجمالي المشاريع",
+    "workspace": "مساحة العمل",
+    "acrossWorkspace": "عبر مساحة عملك الهندسية",
+    "activeModules": "الوحدات النشطة",
+    "ofModules": "من 06",
+    "moreLabs": "المزيد من المختبرات قيد التطوير",
+    "workspaceStatus": "حالة مساحة العمل",
+    "operational": "تعمل",
+    "localReady": "مساحة العمل المحلية جاهزة"
+  },
+  "laboratories": {
+    "kicker": "مجموعة أدواتك",
+    "title": "المختبرات الهندسية",
+    "count": "06 وحدات",
+    "available": "متاح",
+    "comingSoon": "قريبًا",
+    "modulePlanned": "{{name}} مخطط له في إصدار مستقبلي.",
+    "items": {
+      "mechlab": {
+        "description": "الميكانيكا والتحليل الإنشائي"
+      },
+      "materiallab": {
+        "description": "المواد والخواص الميكانيكية"
+      },
+      "designlab": {
+        "description": "الرسم الهندسي والهندسة"
+      },
+      "circuitlab": {
+        "description": "الأنظمة الكهربائية والدوائر"
+      },
+      "mathlab": {
+        "description": "الرياضيات والطرق العددية"
+      },
+      "simulationlab": {
+        "description": "المحاكاة العددية المتقدمة"
+      }
+    }
+  },
+  "projects": {
+    "kicker": "النشاط الأخير",
+    "title": "المشاريع الأخيرة",
+    "viewAll": "عرض الكل",
+    "searchPlaceholder": "ابحث في المشاريع...",
+    "exportJson": "تصدير JSON",
+    "columns": {
+      "name": "اسم المشروع",
+      "module": "الوحدة",
+      "updated": "آخر تحديث",
+      "status": "الحالة"
+    },
+    "status": {
+      "draft": "مسودة",
+      "inProgress": "قيد التنفيذ"
+    },
+    "dates": {
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "justNow": "الآن"
+    },
+    "empty": "لا توجد مشاريع تطابق بحثك.",
+    "selectedNotice": "تم اختيار «{{name}}» — مساحة عمل المشروع قادمة قريبًا."
+  },
+  "placeholder": {
+    "kicker": "وحدة مساحة العمل",
+    "description": "هذا القسم جزء من خارطة طريق MECHVERSE. الأساس جاهز، وستُضاف وظائف الوحدة في مرحلة تطويرها.",
+    "back": "العودة إلى النظرة العامة"
+  },
+  "footer": {
+    "tagline": "الهندسة بلا حدود.",
+    "buildLabel": "إصدار الأساس"
+  },
+  "createProject": {
+    "kicker": "عنصر جديد في مساحة العمل",
+    "title": "إنشاء مشروع",
+    "nameLabel": "اسم المشروع",
+    "namePlaceholder": "مثال: تحليل كمرة ناتئة",
+    "note": "سيُحفظ المشروع الجديد محليًا في هذا المتصفح.",
+    "cancel": "إلغاء",
+    "submit": "إنشاء مشروع"
+  },
+  "toasts": {
+    "created": "تم إنشاء المشروع بنجاح",
+    "docsComingSoon": "سيتوفر دليل الاستخدام في إصدار مستقبلي."
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "topbar": {
+    "workspace": "Workspace",
+    "allSystemsOperational": "All systems operational",
+    "notifications": "Notifications",
+    "language": "Language",
+    "english": "English",
+    "arabic": "Arabic"
+  },
+  "breadcrumbs": {
+    "overview": "Overview",
+    "myProjects": "My Projects"
+  },
+  "dashboard": {
+    "eyebrow": "ENGINEERING, REIMAGINED",
+    "titleOverview": "Your engineering workspace.",
+    "titleProjects": "Your projects.",
+    "subtitle": "A focused environment for engineering ideas, calculations, and discovery.",
+    "newProject": "New project"
+  },
+  "hero": {
+    "platform": "MECHVERSE PLATFORM",
+    "version": "VERSION 0.1",
+    "titleLead": "Think it.",
+    "titleHighlight": "Model it.",
+    "titleTail": "Understand it.",
+    "description": "Bring engineering concepts to life with a growing suite of interactive tools built for curious minds.",
+    "cta": "Explore MechLab",
+    "builtForPrecision": "Built for precision",
+    "toolkit": "ENGINEERING TOOLKIT"
+  },
+  "stats": {
+    "totalProjects": "Total projects",
+    "workspace": "Workspace",
+    "acrossWorkspace": "Across your engineering workspace",
+    "activeModules": "Active modules",
+    "ofModules": "of 06",
+    "moreLabs": "More laboratories are in development",
+    "workspaceStatus": "Workspace status",
+    "operational": "Operational",
+    "localReady": "Local workspace ready"
+  },
+  "laboratories": {
+    "kicker": "YOUR TOOLKIT",
+    "title": "Engineering laboratories",
+    "count": "06 MODULES",
+    "available": "Available",
+    "comingSoon": "Coming soon",
+    "modulePlanned": "{{name}} is planned for a future release.",
+    "items": {
+      "mechlab": {
+        "description": "Mechanics & structural analysis"
+      },
+      "materiallab": {
+        "description": "Materials & mechanical properties"
+      },
+      "designlab": {
+        "description": "Technical drawing & geometry"
+      },
+      "circuitlab": {
+        "description": "Electrical systems & circuits"
+      },
+      "mathlab": {
+        "description": "Mathematics & numerical methods"
+      },
+      "simulationlab": {
+        "description": "Advanced numerical simulation"
+      }
+    }
+  },
+  "projects": {
+    "kicker": "RECENT ACTIVITY",
+    "title": "Recent projects",
+    "viewAll": "View all",
+    "searchPlaceholder": "Search projects...",
+    "exportJson": "Export JSON",
+    "columns": {
+      "name": "PROJECT NAME",
+      "module": "MODULE",
+      "updated": "LAST UPDATED",
+      "status": "STATUS"
+    },
+    "status": {
+      "draft": "Draft",
+      "inProgress": "In progress"
+    },
+    "dates": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "justNow": "Just now"
+    },
+    "empty": "No projects match your search.",
+    "selectedNotice": "\"{{name}}\" selected — project workspace is coming next."
+  },
+  "placeholder": {
+    "kicker": "WORKSPACE MODULE",
+    "description": "This area is part of the MECHVERSE roadmap. The foundation is in place; module functionality will be added in its development phase.",
+    "back": "Back to overview"
+  },
+  "footer": {
+    "tagline": "ENGINEERING BEYOND LIMITS.",
+    "buildLabel": "FOUNDATION BUILD"
+  },
+  "createProject": {
+    "kicker": "NEW WORKSPACE ITEM",
+    "title": "Create project",
+    "nameLabel": "Project name",
+    "namePlaceholder": "e.g. Cantilever beam analysis",
+    "note": "A new project will be saved locally in this browser.",
+    "cancel": "Cancel",
+    "submit": "Create project"
+  },
+  "toasts": {
+    "created": "Project created successfully",
+    "docsComingSoon": "Documentation will be available in a future release."
+  }
+}

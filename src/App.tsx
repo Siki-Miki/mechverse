@@ -1,0 +1,195 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity, ArrowUpRight, Atom, Bell, Boxes, ChevronDown,
+  CircleHelp, Command, Cpu, Download, FolderOpen, Gauge, LayoutDashboard,
+  Menu, Plus, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles,
+  Workflow, X, Zap
+} from "lucide-react";
+import MechLabWorkspace from "./features/mechlab/components/MechLabWorkspace";
+import { useI18n, type Translate } from "./i18n/I18nContext";
+import LanguageToggle from "./i18n/LanguageToggle";
+
+type Project = {
+  id: string;
+  name: string;
+  module: string;
+  updatedAt: string;
+  status: "Draft" | "In progress";
+};
+
+const initialProjects: Project[] = [
+  { id: "MV-001", name: "Simply Supported Beam", module: "MechLab", updatedAt: "Today", status: "In progress" },
+  { id: "MV-002", name: "Stress–Strain Study", module: "MaterialLab", updatedAt: "Yesterday", status: "Draft" },
+  { id: "MV-003", name: "Statics — Force System", module: "MechLab", updatedAt: "Dec 18, 2026", status: "Draft" }
+];
+
+const modules = [
+  { key: "mechlab", name: "MechLab", icon: Workflow, state: "available", accent: "blue" },
+  { key: "materiallab", name: "MaterialLab", icon: Boxes, state: "soon", accent: "violet" },
+  { key: "designlab", name: "DesignLab", icon: Atom, state: "soon", accent: "cyan" },
+  { key: "circuitlab", name: "CircuitLab", icon: Zap, state: "soon", accent: "amber" },
+  { key: "mathlab", name: "MathLab", icon: Gauge, state: "soon", accent: "green" },
+  { key: "simulationlab", name: "SimulationLab", icon: Cpu, state: "soon", accent: "pink" }
+] as const;
+
+function breadcrumbLabel(active: string, t: Translate) {
+  if (active === "Overview") return t("breadcrumbs.overview");
+  if (active === "My Projects") return t("breadcrumbs.myProjects");
+  return active;
+}
+
+function projectDateLabel(updatedAt: string, t: Translate) {
+  if (updatedAt === "Today") return t("projects.dates.today");
+  if (updatedAt === "Yesterday") return t("projects.dates.yesterday");
+  if (updatedAt === "Just now") return t("projects.dates.justNow");
+  return updatedAt;
+}
+
+function projectStatusLabel(status: Project["status"], t: Translate) {
+  return status === "Draft" ? t("projects.status.draft") : t("projects.status.inProgress");
+}
+
+export default function App() {
+  const { t } = useI18n();
+  const [projects, setProjects] = useState<Project[]>(() => {
+    try {
+      const saved = localStorage.getItem("mechverse.projects");
+      return saved ? JSON.parse(saved) as Project[] : initialProjects;
+    } catch { return initialProjects; }
+  });
+  const [active, setActive] = useState("Overview");
+  const [showCreate, setShowCreate] = useState(false);
+  const [projectName, setProjectName] = useState("");
+  const [search, setSearch] = useState("");
+  const [mobileNav, setMobileNav] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  // Toasts are transient: always dismiss them, and reset the timer whenever
+  // the message changes (or is manually cleared).
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 3200);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const visibleProjects = useMemo(
+    () => projects.filter(p => p.name.toLowerCase().includes(search.toLowerCase())),
+    [projects, search]
+  );
+
+  function persist(next: Project[]) {
+    setProjects(next);
+    localStorage.setItem("mechverse.projects", JSON.stringify(next));
+  }
+
+  function createProject() {
+    const name = projectName.trim();
+    if (!name) return;
+    const next = [{ id: `MV-${String(Date.now()).slice(-5)}`, name, module: "MechLab", updatedAt: "Just now", status: "Draft" as const }, ...projects];
+    persist(next);
+    setProjectName("");
+    setShowCreate(false);
+    setNotice(t("toasts.created"));
+  }
+
+  function exportProjects() {
+    const blob = new Blob([JSON.stringify({ app: "MECHVERSE", version: "0.1.0", exportedAt: new Date().toISOString(), projects }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "mechverse-projects.json"; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="app-shell">
+      {mobileNav && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileNav(false)} />}
+      <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
+        <div className="brand">
+          <div className="brand-mark"><Activity size={21} strokeWidth={2.5} /></div>
+          <div><div className="brand-name">MECH<span>VERSE</span></div><div className="brand-sub">ENGINEERING WORKSPACE</div></div>
+          <button className="icon-btn mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button>
+        </div>
+
+        <div className="workspace-switch"><div className="workspace-avatar">M</div><div className="workspace-copy"><strong>My Workspace</strong><span>Personal edition</span></div><ChevronDown size={15}/></div>
+
+        <div className="nav-label">WORKSPACE</div>
+        <nav className="nav-list">
+          <button className={`nav-item ${active === "Overview" ? "active" : ""}`} onClick={() => setActive("Overview")}><LayoutDashboard size={17}/>Overview</button>
+          <button className={`nav-item ${active === "My Projects" ? "active" : ""}`} onClick={() => setActive("My Projects")}><FolderOpen size={17}/>My Projects<span className="nav-count">{projects.length}</span></button>
+        </nav>
+
+        <div className="nav-label module-label">ENGINEERING LABS</div>
+        <nav className="nav-list">
+          {modules.map(m => <button key={m.name} className={`nav-item ${active === m.name ? "active" : ""}`} onClick={() => {setActive(m.name); setMobileNav(false);}}><m.icon size={17}/>{m.name}{m.state === "soon" && <span className="soon-dot"/>}</button>)}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Explore the workspace and start building something remarkable.</p><button onClick={() => setNotice(t("toasts.docsComingSoon"))}>Explore guide <ArrowUpRight size={13}/></button></div>
+          <button className="nav-item" onClick={() => setActive("Settings")}><Settings size={17}/>Settings</button>
+          <div className="user-row"><div className="user-avatar">ME</div><div className="user-copy"><strong>Engineer</strong><span>Free workspace</span></div><button className="icon-btn"><SlidersHorizontal size={16}/></button></div>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="topbar-left"><button className="icon-btn mobile-menu" onClick={() => setMobileNav(true)}><Menu size={19}/></button><div className="breadcrumb">{t("topbar.workspace")} <span>/</span> <strong>{breadcrumbLabel(active, t)}</strong></div></div>
+          <div className="topbar-actions"><LanguageToggle /><div className="system-status"><span/> {t("topbar.allSystemsOperational")}</div><button className="icon-btn" aria-label={t("topbar.notifications")}><Bell size={18}/></button><div className="top-avatar">ME</div></div>
+        </header>
+
+        <div className={`page-content ${active === "MechLab" ? "page-content-wide" : ""}`}>
+          {active === "Overview" || active === "My Projects" ? <>
+            <section className="welcome-row">
+              <div><div className="eyebrow"><Sparkles size={13}/> {t("dashboard.eyebrow")}</div><h1>{active === "Overview" ? t("dashboard.titleOverview") : t("dashboard.titleProjects")}</h1><p className="muted">{t("dashboard.subtitle")}</p></div>
+              <button className="primary-btn" onClick={() => setShowCreate(true)}><Plus size={17}/> {t("dashboard.newProject")}</button>
+            </section>
+
+            <section className="hero-panel">
+              <div className="hero-grid"/>
+              <div className="hero-content"><div className="hero-tag"><span className="pulse"/> {t("hero.platform")} <span className="tag-divider"/> {t("hero.version")}</div><h2>{t("hero.titleLead")}<br/><span>{t("hero.titleHighlight")}</span> {t("hero.titleTail")}</h2><p>{t("hero.description")}</p><button className="hero-btn" onClick={() => setActive("MechLab")}>{t("hero.cta")} <ArrowUpRight size={16}/></button></div>
+              <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><Activity size={46}/></div><div className="orbit-node node-a"/><div className="orbit-node node-b"/><div className="orbit-node node-c"/><div className="coordinate coord-x">X <span>04.82</span></div><div className="coordinate coord-y">Y <span>12.06</span></div></div>
+              <div className="hero-footer"><span><ShieldCheck size={14}/> {t("hero.builtForPrecision")}</span><span>{t("hero.toolkit")} <b>↗</b></span></div>
+            </section>
+
+            <section className="stats-grid">
+              <div className="stat-card"><div className="stat-top"><span>{t("stats.totalProjects")}</span><FolderOpen size={17}/></div><div className="stat-value">{projects.length.toString().padStart(2,"0")}<span className="stat-trend"><ArrowUpRight size={13}/> {t("stats.workspace")}</span></div><div className="stat-foot">{t("stats.acrossWorkspace")}</div></div>
+              <div className="stat-card"><div className="stat-top"><span>{t("stats.activeModules")}</span><Boxes size={17}/></div><div className="stat-value">01<span className="stat-trend neutral">{t("stats.ofModules")}</span></div><div className="stat-foot">{t("stats.moreLabs")}</div></div>
+              <div className="stat-card"><div className="stat-top"><span>{t("stats.workspaceStatus")}</span><Activity size={17}/></div><div className="stat-value status-value"><span className="live-dot"/>{t("stats.operational")}</div><div className="stat-foot">{t("stats.localReady")}</div></div>
+            </section>
+
+            <section className="section-block">
+              <div className="section-heading"><div><div className="section-kicker">{t("laboratories.kicker")}</div><h3>{t("laboratories.title")}</h3></div><span className="section-meta">{t("laboratories.count")}</span></div>
+              <div className="module-grid">{modules.map((m, i) => {
+                const available = m.state === "available";
+                return (
+                  <button key={m.name} className={`module-card ${available ? "" : "module-disabled"}`} onClick={() => available ? setActive(m.name) : setNotice(t("laboratories.modulePlanned", { name: m.name }))}>
+                    <div className={`module-icon ${m.accent}`}><m.icon size={20}/></div>
+                    <div className="module-index">0{i+1}</div>
+                    <h4>{m.name}</h4>
+                    <p>{t(`laboratories.items.${m.key}.description`)}</p>
+                    <div className="module-bottom"><span className={available ? "available" : ""}>{available && <span className="tiny-live"/>}{available ? t("laboratories.available") : t("laboratories.comingSoon")}</span><ArrowUpRight size={15}/></div>
+                  </button>
+                );
+              })}</div>
+            </section>
+
+            <section className="section-block projects-section">
+              <div className="section-heading"><div><div className="section-kicker">{t("projects.kicker")}</div><h3>{t("projects.title")}</h3></div><button className="text-btn" onClick={() => setActive("My Projects")}>{t("projects.viewAll")} <ArrowUpRight size={14}/></button></div>
+              <div className="project-toolbar"><div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("projects.searchPlaceholder")}/></div><button className="outline-btn" onClick={exportProjects}><Download size={15}/> {t("projects.exportJson")}</button></div>
+              <div className="project-table"><div className="table-head"><span>{t("projects.columns.name")}</span><span>{t("projects.columns.module")}</span><span>{t("projects.columns.updated")}</span><span>{t("projects.columns.status")}</span><span/></div>
+                {visibleProjects.length ? visibleProjects.map(p => <div className="project-row" key={p.id}><div className="project-name"><div className="file-icon"><Workflow size={16}/></div><div><strong>{p.name}</strong><small>{p.id}</small></div></div><span className="project-module">{p.module}</span><span className="project-date">{projectDateLabel(p.updatedAt, t)}</span><span><i className={`status-pill ${p.status === "Draft" ? "draft" : ""}`}>{projectStatusLabel(p.status, t)}</i></span><button className="row-action" onClick={() => setNotice(t("projects.selectedNotice", { name: p.name }))}><ArrowUpRight size={16}/></button></div>) : <div className="empty-state">{t("projects.empty")}</div>}
+              </div>
+            </section>
+          </> : active === "MechLab" ? (
+            // MechLab strings and RTL layout are handled in a later step; keep the module LTR for now.
+            <div dir="ltr"><MechLabWorkspace onNotify={setNotice} /></div>
+          )
+          : <section className="module-placeholder"><div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div><div className="placeholder-icon"><Settings size={30}/></div><h1>{active}</h1><p>{t("placeholder.description")}</p><button className="outline-btn" onClick={() => setActive("Overview")}>{t("placeholder.back")}</button></section>}
+            <footer className="footer"><span>© 2026 MECHVERSE</span><span>{t("footer.tagline")}</span><span>{t("footer.buildLabel")} <b>0.1.0</b></span></footer>
+        </div>
+      </main>
+
+      {showCreate && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowCreate(false);}}><div className="modal"><div className="modal-head"><div><div className="section-kicker">{t("createProject.kicker")}</div><h3>{t("createProject.title")}</h3></div><button className="icon-btn" onClick={() => setShowCreate(false)}><X size={18}/></button></div><label htmlFor="project-name">{t("createProject.nameLabel")}</label><input id="project-name" className="modal-input" autoFocus value={projectName} onChange={e => setProjectName(e.target.value)} onKeyDown={e => e.key === "Enter" && createProject()} placeholder={t("createProject.namePlaceholder")}/><div className="modal-note">{t("createProject.note")}</div><div className="modal-actions"><button className="outline-btn" onClick={() => setShowCreate(false)}>{t("createProject.cancel")}</button><button className="primary-btn" onClick={createProject} disabled={!projectName.trim()}><Plus size={16}/> {t("createProject.submit")}</button></div></div></div>}
+      {notice && <div className="toast"><ShieldCheck size={16}/>{notice}<button onClick={() => setNotice("")}><X size={14}/></button></div>}
+    </div>
+  );
+}
