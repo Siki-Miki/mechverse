@@ -35,6 +35,7 @@ const modules = [
 function breadcrumbLabel(active: string, t: Translate) {
   if (active === "Overview") return t("breadcrumbs.overview");
   if (active === "My Projects") return t("breadcrumbs.myProjects");
+  if (active === "Settings") return t("sidebar.settings");
   return active;
 }
 
@@ -102,37 +103,37 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {mobileNav && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileNav(false)} />}
+      {mobileNav && <button className="mobile-scrim" aria-label={t("sidebar.closeMenu")} onClick={() => setMobileNav(false)} />}
       <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Activity size={21} strokeWidth={2.5} /></div>
-          <div><div className="brand-name">MECH<span>VERSE</span></div><div className="brand-sub">ENGINEERING WORKSPACE</div></div>
-          <button className="icon-btn mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button>
+          <div className="brand-copy"><div className="brand-name">MECH<span>VERSE</span></div><div className="brand-sub">{t("sidebar.brandSubtitle")}</div></div>
+          <button className="icon-btn mobile-close" aria-label={t("sidebar.closeMenu")} onClick={() => setMobileNav(false)}><X size={18}/></button>
         </div>
 
-        <div className="workspace-switch"><div className="workspace-avatar">M</div><div className="workspace-copy"><strong>My Workspace</strong><span>Personal edition</span></div><ChevronDown size={15}/></div>
+        <div className="workspace-switch"><div className="workspace-avatar">M</div><div className="workspace-copy"><strong>{t("sidebar.workspaceName")}</strong><span>{t("sidebar.workspaceEdition")}</span></div><ChevronDown size={15}/></div>
 
-        <div className="nav-label">WORKSPACE</div>
+        <div className="nav-label">{t("sidebar.workspaceSection")}</div>
         <nav className="nav-list">
-          <button className={`nav-item ${active === "Overview" ? "active" : ""}`} onClick={() => setActive("Overview")}><LayoutDashboard size={17}/>Overview</button>
-          <button className={`nav-item ${active === "My Projects" ? "active" : ""}`} onClick={() => setActive("My Projects")}><FolderOpen size={17}/>My Projects<span className="nav-count">{projects.length}</span></button>
+          <button className={`nav-item ${active === "Overview" ? "active" : ""}`} onClick={() => setActive("Overview")}><LayoutDashboard size={17}/>{t("sidebar.overview")}</button>
+          <button className={`nav-item ${active === "My Projects" ? "active" : ""}`} onClick={() => setActive("My Projects")}><FolderOpen size={17}/>{t("sidebar.myProjects")}<span className="nav-count">{projects.length}</span></button>
         </nav>
 
-        <div className="nav-label module-label">ENGINEERING LABS</div>
+        <div className="nav-label module-label">{t("sidebar.labsSection")}</div>
         <nav className="nav-list">
           {modules.map(m => <button key={m.name} className={`nav-item ${active === m.name ? "active" : ""}`} onClick={() => {setActive(m.name); setMobileNav(false);}}><m.icon size={17}/>{m.name}{m.state === "soon" && <span className="soon-dot"/>}</button>)}
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Explore the workspace and start building something remarkable.</p><button onClick={() => setNotice(t("toasts.docsComingSoon"))}>Explore guide <ArrowUpRight size={13}/></button></div>
-          <button className="nav-item" onClick={() => setActive("Settings")}><Settings size={17}/>Settings</button>
-          <div className="user-row"><div className="user-avatar">ME</div><div className="user-copy"><strong>Engineer</strong><span>Free workspace</span></div><button className="icon-btn"><SlidersHorizontal size={16}/></button></div>
+          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>{t("sidebar.helpTitle")}</strong><p>{t("sidebar.helpBody")}</p><button onClick={() => setNotice(t("toasts.docsComingSoon"))}>{t("sidebar.helpCta")} <ArrowUpRight size={13}/></button></div>
+          <button className={`nav-item ${active === "Settings" ? "active" : ""}`} onClick={() => setActive("Settings")}><Settings size={17}/>{t("sidebar.settings")}</button>
+          <div className="user-row"><div className="user-avatar">ME</div><div className="user-copy"><strong>{t("sidebar.role")}</strong><span>{t("sidebar.plan")}</span></div><button className="icon-btn" aria-label={t("sidebar.preferences")}><SlidersHorizontal size={16}/></button></div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <div className="topbar-left"><button className="icon-btn mobile-menu" onClick={() => setMobileNav(true)}><Menu size={19}/></button><div className="breadcrumb">{t("topbar.workspace")} <span>/</span> <strong>{breadcrumbLabel(active, t)}</strong></div></div>
+          <div className="topbar-left"><button className="icon-btn mobile-menu" aria-label={t("sidebar.openMenu")} onClick={() => setMobileNav(true)}><Menu size={19}/></button><div className="breadcrumb">{t("topbar.workspace")} <span>/</span> <strong>{breadcrumbLabel(active, t)}</strong></div></div>
           <div className="topbar-actions"><LanguageToggle /><div className="system-status"><span/> {t("topbar.allSystemsOperational")}</div><button className="icon-btn" aria-label={t("topbar.notifications")}><Bell size={18}/></button><div className="top-avatar">ME</div></div>
         </header>
 
@@ -183,13 +184,13 @@ export default function App() {
             // MechLab strings and RTL layout are handled in a later step; keep the module LTR for now.
             <div dir="ltr"><MechLabWorkspace onNotify={setNotice} /></div>
           )
-          : <section className="module-placeholder"><div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div><div className="placeholder-icon"><Settings size={30}/></div><h1>{active}</h1><p>{t("placeholder.description")}</p><button className="outline-btn" onClick={() => setActive("Overview")}>{t("placeholder.back")}</button></section>}
+          : <section className="module-placeholder"><div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div><div className="placeholder-icon"><Settings size={30}/></div><h1>{breadcrumbLabel(active, t)}</h1><p>{t("placeholder.description")}</p><button className="outline-btn" onClick={() => setActive("Overview")}>{t("placeholder.back")}</button></section>}
             <footer className="footer"><span>© 2026 MECHVERSE</span><span>{t("footer.tagline")}</span><span>{t("footer.buildLabel")} <b>0.1.0</b></span></footer>
         </div>
       </main>
 
-      {showCreate && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowCreate(false);}}><div className="modal"><div className="modal-head"><div><div className="section-kicker">{t("createProject.kicker")}</div><h3>{t("createProject.title")}</h3></div><button className="icon-btn" onClick={() => setShowCreate(false)}><X size={18}/></button></div><label htmlFor="project-name">{t("createProject.nameLabel")}</label><input id="project-name" className="modal-input" autoFocus value={projectName} onChange={e => setProjectName(e.target.value)} onKeyDown={e => e.key === "Enter" && createProject()} placeholder={t("createProject.namePlaceholder")}/><div className="modal-note">{t("createProject.note")}</div><div className="modal-actions"><button className="outline-btn" onClick={() => setShowCreate(false)}>{t("createProject.cancel")}</button><button className="primary-btn" onClick={createProject} disabled={!projectName.trim()}><Plus size={16}/> {t("createProject.submit")}</button></div></div></div>}
-      {notice && <div className="toast"><ShieldCheck size={16}/>{notice}<button onClick={() => setNotice("")}><X size={14}/></button></div>}
+      {showCreate && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowCreate(false);}}><div className="modal"><div className="modal-head"><div><div className="section-kicker">{t("createProject.kicker")}</div><h3>{t("createProject.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setShowCreate(false)}><X size={18}/></button></div><label htmlFor="project-name">{t("createProject.nameLabel")}</label><input id="project-name" className="modal-input" autoFocus value={projectName} onChange={e => setProjectName(e.target.value)} onKeyDown={e => e.key === "Enter" && createProject()} placeholder={t("createProject.namePlaceholder")}/><div className="modal-note">{t("createProject.note")}</div><div className="modal-actions"><button className="outline-btn" onClick={() => setShowCreate(false)}>{t("createProject.cancel")}</button><button className="primary-btn" onClick={createProject} disabled={!projectName.trim()}><Plus size={16}/> {t("createProject.submit")}</button></div></div></div>}
+      {notice && <div className="toast"><ShieldCheck size={16}/>{notice}<button aria-label={t("common.dismiss")} onClick={() => setNotice("")}><X size={14}/></button></div>}
     </div>
   );
 }

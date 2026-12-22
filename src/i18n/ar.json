@@ -1,4 +1,8 @@
 {
+  "common": {
+    "close": "إغلاق",
+    "dismiss": "تجاهل"
+  },
   "topbar": {
     "workspace": "مساحة العمل",
     "allSystemsOperational": "جميع الأنظمة تعمل",
@@ -6,6 +10,24 @@
     "language": "اللغة",
     "english": "الإنجليزية",
     "arabic": "العربية"
+  },
+  "sidebar": {
+    "brandSubtitle": "مساحة العمل الهندسية",
+    "workspaceName": "مساحة عملي",
+    "workspaceEdition": "النسخة الشخصية",
+    "workspaceSection": "مساحة العمل",
+    "overview": "نظرة عامة",
+    "myProjects": "مشاريعي",
+    "labsSection": "المختبرات الهندسية",
+    "helpTitle": "هل تحتاج إلى مساعدة؟",
+    "helpBody": "استكشف مساحة العمل وابدأ في بناء شيء مميز.",
+    "helpCta": "استكشف الدليل",
+    "settings": "الإعدادات",
+    "role": "مهندس",
+    "plan": "مساحة عمل مجانية",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "preferences": "تفضيلات مساحة العمل"
   },
   "breadcrumbs": {
     "overview": "نظرة عامة",

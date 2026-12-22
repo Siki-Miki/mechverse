@@ -105,8 +105,8 @@ Supporting tests cover equilibrium presets, workspace storage/persistence contra
 ## Internationalization (i18n)
 - Custom, dependency-free setup: dictionaries in `src/i18n/en.json` and `src/i18n/ar.json`, provider/hook in `src/i18n/I18nContext.tsx`, and the compact EN / AR toggle in `src/i18n/LanguageToggle.tsx`.
 - Switching language updates `<html lang dir>` (`en` → `ltr`, `ar` → `rtl`) and persists the choice under `mechverse.language`.
-- The Phase 1 dashboard shell and top bar copy are translated, and the shell mirrors for RTL. Arabic uses a system Arabic font fallback stack in `src/styles.css`.
-- Sidebar/navigation labels and MechLab strings are intentionally still English for now; MechLab is rendered inside a `dir="ltr"` wrapper until it is localized in a follow-up step.
+- The global workspace chrome (sidebar navigation, Overview, My Projects, shared header/notices, and dashboard shell) is translated, and the shell mirrors for RTL. Arabic uses a system Arabic font fallback stack in `src/styles.css`.
+- MechLab strings are intentionally still English for now; MechLab is rendered inside a `dir="ltr"` wrapper until it is localized in a follow-up step.
 
 ## Current scope
 MechLab 2D statics and rigid-body equilibrium is functional. Other engineering laboratories (beam analysis and beyond) remain planned for later phases.

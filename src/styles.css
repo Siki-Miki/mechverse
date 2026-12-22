@@ -485,6 +485,51 @@ html[dir="rtl"] .toast{right:auto;left:24px}
 }
 @media(max-width:760px){
   html[dir="rtl"] .sidebar:not(.sidebar-open){transform:translateX(100%)}
+  html[dir="rtl"] .sidebar.sidebar-open{transform:translateX(0)}
   html[dir="rtl"] .main-area{margin-right:0}
   html[dir="rtl"] .hero-art{right:auto;left:-85px}
 }
+
+/* ============================================================
+   Global workspace chrome — RTL & overflow hardening
+   ============================================================ */
+.app-shell{overflow-x:hidden;overflow-x:clip}
+.sidebar{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#24374d transparent}
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:#24374d;border-radius:3px}
+.brand{min-width:0}
+.brand-copy{min-width:0;flex:1}
+.brand-name{white-space:nowrap}
+.brand-sub{line-height:1.35;overflow-wrap:anywhere}
+.workspace-switch{min-width:0}
+.workspace-avatar,.user-avatar,.top-avatar{flex-shrink:0}
+.workspace-copy,.user-copy{min-width:0}
+.workspace-copy strong,.workspace-copy span,.user-copy strong,.user-copy span{overflow-wrap:anywhere}
+.workspace-switch>svg,.user-row>.icon-btn,.help-card button svg{flex-shrink:0}
+.nav-label{overflow-wrap:anywhere}
+.nav-item{min-width:0}
+.nav-count,.soon-dot{flex-shrink:0}
+.help-card{min-width:0}
+.help-card strong,.help-card p,.help-card button{overflow-wrap:anywhere}
+.help-card button{text-align:start}
+.user-row{min-width:0}
+.topbar{gap:12px}
+.topbar-left{flex:1 1 auto;min-width:0}
+.topbar-actions{flex-shrink:0}
+.breadcrumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.welcome-row>div:first-child{min-width:0}
+.welcome-row h1,.hero-content h2,.section-heading h3,.module-placeholder h1{overflow-wrap:anywhere}
+.stat-card,.module-card{min-width:0}
+.stat-value{flex-wrap:wrap}
+.module-card p,.module-card h4{overflow-wrap:anywhere}
+.search-box{min-width:0}
+.project-name{min-width:0}
+.project-name strong,.project-name small{overflow-wrap:anywhere}
+.toast{max-width:calc(100vw - 48px);overflow-wrap:anywhere}
+
+/* Arabic script is cursive: keep headings and labels from breaking joins in RTL. */
+html[dir="rtl"] :is(.brand-sub,.nav-label):not([dir="ltr"] *){letter-spacing:0}
+html[dir="rtl"] .welcome-row h1:not([dir="ltr"] *),
+html[dir="rtl"] .hero-content h2:not([dir="ltr"] *),
+html[dir="rtl"] .section-heading h3:not([dir="ltr"] *){letter-spacing:0}
+html[dir="rtl"] .nav-item{justify-content:flex-start;text-align:right}

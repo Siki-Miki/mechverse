@@ -1,4 +1,8 @@
 {
+  "common": {
+    "close": "Close",
+    "dismiss": "Dismiss"
+  },
   "topbar": {
     "workspace": "Workspace",
     "allSystemsOperational": "All systems operational",
@@ -6,6 +10,24 @@
     "language": "Language",
     "english": "English",
     "arabic": "Arabic"
+  },
+  "sidebar": {
+    "brandSubtitle": "ENGINEERING WORKSPACE",
+    "workspaceName": "My Workspace",
+    "workspaceEdition": "Personal edition",
+    "workspaceSection": "WORKSPACE",
+    "overview": "Overview",
+    "myProjects": "My Projects",
+    "labsSection": "ENGINEERING LABS",
+    "helpTitle": "Need a hand?",
+    "helpBody": "Explore the workspace and start building something remarkable.",
+    "helpCta": "Explore guide",
+    "settings": "Settings",
+    "role": "Engineer",
+    "plan": "Free workspace",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "preferences": "Workspace preferences"
   },
   "breadcrumbs": {
     "overview": "Overview",
