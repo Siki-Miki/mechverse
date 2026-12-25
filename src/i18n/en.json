@@ -6,7 +6,6 @@
   "topbar": {
     "workspace": "Workspace",
     "allSystemsOperational": "All systems operational",
-    "notifications": "Notifications",
     "language": "Language",
     "english": "English",
     "arabic": "Arabic"
@@ -93,8 +92,11 @@
   "projects": {
     "kicker": "RECENT ACTIVITY",
     "title": "Recent projects",
+    "allKicker": "ALL PROJECTS",
+    "allTitle": "All projects",
     "viewAll": "View all",
     "searchPlaceholder": "Search projects...",
+    "searchLabel": "Search projects",
     "exportJson": "Export JSON",
     "columns": {
       "name": "PROJECT NAME",
@@ -112,6 +114,9 @@
       "justNow": "Just now"
     },
     "empty": "No projects match your search.",
+    "emptyNone": "No projects yet.",
+    "clearSearch": "Clear search",
+    "editAria": "Edit {{name}}",
     "selectedNotice": "\"{{name}}\" selected — project workspace is coming next."
   },
   "placeholder": {
@@ -132,8 +137,29 @@
     "cancel": "Cancel",
     "submit": "Create project"
   },
+  "editProject": {
+    "kicker": "EDIT WORKSPACE ITEM",
+    "title": "Edit project",
+    "nameLabel": "Project name",
+    "namePlaceholder": "e.g. Cantilever beam analysis",
+    "moduleLabel": "Module",
+    "statusLabel": "Status",
+    "note": "Changes are saved locally in this browser.",
+    "cancel": "Cancel",
+    "submit": "Save changes",
+    "delete": "Delete project"
+  },
+  "deleteProject": {
+    "kicker": "REMOVE WORKSPACE ITEM",
+    "title": "Delete project?",
+    "body": "\"{{name}}\" will be permanently removed from this browser.",
+    "cancel": "Cancel",
+    "submit": "Delete project"
+  },
   "toasts": {
     "created": "Project created successfully",
+    "updated": "Project updated successfully",
+    "deleted": "Project deleted",
     "docsComingSoon": "Documentation will be available in a future release."
   },
   "mechlab": {

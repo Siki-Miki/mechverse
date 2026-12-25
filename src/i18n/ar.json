@@ -6,7 +6,6 @@
   "topbar": {
     "workspace": "مساحة العمل",
     "allSystemsOperational": "جميع الأنظمة تعمل",
-    "notifications": "الإشعارات",
     "language": "اللغة",
     "english": "الإنجليزية",
     "arabic": "العربية"
@@ -93,8 +92,11 @@
   "projects": {
     "kicker": "النشاط الأخير",
     "title": "المشاريع الأخيرة",
+    "allKicker": "قائمة المشاريع",
+    "allTitle": "جميع المشاريع",
     "viewAll": "عرض الكل",
     "searchPlaceholder": "ابحث في المشاريع...",
+    "searchLabel": "البحث في المشاريع",
     "exportJson": "تصدير JSON",
     "columns": {
       "name": "اسم المشروع",
@@ -112,6 +114,9 @@
       "justNow": "الآن"
     },
     "empty": "لا توجد مشاريع تطابق بحثك.",
+    "emptyNone": "لا توجد مشاريع بعد.",
+    "clearSearch": "مسح البحث",
+    "editAria": "تحرير {{name}}",
     "selectedNotice": "تم اختيار «{{name}}» — مساحة عمل المشروع قادمة قريبًا."
   },
   "placeholder": {
@@ -132,8 +137,29 @@
     "cancel": "إلغاء",
     "submit": "إنشاء مشروع"
   },
+  "editProject": {
+    "kicker": "تحرير عنصر في مساحة العمل",
+    "title": "تحرير المشروع",
+    "nameLabel": "اسم المشروع",
+    "namePlaceholder": "مثال: تحليل كمرة ناتئة",
+    "moduleLabel": "الوحدة",
+    "statusLabel": "الحالة",
+    "note": "تُحفظ التغييرات محليًا في هذا المتصفح.",
+    "cancel": "إلغاء",
+    "submit": "حفظ التغييرات",
+    "delete": "حذف المشروع"
+  },
+  "deleteProject": {
+    "kicker": "إزالة عنصر من مساحة العمل",
+    "title": "حذف المشروع؟",
+    "body": "ستتم إزالة «{{name}}» نهائيًا من هذا المتصفح.",
+    "cancel": "إلغاء",
+    "submit": "حذف المشروع"
+  },
   "toasts": {
     "created": "تم إنشاء المشروع بنجاح",
+    "updated": "تم تحديث المشروع بنجاح",
+    "deleted": "تم حذف المشروع",
     "docsComingSoon": "سيتوفر دليل الاستخدام في إصدار مستقبلي."
   },
   "mechlab": {
