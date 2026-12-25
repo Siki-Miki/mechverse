@@ -644,3 +644,24 @@ html[dir="rtl"] .settings-card h3{letter-spacing:0}
 .placeholder-capabilities{margin:16px 0 8px}
 .placeholder-actions{display:flex;flex-wrap:wrap;gap:9px}
 html[dir="rtl"] .placeholder-list i{margin-right:0;margin-left:6px}
+
+/* Overview onboarding card and Help dialog */
+.onboarding-card{border:1px solid #202d3d;background:#0e1621;border-radius:9px;padding:16px 18px;margin-bottom:15px;min-width:0}
+.onboarding-card h3{font-size:16px;margin:6px 0 0;letter-spacing:-.2px;overflow-wrap:anywhere}
+.onboarding-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;list-style:none;margin:14px 0 0;padding:0}
+.onboarding-step{display:flex;gap:10px;align-items:flex-start;min-width:0;border:1px solid #1d2938;background:#101a27;border-radius:8px;padding:11px 12px}
+.onboarding-step div,.help-step div{min-width:0}
+.onboarding-step-num,.help-step-num{width:24px;height:24px;border-radius:7px;background:#142b40;color:#5eb6f6;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0}
+.onboarding-step strong,.help-step strong{display:block;font-size:12.5px;color:#e8edf5;overflow-wrap:anywhere}
+.onboarding-step p,.help-step p{font-size:11.5px;line-height:1.6;color:#8998ab;margin:4px 0 0;overflow-wrap:anywhere}
+.onboarding-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.help-steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.help-step{display:flex;gap:11px;align-items:flex-start;min-width:0}
+.help-subtitle{margin:20px 0 9px}
+.help-hints{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.help-hints li{position:relative;padding-inline-start:15px;font-size:11.5px;line-height:1.6;color:#8998ab;overflow-wrap:anywhere}
+.help-hints li::before{content:"";position:absolute;inset-inline-start:0;top:7px;width:5px;height:5px;border-radius:50%;background:#54b9ff}
+@media(max-width:760px){
+  .onboarding-steps{grid-template-columns:1fr}
+}
+html[dir="rtl"] .onboarding-card h3{letter-spacing:0}

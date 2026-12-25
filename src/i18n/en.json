@@ -40,6 +40,51 @@
     "subtitle": "A focused environment for engineering ideas, calculations, and discovery.",
     "newProject": "New project"
   },
+  "onboarding": {
+    "kicker": "START HERE",
+    "title": "Your first project in three steps",
+    "steps": {
+      "one": {
+        "title": "Create a project",
+        "body": "Name it and choose a module; it is saved in this browser straight away."
+      },
+      "two": {
+        "title": "Try MechLab",
+        "body": "Add forces, supports and moments on the 2D canvas and read the solved reactions."
+      },
+      "three": {
+        "title": "Keep a backup",
+        "body": "Export your projects as JSON from Settings and import them again whenever you need."
+      }
+    }
+  },
+  "help": {
+    "kicker": "WORKSPACE GUIDE",
+    "title": "Getting started",
+    "intro": "Everything runs in this browser. Here is how to go from an idea to a saved project.",
+    "steps": {
+      "one": {
+        "title": "Create a project",
+        "body": "Use New project, name it and pick a module. It is stored locally."
+      },
+      "two": {
+        "title": "Explore MechLab",
+        "body": "Add forces, supports and moments, then read resultants and support reactions."
+      },
+      "three": {
+        "title": "Manage and back up",
+        "body": "Edit or delete projects in My Projects. Export JSON from Settings before clearing data."
+      }
+    },
+    "mechlabTitle": "MechLab quick hints",
+    "hints": {
+      "one": "Drag the background to pan and scroll to zoom; use Fit to bring everything back into view.",
+      "two": "Drag a force handle to move its application point or change magnitude and direction.",
+      "three": "Load an example system from the MechLab header to see solved reactions instantly.",
+      "four": "Reactions appear only when the supports give a unique solution; unstable or indeterminate systems hide them."
+    },
+    "close": "Got it"
+  },
   "hero": {
     "platform": "MECHVERSE PLATFORM",
     "version": "VERSION 0.1",
@@ -184,7 +229,6 @@
     "created": "Project created successfully",
     "updated": "Project updated successfully",
     "deleted": "Project deleted",
-    "docsComingSoon": "Documentation will be available in a future release.",
     "imported": "Import complete — projects loaded: {{count}}",
     "importUndone": "Import undone — previous data restored",
     "restored": "Previous data restored",

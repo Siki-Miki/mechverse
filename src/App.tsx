@@ -97,6 +97,7 @@ export default function App() {
   const [importError, setImportError] = useState<ImportFailure | null>(null);
   const [hasBackup, setHasBackup] = useState(backupAvailable);
   const [toastPaused, setToastPaused] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   // Reset the hover/focus pause whenever a new notice replaces the current one
   // (e.g. clicking Undo swaps the action toast for a plain one).
@@ -115,18 +116,19 @@ export default function App() {
 
   // Escape closes only the top-most open dialog (delete confirm wins).
   useEffect(() => {
-    if (!showCreate && !editing && !deleting && !pendingImport && !settingsConfirm) return;
+    if (!showCreate && !editing && !deleting && !pendingImport && !settingsConfirm && !helpOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
       if (deleting) setDeleting(null);
       else if (editing) setEditing(null);
       else if (pendingImport) setPendingImport(null);
       else if (settingsConfirm) setSettingsConfirm(null);
+      else if (helpOpen) setHelpOpen(false);
       else if (showCreate) setShowCreate(false);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showCreate, editing, deleting, pendingImport, settingsConfirm]);
+  }, [showCreate, editing, deleting, pendingImport, settingsConfirm, helpOpen]);
 
   const visibleProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -346,7 +348,7 @@ export default function App() {
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>{t("sidebar.helpTitle")}</strong><p>{t("sidebar.helpBody")}</p><button onClick={() => notify(t("toasts.docsComingSoon"))}>{t("sidebar.helpCta")} <ArrowUpRight size={13}/></button></div>
+          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>{t("sidebar.helpTitle")}</strong><p>{t("sidebar.helpBody")}</p><button onClick={() => { setMobileNav(false); setHelpOpen(true); }}>{t("sidebar.helpCta")} <ArrowUpRight size={13}/></button></div>
           <button className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => goTo("Settings")}><Settings size={17}/>{t("sidebar.settings")}</button>
           <div className="user-row"><div className="user-avatar">ME</div><div className="user-copy"><strong>{t("sidebar.role")}</strong><span>{t("sidebar.plan")}</span></div><button className="icon-btn" aria-label={t("sidebar.preferences")} onClick={() => goTo("Settings")}><SlidersHorizontal size={16}/></button></div>
         </div>
@@ -366,6 +368,21 @@ export default function App() {
             </section>
 
             {active === "Overview" ? <>
+              {projects.length === 0 && (
+                <section className="onboarding-card" aria-labelledby="onboarding-title">
+                  <div className="section-kicker">{t("onboarding.kicker")}</div>
+                  <h3 id="onboarding-title">{t("onboarding.title")}</h3>
+                  <ol className="onboarding-steps" role="list">
+                    <li className="onboarding-step"><span className="onboarding-step-num">1</span><div><strong>{t("onboarding.steps.one.title")}</strong><p>{t("onboarding.steps.one.body")}</p></div></li>
+                    <li className="onboarding-step"><span className="onboarding-step-num">2</span><div><strong>{t("onboarding.steps.two.title")}</strong><p>{t("onboarding.steps.two.body")}</p></div></li>
+                    <li className="onboarding-step"><span className="onboarding-step-num">3</span><div><strong>{t("onboarding.steps.three.title")}</strong><p>{t("onboarding.steps.three.body")}</p></div></li>
+                  </ol>
+                  <div className="onboarding-actions">
+                    <button className="primary-btn" onClick={() => setShowCreate(true)}><Plus size={17}/> {t("dashboard.newProject")}</button>
+                    <button className="outline-btn" onClick={() => setHelpOpen(true)}>{t("sidebar.helpCta")}</button>
+                  </div>
+                </section>
+              )}
               <section className="hero-panel">
                 <div className="hero-grid"/>
                 <div className="hero-content"><div className="hero-tag"><span className="pulse"/> {t("hero.platform")} <span className="tag-divider"/> {t("hero.version")}</div><h2>{t("hero.titleLead")}<br/><span>{t("hero.titleHighlight")}</span> {t("hero.titleTail")}</h2><p>{t("hero.description")}</p><button className="hero-btn" onClick={() => goTo("MechLab")}>{t("hero.cta")} <ArrowUpRight size={16}/></button></div>
@@ -458,6 +475,21 @@ export default function App() {
         <div className="modal-note">{t("settingsConfirm.import.body", { incoming: pendingImport.length })} {t("settingsConfirm.import.replace", { current: projects.length })}</div>
         <div className="modal-note">{t("settingsConfirm.import.note")}</div>
         <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setPendingImport(null)}>{t("settingsConfirm.cancel")}</button><button className="primary-btn" onClick={() => applyImport(pendingImport, projects.length > 0)}><Upload size={15}/> {t("settingsConfirm.import.submit")}</button></div></div></div>}
+      {helpOpen && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setHelpOpen(false);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="help-title"><div className="modal-head"><div><div className="section-kicker">{t("help.kicker")}</div><h3 id="help-title">{t("help.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setHelpOpen(false)}><X size={18}/></button></div>
+        <p className="modal-note">{t("help.intro")}</p>
+        <ol className="help-steps">
+          <li className="help-step"><span className="help-step-num">1</span><div><strong>{t("help.steps.one.title")}</strong><p>{t("help.steps.one.body")}</p></div></li>
+          <li className="help-step"><span className="help-step-num">2</span><div><strong>{t("help.steps.two.title")}</strong><p>{t("help.steps.two.body")}</p></div></li>
+          <li className="help-step"><span className="help-step-num">3</span><div><strong>{t("help.steps.three.title")}</strong><p>{t("help.steps.three.body")}</p></div></li>
+        </ol>
+        <div className="section-kicker help-subtitle">{t("help.mechlabTitle")}</div>
+        <ul className="help-hints" role="list">
+          <li>{t("help.hints.one")}</li>
+          <li>{t("help.hints.two")}</li>
+          <li>{t("help.hints.three")}</li>
+          <li>{t("help.hints.four")}</li>
+        </ul>
+        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setHelpOpen(false)}>{t("help.close")}</button><button className="primary-btn" onClick={() => { setHelpOpen(false); goTo("MechLab"); }}>{t("hero.cta")} <ArrowUpRight size={16}/></button></div></div></div>}
       <div className={notice ? "toast" : "toast-live"} role="status" aria-live="polite" onMouseEnter={() => setToastPaused(true)} onMouseLeave={() => setToastPaused(false)} onFocus={() => setToastPaused(true)} onBlur={() => setToastPaused(false)}>{notice && <><ShieldCheck size={16}/><span>{notice.message}</span>{notice.action && <button className="toast-action" onClick={notice.action.onClick}>{notice.action.label}</button>}<button aria-label={t("common.dismiss")} onClick={() => setNotice(null)}><X size={14}/></button></>}</div>
     </div>
   );
