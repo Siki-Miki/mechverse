@@ -2,28 +2,47 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, ArrowUpRight, Atom, Boxes,
   CircleHelp, Command, Cpu, Download, FolderOpen, Gauge, LayoutDashboard,
-  Menu, Pencil, Plus, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles,
-  Trash2, Workflow, X, Zap
+  Menu, Pencil, Plus, RotateCcw, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles,
+  Trash2, Upload, Workflow, X, Zap
 } from "lucide-react";
 import MechLabWorkspace from "./features/mechlab/components/MechLabWorkspace";
-import { useI18n, type Translate } from "./i18n/I18nContext";
+import SettingsPage, { APP_VERSION } from "./components/SettingsPage";
+import { useI18n, type Translate, type TranslationKey } from "./i18n/I18nContext";
 import LanguageToggle from "./i18n/LanguageToggle";
+import {
+  MAX_IMPORT_BYTES, MAX_NAME_LENGTH, MAX_PROJECTS, PROJECT_STATUSES,
+  buildProjectsExport, clearBackup, loadBackup, loadProjects, parseImportedProjects,
+  projectStorageBytes, saveBackup, saveProjects,
+  type ImportErrorCode, type Project, type ProjectStatus
+} from "./lib/projectsStorage";
 
-type Project = {
-  id: string;
-  name: string;
-  module: string;
-  updatedAt: string;
-  status: "Draft" | "In progress";
+type Notice = { message: string; action?: { label: string; onClick: () => void } };
+
+type ImportFailure = ImportErrorCode | "fileTooLarge" | "unreadable";
+
+const IMPORT_ERROR_KEYS: Record<ImportFailure, TranslationKey> = {
+  invalidJson: "settings.import.errors.invalidJson",
+  notArray: "settings.import.errors.notArray",
+  empty: "settings.import.errors.empty",
+  tooMany: "settings.import.errors.tooMany",
+  invalidProject: "settings.import.errors.invalidProject",
+  duplicateId: "settings.import.errors.duplicateId",
+  fileTooLarge: "settings.import.errors.fileTooLarge",
+  unreadable: "settings.import.errors.unreadable"
 };
 
-const initialProjects: Project[] = [
-  { id: "MV-001", name: "Simply Supported Beam", module: "MechLab", updatedAt: "Today", status: "In progress" },
-  { id: "MV-002", name: "Stress–Strain Study", module: "MaterialLab", updatedAt: "Yesterday", status: "Draft" },
-  { id: "MV-003", name: "Statics — Force System", module: "MechLab", updatedAt: "Dec 18, 2026", status: "Draft" }
-];
+function demoProjects(): Project[] {
+  return [
+    { id: "MV-001", name: "Simply Supported Beam", module: "MechLab", updatedAt: "Today", status: "In progress" },
+    { id: "MV-002", name: "Stress–Strain Study", module: "MaterialLab", updatedAt: "Yesterday", status: "Draft" },
+    { id: "MV-003", name: "Statics — Force System", module: "MechLab", updatedAt: "Dec 18, 2026", status: "Draft" }
+  ];
+}
 
-const projectStatuses: Project["status"][] = ["Draft", "In progress"];
+function backupAvailable() {
+  const backup = loadBackup();
+  return backup !== null && backup.length > 0;
+}
 
 const modules = [
   { key: "mechlab", name: "MechLab", icon: Workflow, state: "available", accent: "blue" },
@@ -48,50 +67,59 @@ function projectDateLabel(updatedAt: string, t: Translate) {
   return updatedAt;
 }
 
-function projectStatusLabel(status: Project["status"], t: Translate) {
+function projectStatusLabel(status: ProjectStatus, t: Translate) {
   return status === "Draft" ? t("projects.status.draft") : t("projects.status.inProgress");
 }
 
 export default function App() {
   const { t } = useI18n();
-  const [projects, setProjects] = useState<Project[]>(() => {
-    try {
-      const saved = localStorage.getItem("mechverse.projects");
-      return saved ? JSON.parse(saved) as Project[] : initialProjects;
-    } catch { return initialProjects; }
-  });
+  const [projects, setProjects] = useState<Project[]>(() => loadProjects() ?? demoProjects());
   const [active, setActive] = useState("Overview");
   const [showCreate, setShowCreate] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [editing, setEditing] = useState<Project | null>(null);
   const [editName, setEditName] = useState("");
   const [editModule, setEditModule] = useState("");
-  const [editStatus, setEditStatus] = useState<Project["status"]>("Draft");
+  const [editStatus, setEditStatus] = useState<ProjectStatus>("Draft");
   const [deleting, setDeleting] = useState<Project | null>(null);
   const [search, setSearch] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [settingsConfirm, setSettingsConfirm] = useState<"clear" | "reset" | null>(null);
+  const [pendingImport, setPendingImport] = useState<Project[] | null>(null);
+  const [importError, setImportError] = useState<ImportFailure | null>(null);
+  const [hasBackup, setHasBackup] = useState(backupAvailable);
+  const [toastPaused, setToastPaused] = useState(false);
 
-  // Toasts are transient: always dismiss them, and reset the timer whenever
-  // the message changes (or is manually cleared).
+  // Reset the hover/focus pause whenever a new notice replaces the current one
+  // (e.g. clicking Undo swaps the action toast for a plain one).
   useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 3200);
-    return () => window.clearTimeout(timer);
+    setToastPaused(false);
   }, [notice]);
+
+  // Toasts with an action (Undo) stay until dismissed so keyboard users can
+  // reach them. Plain toasts auto-dismiss after 3.2s, paused while hovered or
+  // focused; the timer restarts on leave/blur and is cleared on unmount.
+  useEffect(() => {
+    if (!notice || notice.action || toastPaused) return;
+    const timer = window.setTimeout(() => setNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [notice, toastPaused]);
 
   // Escape closes only the top-most open dialog (delete confirm wins).
   useEffect(() => {
-    if (!showCreate && !editing && !deleting) return;
+    if (!showCreate && !editing && !deleting && !pendingImport && !settingsConfirm) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
       if (deleting) setDeleting(null);
       else if (editing) setEditing(null);
+      else if (pendingImport) setPendingImport(null);
+      else if (settingsConfirm) setSettingsConfirm(null);
       else if (showCreate) setShowCreate(false);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showCreate, editing, deleting]);
+  }, [showCreate, editing, deleting, pendingImport, settingsConfirm]);
 
   const visibleProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -103,25 +131,32 @@ export default function App() {
     );
   }, [projects, search]);
 
+  const storageBytes = useMemo(() => projectStorageBytes(projects), [projects]);
+
   // Navigation always closes the mobile drawer.
   function goTo(name: string) {
     setActive(name);
     setMobileNav(false);
+    setImportError(null);
   }
 
-  function persist(next: Project[]) {
+  function notify(message: string) {
+    setNotice(message ? { message } : null);
+  }
+
+  function persist(next: Project[]): boolean {
     setProjects(next);
-    localStorage.setItem("mechverse.projects", JSON.stringify(next));
+    return saveProjects(next);
   }
 
   function createProject() {
-    const name = projectName.trim();
+    const name = projectName.trim().slice(0, MAX_NAME_LENGTH);
     if (!name) return;
     const next = [{ id: `MV-${String(Date.now()).slice(-5)}`, name, module: "MechLab", updatedAt: "Just now", status: "Draft" as const }, ...projects];
-    persist(next);
+    const saved = persist(next);
     setProjectName("");
     setShowCreate(false);
-    setNotice(t("toasts.created"));
+    setNotice({ message: saved ? t("toasts.created") : t("toasts.saveFailed") });
   }
 
   function openEdit(project: Project) {
@@ -133,30 +168,141 @@ export default function App() {
 
   function saveEdit() {
     if (!editing) return;
-    const name = editName.trim();
+    const name = editName.trim().slice(0, MAX_NAME_LENGTH);
     if (!name) return;
-    persist(projects.map(p => p.id === editing.id ? { ...p, name, module: editModule, status: editStatus, updatedAt: "Just now" } : p));
+    const saved = persist(projects.map(p => p.id === editing.id ? { ...p, name, module: editModule, status: editStatus, updatedAt: "Just now" } : p));
     setEditing(null);
-    setNotice(t("toasts.updated"));
+    setNotice({ message: saved ? t("toasts.updated") : t("toasts.saveFailed") });
   }
 
   function confirmDelete() {
     if (!deleting) return;
     const next = projects.filter(p => p.id !== deleting.id);
-    persist(next);
+    const saved = persist(next);
     if (!next.length) setSearch("");
     setEditing(null);
     setDeleting(null);
-    setNotice(t("toasts.deleted"));
+    setNotice({ message: saved ? t("toasts.deleted") : t("toasts.saveFailed") });
   }
 
   function exportProjects() {
-    const blob = new Blob([JSON.stringify({ app: "MECHVERSE", version: "0.1.0", exportedAt: new Date().toISOString(), projects }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(buildProjectsExport(projects, APP_VERSION), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = "mechverse-projects.json"; a.click();
     URL.revokeObjectURL(url);
   }
+
+  function clearAllProjects() {
+    const saved = persist([]);
+    setSearch("");
+    setSettingsConfirm(null);
+    setEditing(null);
+    setDeleting(null);
+    setNotice({ message: saved ? t("toasts.clearedAll") : t("toasts.saveFailed") });
+  }
+
+  function resetDemoProjects() {
+    const saved = persist(demoProjects());
+    setSearch("");
+    setSettingsConfirm(null);
+    setEditing(null);
+    setDeleting(null);
+    setNotice({ message: saved ? t("toasts.resetDemo") : t("toasts.saveFailed") });
+  }
+
+  function restorePreviousProjects(messageKey: "toasts.importUndone" | "toasts.restored") {
+    const backup = loadBackup();
+    if (!backup || backup.length === 0) {
+      setHasBackup(false);
+      return;
+    }
+    const saved = persist(backup);
+    if (saved) {
+      clearBackup();
+      setHasBackup(false);
+    } else {
+      setHasBackup(true);
+    }
+    setSearch("");
+    setEditing(null);
+    setDeleting(null);
+    setShowCreate(false);
+    setPendingImport(null);
+    setSettingsConfirm(null);
+    setNotice({ message: saved ? t(messageKey) : t("toasts.saveFailed") });
+  }
+
+  function applyImport(next: Project[], hadProjects: boolean) {
+    let backupSaved = false;
+    if (hadProjects) {
+      backupSaved = saveBackup(projects);
+      setHasBackup(backupSaved || backupAvailable());
+    } else {
+      clearBackup();
+      setHasBackup(false);
+    }
+    const saved = persist(next);
+    setPendingImport(null);
+    setSearch("");
+    setEditing(null);
+    setDeleting(null);
+    setShowCreate(false);
+    if (!saved) {
+      setNotice({ message: t("toasts.saveFailed") });
+      return;
+    }
+    setNotice({
+      message: t("toasts.imported", { count: next.length }),
+      action: backupSaved ? { label: t("common.undo"), onClick: () => restorePreviousProjects("toasts.importUndone") } : undefined
+    });
+  }
+
+  async function importProjectsFile(file: File) {
+    setImportError(null);
+    if (file.size > MAX_IMPORT_BYTES) {
+      setImportError("fileTooLarge");
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setImportError("unreadable");
+      return;
+    }
+    const result = parseImportedProjects(text);
+    if (!result.ok) {
+      setImportError(result.errors[0]?.code ?? "invalidJson");
+      return;
+    }
+    setImportError(null);
+    if (projects.length > 0) {
+      setPendingImport(result.projects);
+    } else {
+      applyImport(result.projects, false);
+    }
+  }
+
+  const importErrorMessage = importError
+    ? t(IMPORT_ERROR_KEYS[importError], importError === "tooMany" ? { max: MAX_PROJECTS } : undefined)
+    : null;
+
+  const settingsDialog = settingsConfirm === "clear" ? {
+    kicker: t("settingsConfirm.clear.kicker"),
+    title: t("settingsConfirm.clear.title"),
+    body: t("settingsConfirm.clear.body"),
+    submit: t("settingsConfirm.clear.submit"),
+    confirm: clearAllProjects,
+    icon: <Trash2 size={15} />
+  } : settingsConfirm === "reset" ? {
+    kicker: t("settingsConfirm.reset.kicker"),
+    title: t("settingsConfirm.reset.title"),
+    body: t("settingsConfirm.reset.body"),
+    submit: t("settingsConfirm.reset.submit"),
+    confirm: resetDemoProjects,
+    icon: <RotateCcw size={15} />
+  } : null;
 
   function projectTable(list: Project[], emptyMessage: string, emptyAction?: ReactNode) {
     return (
@@ -190,7 +336,7 @@ export default function App() {
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>{t("sidebar.helpTitle")}</strong><p>{t("sidebar.helpBody")}</p><button onClick={() => setNotice(t("toasts.docsComingSoon"))}>{t("sidebar.helpCta")} <ArrowUpRight size={13}/></button></div>
+          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>{t("sidebar.helpTitle")}</strong><p>{t("sidebar.helpBody")}</p><button onClick={() => notify(t("toasts.docsComingSoon"))}>{t("sidebar.helpCta")} <ArrowUpRight size={13}/></button></div>
           <button className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => goTo("Settings")}><Settings size={17}/>{t("sidebar.settings")}</button>
           <div className="user-row"><div className="user-avatar">ME</div><div className="user-copy"><strong>{t("sidebar.role")}</strong><span>{t("sidebar.plan")}</span></div><button className="icon-btn" aria-label={t("sidebar.preferences")} onClick={() => goTo("Settings")}><SlidersHorizontal size={16}/></button></div>
         </div>
@@ -228,7 +374,7 @@ export default function App() {
                 <div className="module-grid">{modules.map((m, i) => {
                   const available = m.state === "available";
                   return (
-                    <button key={m.name} className={`module-card ${available ? "" : "module-disabled"}`} onClick={() => available ? goTo(m.name) : setNotice(t("laboratories.modulePlanned", { name: m.name }))}>
+                    <button key={m.name} className={`module-card ${available ? "" : "module-disabled"}`} onClick={() => available ? goTo(m.name) : notify(t("laboratories.modulePlanned", { name: m.name }))}>
                       <div className={`module-icon ${m.accent}`}><m.icon size={20}/></div>
                       <div className="module-index">0{i+1}</div>
                       <h4>{m.name}</h4>
@@ -253,26 +399,46 @@ export default function App() {
               </section>
             )}
           </> : active === "MechLab" ? (
-            <MechLabWorkspace onNotify={setNotice} />
-          )
-          : <section className="module-placeholder"><div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div><div className="placeholder-icon"><Settings size={30}/></div><h1>{breadcrumbLabel(active, t)}</h1><p>{t("placeholder.description")}</p><button className="outline-btn" onClick={() => goTo("Overview")}>{t("placeholder.back")}</button></section>}
-            <footer className="footer"><span>© 2026 MECHVERSE</span><span>{t("footer.tagline")}</span><span>{t("footer.buildLabel")} <b>0.1.0</b></span></footer>
+            <MechLabWorkspace onNotify={notify} />
+          ) : active === "Settings" ? (
+            <SettingsPage
+              projectCount={projects.length}
+              storageBytes={storageBytes}
+              importError={importErrorMessage}
+              hasBackup={hasBackup}
+              onExport={exportProjects}
+              onImportFile={importProjectsFile}
+              onClearAll={() => setSettingsConfirm("clear")}
+              onResetDemo={() => setSettingsConfirm("reset")}
+              onRestoreBackup={() => restorePreviousProjects("toasts.restored")}
+            />
+          ) : (
+            <section className="module-placeholder"><div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div><div className="placeholder-icon"><Settings size={30}/></div><h1>{breadcrumbLabel(active, t)}</h1><p>{t("placeholder.description")}</p><button className="outline-btn" onClick={() => goTo("Overview")}>{t("placeholder.back")}</button></section>
+          )}
+            <footer className="footer"><span>© 2026 MECHVERSE</span><span>{t("footer.tagline")}</span><span>{t("footer.buildLabel")} <b>{APP_VERSION}</b></span></footer>
         </div>
       </main>
 
-      {showCreate && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowCreate(false);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="create-project-title"><div className="modal-head"><div><div className="section-kicker">{t("createProject.kicker")}</div><h3 id="create-project-title">{t("createProject.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setShowCreate(false)}><X size={18}/></button></div><label htmlFor="project-name">{t("createProject.nameLabel")}</label><input id="project-name" className="modal-input" autoFocus value={projectName} onChange={e => setProjectName(e.target.value)} onKeyDown={e => e.key === "Enter" && createProject()} placeholder={t("createProject.namePlaceholder")}/><div className="modal-note">{t("createProject.note")}</div><div className="modal-actions"><button className="outline-btn" onClick={() => setShowCreate(false)}>{t("createProject.cancel")}</button><button className="primary-btn" onClick={createProject} disabled={!projectName.trim()}><Plus size={16}/> {t("createProject.submit")}</button></div></div></div>}
+      {showCreate && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowCreate(false);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="create-project-title"><div className="modal-head"><div><div className="section-kicker">{t("createProject.kicker")}</div><h3 id="create-project-title">{t("createProject.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setShowCreate(false)}><X size={18}/></button></div><label htmlFor="project-name">{t("createProject.nameLabel")}</label><input id="project-name" className="modal-input" autoFocus maxLength={MAX_NAME_LENGTH} value={projectName} onChange={e => setProjectName(e.target.value)} onKeyDown={e => e.key === "Enter" && createProject()} placeholder={t("createProject.namePlaceholder")}/><div className="modal-note">{t("createProject.note")}</div><div className="modal-actions"><button className="outline-btn" onClick={() => setShowCreate(false)}>{t("createProject.cancel")}</button><button className="primary-btn" onClick={createProject} disabled={!projectName.trim()}><Plus size={16}/> {t("createProject.submit")}</button></div></div></div>}
       {editing && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setEditing(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-project-title"><div className="modal-head"><div><div className="section-kicker">{t("editProject.kicker")}</div><h3 id="edit-project-title">{t("editProject.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setEditing(null)}><X size={18}/></button></div>
         <div className="modal-fields">
-          <div><label htmlFor="edit-project-name">{t("editProject.nameLabel")}</label><input id="edit-project-name" className="modal-input" autoFocus value={editName} onChange={e => setEditName(e.target.value)} onKeyDown={e => e.key === "Enter" && saveEdit()} placeholder={t("editProject.namePlaceholder")}/></div>
-          <div><label htmlFor="edit-project-module">{t("editProject.moduleLabel")}</label><select id="edit-project-module" className="modal-input" value={editModule} onChange={e => setEditModule(e.target.value)}>{modules.map(m => <option key={m.key} value={m.name}>{m.name}</option>)}</select></div>
-          <div><label htmlFor="edit-project-status">{t("editProject.statusLabel")}</label><select id="edit-project-status" className="modal-input" value={editStatus} onChange={e => setEditStatus(e.target.value as Project["status"])}>{projectStatuses.map(s => <option key={s} value={s}>{projectStatusLabel(s, t)}</option>)}</select></div>
+          <div><label htmlFor="edit-project-name">{t("editProject.nameLabel")}</label><input id="edit-project-name" className="modal-input" autoFocus maxLength={MAX_NAME_LENGTH} value={editName} onChange={e => setEditName(e.target.value)} onKeyDown={e => e.key === "Enter" && saveEdit()} placeholder={t("editProject.namePlaceholder")}/></div>
+          <div><label htmlFor="edit-project-module">{t("editProject.moduleLabel")}</label><select id="edit-project-module" className="modal-input" value={editModule} onChange={e => setEditModule(e.target.value)}>{modules.map(m => <option key={m.key} value={m.name}>{m.name}</option>)}{!modules.some(m => m.name === editModule) && <option value={editModule}>{editModule}</option>}</select></div>
+          <div><label htmlFor="edit-project-status">{t("editProject.statusLabel")}</label><select id="edit-project-status" className="modal-input" value={editStatus} onChange={e => setEditStatus(e.target.value as ProjectStatus)}>{PROJECT_STATUSES.map(s => <option key={s} value={s}>{projectStatusLabel(s, t)}</option>)}</select></div>
         </div>
         <div className="modal-note">{t("editProject.note")}</div>
         <div className="modal-actions"><button className="outline-btn" onClick={() => {setDeleting(editing); setEditing(null);}}><Trash2 size={15}/> {t("editProject.delete")}</button><button className="outline-btn" onClick={() => setEditing(null)}>{t("editProject.cancel")}</button><button className="primary-btn" onClick={saveEdit} disabled={!editName.trim()}>{t("editProject.submit")}</button></div></div></div>}
       {deleting && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setDeleting(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="delete-project-title"><div className="modal-head"><div><div className="section-kicker">{t("deleteProject.kicker")}</div><h3 id="delete-project-title">{t("deleteProject.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setDeleting(null)}><X size={18}/></button></div>
         <div className="modal-note">{t("deleteProject.body", { name: deleting.name })}</div>
         <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setDeleting(null)}>{t("deleteProject.cancel")}</button><button className="primary-btn" onClick={confirmDelete}><Trash2 size={15}/> {t("deleteProject.submit")}</button></div></div></div>}
-      <div className={notice ? "toast" : "toast-live"} role="status" aria-live="polite">{notice && <><ShieldCheck size={16}/>{notice}<button aria-label={t("common.dismiss")} onClick={() => setNotice("")}><X size={14}/></button></>}</div>
+      {settingsDialog && settingsConfirm && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setSettingsConfirm(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="settings-confirm-title"><div className="modal-head"><div><div className="section-kicker">{settingsDialog.kicker}</div><h3 id="settings-confirm-title">{settingsDialog.title}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setSettingsConfirm(null)}><X size={18}/></button></div>
+        <div className="modal-note">{settingsDialog.body}</div>
+        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setSettingsConfirm(null)}>{t("settingsConfirm.cancel")}</button><button className="primary-btn" onClick={settingsDialog.confirm}>{settingsDialog.icon} {settingsDialog.submit}</button></div></div></div>}
+      {pendingImport && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setPendingImport(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="import-projects-title"><div className="modal-head"><div><div className="section-kicker">{t("settingsConfirm.import.kicker")}</div><h3 id="import-projects-title">{t("settingsConfirm.import.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setPendingImport(null)}><X size={18}/></button></div>
+        <div className="modal-note">{t("settingsConfirm.import.body", { incoming: pendingImport.length })} {t("settingsConfirm.import.replace", { current: projects.length })}</div>
+        <div className="modal-note">{t("settingsConfirm.import.note")}</div>
+        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setPendingImport(null)}>{t("settingsConfirm.cancel")}</button><button className="primary-btn" onClick={() => applyImport(pendingImport, projects.length > 0)}><Upload size={15}/> {t("settingsConfirm.import.submit")}</button></div></div></div>}
+      <div className={notice ? "toast" : "toast-live"} role="status" aria-live="polite" onMouseEnter={() => setToastPaused(true)} onMouseLeave={() => setToastPaused(false)} onFocus={() => setToastPaused(true)} onBlur={() => setToastPaused(false)}>{notice && <><ShieldCheck size={16}/><span>{notice.message}</span>{notice.action && <button className="toast-action" onClick={notice.action.onClick}>{notice.action.label}</button>}<button aria-label={t("common.dismiss")} onClick={() => setNotice(null)}><X size={14}/></button></>}</div>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 {
   "common": {
     "close": "Close",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "undo": "Undo"
   },
   "topbar": {
     "workspace": "Workspace",
@@ -160,7 +161,75 @@
     "created": "Project created successfully",
     "updated": "Project updated successfully",
     "deleted": "Project deleted",
-    "docsComingSoon": "Documentation will be available in a future release."
+    "docsComingSoon": "Documentation will be available in a future release.",
+    "imported": "Import complete — projects loaded: {{count}}",
+    "importUndone": "Import undone — previous data restored",
+    "restored": "Previous data restored",
+    "clearedAll": "All projects cleared",
+    "resetDemo": "Demo projects restored",
+    "saveFailed": "Could not save changes in this browser. Changes may be lost after reloading."
+  },
+  "settings": {
+    "kicker": "WORKSPACE PREFERENCES",
+    "title": "Settings",
+    "subtitle": "Manage your language preference, project data and local browser storage.",
+    "language": {
+      "title": "Language",
+      "description": "Choose the interface language. Arabic switches the workspace to a right-to-left layout."
+    },
+    "data": {
+      "title": "Project data",
+      "description": "Export your projects as JSON, import a previous export, or reset the project list. Everything is stored only in this browser.",
+      "count": "Projects stored: {{count}}",
+      "export": "Export JSON",
+      "import": "Import JSON",
+      "clear": "Clear all projects",
+      "reset": "Reset to demo data",
+      "restore": "Restore previous data"
+    },
+    "import": {
+      "errors": {
+        "invalidJson": "That file is not valid JSON. Check the file and try again.",
+        "notArray": "That file does not contain a MECHVERSE project list.",
+        "empty": "That file contains no projects.",
+        "tooMany": "That file contains too many projects. The limit is {{max}}.",
+        "invalidProject": "At least one project in that file is invalid. Nothing was imported.",
+        "duplicateId": "That file contains duplicate project IDs. Nothing was imported.",
+        "fileTooLarge": "That file is too large to import (limit 1,000,000 bytes).",
+        "unreadable": "That file could not be read. Try exporting it again."
+      }
+    },
+    "about": {
+      "title": "Storage & about",
+      "storageLabel": "Storage location",
+      "storageValue": "localStorage (this browser)",
+      "usageLabel": "Project data size",
+      "versionLabel": "App version",
+      "note": "Your projects stay on this device. Nothing is uploaded or sent anywhere."
+    }
+  },
+  "settingsConfirm": {
+    "cancel": "Cancel",
+    "clear": {
+      "kicker": "CLEAR PROJECT DATA",
+      "title": "Clear all projects?",
+      "body": "Every project saved in this browser will be removed from your workspace. This cannot be undone.",
+      "submit": "Clear all projects"
+    },
+    "reset": {
+      "kicker": "RESET PROJECT DATA",
+      "title": "Reset to demo data?",
+      "body": "Your current project list will be replaced with the three demo projects.",
+      "submit": "Reset to demo data"
+    },
+    "import": {
+      "kicker": "IMPORT PROJECT DATA",
+      "title": "Replace current projects?",
+      "body": "Incoming projects: {{incoming}}.",
+      "note": "Your current list is backed up first, so you can undo this right after.",
+      "replace": "Replaces the {{current}} projects currently stored in this browser.",
+      "submit": "Replace current projects with this import"
+    }
   },
   "mechlab": {
     "common": {
