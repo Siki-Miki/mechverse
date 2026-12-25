@@ -53,6 +53,13 @@ const modules = [
   { key: "simulationlab", name: "SimulationLab", icon: Cpu, state: "soon", accent: "pink" }
 ] as const;
 
+const labPlans: Record<string, readonly TranslationKey[]> = {
+  designlab: ["placeholder.labs.designlab.cap1", "placeholder.labs.designlab.cap2", "placeholder.labs.designlab.cap3"],
+  circuitlab: ["placeholder.labs.circuitlab.cap1", "placeholder.labs.circuitlab.cap2", "placeholder.labs.circuitlab.cap3"],
+  mathlab: ["placeholder.labs.mathlab.cap1", "placeholder.labs.mathlab.cap2", "placeholder.labs.mathlab.cap3"],
+  simulationlab: ["placeholder.labs.simulationlab.cap1", "placeholder.labs.simulationlab.cap2", "placeholder.labs.simulationlab.cap3"]
+};
+
 function breadcrumbLabel(active: string, t: Translate) {
   if (active === "Overview") return t("breadcrumbs.overview");
   if (active === "My Projects") return t("breadcrumbs.myProjects");
@@ -312,6 +319,9 @@ export default function App() {
     );
   }
 
+  const activeModule = modules.find(m => m.name === active);
+  const labCapabilities = activeModule ? labPlans[activeModule.key] : undefined;
+
   return (
     <div className="app-shell">
       {mobileNav && <button className="mobile-scrim" aria-label={t("sidebar.closeMenu")} onClick={() => setMobileNav(false)} />}
@@ -412,6 +422,16 @@ export default function App() {
               onResetDemo={() => setSettingsConfirm("reset")}
               onRestoreBackup={() => restorePreviousProjects("toasts.restored")}
             />
+          ) : activeModule && labCapabilities ? (
+            <section className="module-placeholder">
+              <div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div>
+              <div className={`placeholder-icon ${activeModule.accent}`}><activeModule.icon size={30}/></div>
+              <h1>{activeModule.name}</h1>
+              <p>{t(`laboratories.items.${activeModule.key}.description`)}</p>
+              <div className="section-kicker placeholder-capabilities">{t("placeholder.capabilitiesTitle")}</div>
+              <div className="placeholder-list">{labCapabilities.map(k => <span key={k}><i/>{t(k)}</span>)}</div>
+              <div className="placeholder-actions"><button className="primary-btn" onClick={() => goTo("MechLab")}><ArrowUpRight size={16}/> {t("hero.cta")}</button><button className="outline-btn" onClick={() => goTo("Overview")}>{t("placeholder.back")}</button></div>
+            </section>
           ) : (
             <section className="module-placeholder"><div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div><div className="placeholder-icon"><Settings size={30}/></div><h1>{breadcrumbLabel(active, t)}</h1><p>{t("placeholder.description")}</p><button className="outline-btn" onClick={() => goTo("Overview")}>{t("placeholder.back")}</button></section>
           )}

@@ -123,7 +123,30 @@
   "placeholder": {
     "kicker": "WORKSPACE MODULE",
     "description": "This area is part of the MECHVERSE roadmap. The foundation is in place; module functionality will be added in its development phase.",
-    "back": "Back to overview"
+    "back": "Back to overview",
+    "capabilitiesTitle": "PLANNED CAPABILITIES",
+    "labs": {
+      "designlab": {
+        "cap1": "Parametric sketches & constraints",
+        "cap2": "Orthographic & section views",
+        "cap3": "Dimensioning & tolerances"
+      },
+      "circuitlab": {
+        "cap1": "DC & AC circuit analysis",
+        "cap2": "Series, parallel & bridge networks",
+        "cap3": "Node-voltage & mesh-current methods"
+      },
+      "mathlab": {
+        "cap1": "Linear algebra & matrix solvers",
+        "cap2": "Root finding & numerical integration",
+        "cap3": "Calculus & engineering functions"
+      },
+      "simulationlab": {
+        "cap1": "Dynamic systems & time stepping",
+        "cap2": "Parametric studies & sweeps",
+        "cap3": "Interactive result plots"
+      }
+    }
   },
   "footer": {
     "tagline": "ENGINEERING BEYOND LIMITS.",

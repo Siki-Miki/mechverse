@@ -635,3 +635,12 @@ html[dir="rtl"] .settings-card h3{letter-spacing:0}
   .settings-actions{flex-direction:column;align-items:stretch}
   .settings-actions .outline-btn{justify-content:center;white-space:normal;text-align:center}
 }
+
+/* Upcoming lab placeholders */
+.placeholder-icon.cyan{background:#12353c;color:#64d8d2}
+.placeholder-icon.amber{background:#3a2c19;color:#edb967}
+.placeholder-icon.green{background:#18352c;color:#6ed4a1}
+.placeholder-icon.pink{background:#3b2338;color:#e88dcc}
+.placeholder-capabilities{margin:16px 0 8px}
+.placeholder-actions{display:flex;flex-wrap:wrap;gap:9px}
+html[dir="rtl"] .placeholder-list i{margin-right:0;margin-left:6px}
