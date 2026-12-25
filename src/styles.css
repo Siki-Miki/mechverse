@@ -58,7 +58,7 @@ html[lang="ar"]{font-family:Inter,"Noto Sans Arabic","Cairo","Dubai","Segoe UI",
 .ml-unit-option{border:0;background:transparent;color:#7f92a8;font-size:9px;font-weight:700;letter-spacing:.4px;padding:3px 9px;border-radius:4px;line-height:1.2;transition:background .15s,color .15s}
 .ml-unit-option:hover{color:#dbe7f3}
 .ml-unit-option.is-active{background:#1b3a57;color:#8fd0ff;box-shadow:inset 0 0 0 1px #2c5c86}
-.ml-input,.ml-input-affix input{width:100%;background:#0a121c;border:1px solid #27374b;border-radius:7px;color:#eef4fa;font-size:12px;font-weight:550;padding:8px 10px;outline:none;line-height:1.35;transition:border-color .15s,box-shadow .15s;font-variant-numeric:tabular-nums}
+.ml-input,.ml-input-affix input{width:100%;background:#0a121c;border:1px solid #27374b;border-radius:7px;color:#eef4fa;font-size:12px;font-weight:550;padding:8px 10px;outline:none;line-height:1.35;transition:border-color .15s,box-shadow .15s;font-variant-numeric:tabular-nums;unicode-bidi:plaintext}
 .ml-input::placeholder,.ml-input-affix input::placeholder{color:#53667c;font-weight:450}
 .ml-input:hover,.ml-input-affix input:hover{border-color:#35516d}
 .ml-input:focus,.ml-input-affix input:focus{border-color:#3e9ee4;box-shadow:0 0 0 2px #3e9ee42e}
@@ -118,7 +118,7 @@ html[lang="ar"]{font-family:Inter,"Noto Sans Arabic","Cairo","Dubai","Segoe UI",
 .ml-fit-btn:hover{background:#1a2c40;color:#eef5fc}
 .ml-canvas-stage{position:relative;height:600px;background:radial-gradient(120% 90% at 50% 40%,#0d1a29 0%,#0a121c 62%,#080e16 100%);overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .ml-canvas-stage.is-dragging{cursor:grabbing}
-.ml-canvas-svg{display:block;width:100%;height:100%;touch-action:none}
+.ml-canvas-svg{display:block;width:100%;height:100%;touch-action:none;direction:ltr}
 .ml-plot-bg{fill:transparent}
 .ml-grid-line{stroke:#1a2b3e;stroke-width:1;opacity:.62}
 .ml-grid-line.major{stroke:#213850;opacity:.78}
@@ -152,6 +152,7 @@ circle.ml-force-hit{pointer-events:all}
 .ml-resultant-name{fill:#ff8ea2;font-size:11px;font-weight:800}
 .ml-resultant-detail{fill:#ffd0d8;font-size:9.5px;font-weight:550}
 .ml-canvas-chip{position:absolute;top:11px;left:11px;display:inline-flex;align-items:center;gap:7px;max-width:calc(100% - 22px);padding:6px 10px;border-radius:7px;background:#0a131ecc;border:1px solid #24374d;color:#d5e3f1;font-size:10px;font-weight:600;letter-spacing:.1px;backdrop-filter:blur(7px);pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-chip-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ml-chip-dot{width:6px;height:6px;border-radius:50%;background:#ff7f96;box-shadow:0 0 8px #ff7f96;flex-shrink:0}
 .ml-canvas-chip.is-zero .ml-chip-dot{background:#56d6a2;box-shadow:0 0 8px #56d6a2}
 .ml-canvas-coords{position:absolute;right:11px;bottom:11px;padding:5px 9px;border-radius:6px;background:#0a131eb3;border:1px solid #1f3044;color:#8ea6bf;font-size:9px;font-variant-numeric:tabular-nums;letter-spacing:.2px;pointer-events:none;backdrop-filter:blur(6px);white-space:nowrap}
@@ -198,7 +199,7 @@ circle.ml-force-hit{pointer-events:all}
 .ml-stat{border:1px solid #1f2e40;background:#0c151f;border-radius:9px;padding:9px 10px;min-width:0}
 .ml-stat.is-wide{grid-column:1 / -1}
 .ml-stat-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.ml-stat-label{font-size:8.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7990a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-stat-label{font-size:8.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7990a9;line-height:1.35;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .ml-stat-value{margin-top:6px;display:flex;align-items:baseline;gap:4px;font-size:15px;font-weight:680;color:#e7f1fb;font-variant-numeric:tabular-nums;letter-spacing:-.2px;white-space:nowrap}
 .ml-stat.is-wide .ml-stat-value{font-size:17px}
 .ml-stat-value small{font-size:9px;font-weight:600;color:#8198b1;letter-spacing:.2px}
@@ -239,7 +240,8 @@ circle.ml-force-hit{pointer-events:all}
 .ml-method-body code.is-wide{grid-column:1 / -1}
 .ml-method-body p{grid-column:1 / -1;margin:4px 0 0;font-size:9px;line-height:1.6;color:#748ba3}
 .ml-footnote{margin:0;display:flex;align-items:flex-start;gap:8px;font-size:9px;line-height:1.6;color:#5f748b}
-.ml-footnote span{flex-shrink:0;font-size:8px;font-weight:750;letter-spacing:1px;color:#6d87a2;border:1px solid #24384e;border-radius:4px;padding:2px 6px;margin-top:1px}
+.ml-footnote > span:first-child{flex-shrink:0;font-size:8px;font-weight:750;letter-spacing:1px;color:#6d87a2;border:1px solid #24384e;border-radius:4px;padding:2px 6px;margin-top:1px;white-space:nowrap}
+.ml-footnote-body{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 
 /* Tools panel — tabs, supports and applied moments */
 .ml-tool-tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:4px;padding:8px 11px 0;border-bottom:1px solid #1b2837;background:#0d1621}
@@ -361,7 +363,7 @@ circle.ml-force-hit{pointer-events:all}
 .ml-rx-angle{font-size:8px;font-weight:650;color:#ffd48a;background:#2a2113;border:1px solid #4b3a1e;border-radius:4px;padding:2px 5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ml-rx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin-top:8px}
 .ml-rx-tile{border:1px solid #1b2c40;border-radius:7px;background:#0a131e;padding:6px 7px;min-width:0;display:flex;flex-direction:column;gap:3px}
-.ml-rx-label{font-size:7.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#7c93ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-rx-label{font-size:7.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#7c93ab;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .ml-rx-value{font-size:12.5px;font-weight:680;color:#ffd9a8;font-variant-numeric:tabular-nums;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ml-rx-value small{font-size:8px;font-weight:600;color:#a58b6d;letter-spacing:.2px}
 .ml-rx-sub{font-size:8px;color:#768ca4;font-variant-numeric:tabular-nums;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -539,6 +541,7 @@ html[dir="rtl"] .ml-select-icon{left:auto;right:10px}
 html[dir="rtl"] .ml-select-chevron{right:auto;left:9px}
 html[dir="rtl"] .ml-select-wrap select{padding:0 31px 0 30px}
 html[dir="rtl"] .ml-example-label{padding-left:0;padding-right:1px}
+html[dir="rtl"] .ml-input,html[dir="rtl"] .ml-input-affix input{text-align:right}
 html[dir="rtl"] .ml-input-affix input{padding-right:10px;padding-left:30px}
 html[dir="rtl"] .ml-affix{right:auto;left:11px}
 html[dir="rtl"] .ml-moment-input-wrap .ml-input{padding-right:10px;padding-left:40px}
@@ -557,5 +560,5 @@ html[dir="rtl"] .ml-table tbody tr.is-selected{background:linear-gradient(270deg
 html[dir="rtl"] .ml-canvas-chip{left:auto;right:11px}
 html[dir="rtl"] .ml-canvas-coords{right:auto;left:11px}
 html[dir="rtl"] .ml-eq-steps{padding:8px 18px 0 0}
-html[dir="rtl"] .ml-page :is(.section-kicker,.ml-example-label,.ml-badge,.ml-subhead,.ml-result-label,.ml-status,.ml-loa-title,.ml-stat-label,.ml-sense-chip,.ml-table th,.ml-eq-moment-title,.ml-eq-section-head,.ml-rx-label,.ml-eq-stat span,.ml-table-total td:first-child,.ml-method summary,.ml-footnote span,.ml-tool-tab,.ml-eq-callout strong,.ml-rx-card-title strong){letter-spacing:0}
+html[dir="rtl"] .ml-page :is(.section-kicker,.ml-example-label,.ml-badge,.ml-subhead,.ml-result-label,.ml-status,.ml-loa-title,.ml-stat-label,.ml-sense-chip,.ml-table th,.ml-eq-moment-title,.ml-eq-section-head,.ml-rx-label,.ml-eq-stat span,.ml-table-total td:first-child,.ml-method summary,.ml-footnote > span:first-child,.ml-tool-tab,.ml-eq-callout strong,.ml-rx-card-title strong){letter-spacing:0}
 html[dir="rtl"] .ml-page :is(h1,h3,.ml-result-value,.ml-eq-hero-title,.ml-loa-value,.ml-stat-value,.ml-rx-value,.ml-result-sub,.ml-result-direction,.ml-force-line,.ml-force-meta,.ml-edit-banner,.ml-form-warning,.ml-error,.ml-type-hint,.ml-hint,.ml-list-empty,.ml-canvas-hint,.ml-loa-note,.ml-result-note,.ml-eq-hero-note,.ml-eq-callout p,.ml-eq-verify-row,.ml-eq-steps li,.ml-eq-warnings li,.ml-rx-note,.ml-method-body p,.ml-footnote,.ml-table,.ml-moment-empty,.ml-canvas-empty span){letter-spacing:0}

@@ -219,7 +219,7 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
 
       <p className="ml-footnote">
         <span>{t("mechlab.workspace.footnoteTag")}</span>{" "}
-        <IsolatedText text={t("mechlab.workspace.footnoteBody")} />
+        <IsolatedText text={t("mechlab.workspace.footnoteBody")} className="ml-footnote-body" />
       </p>
     </div>
   );

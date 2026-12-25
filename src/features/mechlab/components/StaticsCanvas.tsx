@@ -593,7 +593,7 @@ export function StaticsCanvas({
 
         <div className={`ml-canvas-chip ${chipTone}`} aria-hidden="true">
           <span className="ml-chip-dot" />
-          <IsolatedText text={statusText} />
+          <IsolatedText text={statusText} className="ml-chip-text" />
         </div>
 
         <div className="ml-canvas-coords" aria-hidden="true" dir="ltr">
