@@ -9,6 +9,7 @@ import MechLabWorkspace from "./features/mechlab/components/MechLabWorkspace";
 import SettingsPage, { APP_VERSION } from "./components/SettingsPage";
 import { useI18n, type Translate, type TranslationKey } from "./i18n/I18nContext";
 import LanguageToggle from "./i18n/LanguageToggle";
+import { DEFAULT_PAGE, parseHash, toHash } from "./lib/hashRoute";
 import { formatProjectDate } from "./lib/projectDates";
 import {
   MAX_IMPORT_BYTES, MAX_NAME_LENGTH, MAX_PROJECTS, PROJECT_STATUSES,
@@ -78,7 +79,7 @@ function projectStatusLabel(status: ProjectStatus, t: Translate) {
 export default function App() {
   const { t, language } = useI18n();
   const [projects, setProjects] = useState<Project[]>(() => loadProjects() ?? demoProjects(t));
-  const [active, setActive] = useState("Overview");
+  const [active, setActive] = useState<string>(() => parseHash(window.location.hash, modules) ?? DEFAULT_PAGE);
   const [showCreate, setShowCreate] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [editing, setEditing] = useState<Project | null>(null);
@@ -134,6 +135,25 @@ export default function App() {
     if (meta) meta.setAttribute("content", t("meta.description"));
   }, [active, t]);
 
+  // Keep the active page in sync with the URL hash (deep links, back/forward, manual edits).
+  useEffect(() => {
+    function syncFromHash() {
+      const next = parseHash(window.location.hash, modules) ?? DEFAULT_PAGE;
+      const canonical = toHash(next, modules);
+      if (window.location.hash !== canonical) window.history.replaceState(null, "", canonical);
+      if (next === active) return;
+      setActive(next);
+      setMobileNav(false);
+      setImportError(null);
+      setShowCreate(false); setEditing(null); setDeleting(null);
+      setSettingsConfirm(null); setPendingImport(null); setHelpOpen(false);
+    }
+    syncFromHash();
+    window.addEventListener("popstate", syncFromHash);
+    window.addEventListener("hashchange", syncFromHash);
+    return () => { window.removeEventListener("popstate", syncFromHash); window.removeEventListener("hashchange", syncFromHash); };
+  }, [active]);
+
   const visibleProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return projects;
@@ -146,11 +166,13 @@ export default function App() {
 
   const storageBytes = useMemo(() => projectStorageBytes(projects), [projects]);
 
-  // Navigation always closes the mobile drawer.
+  // Navigation always closes the mobile drawer and records the route in the URL hash.
   function goTo(name: string) {
-    setActive(name);
+    const route = toHash(name, modules);
+    setActive(parseHash(route, modules) ?? DEFAULT_PAGE);
     setMobileNav(false);
     setImportError(null);
+    if (window.location.hash !== route) window.history.pushState(null, "", route);
   }
 
   function notify(message: string) {
