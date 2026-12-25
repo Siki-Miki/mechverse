@@ -101,7 +101,7 @@
     "workspace": "مساحة العمل",
     "acrossWorkspace": "عبر مساحة عملك الهندسية",
     "activeModules": "الوحدات النشطة",
-    "ofModules": "من 06",
+    "ofModules": "من {{total}}",
     "moreLabs": "المزيد من المختبرات قيد التطوير",
     "workspaceStatus": "حالة مساحة العمل",
     "operational": "تعمل",
@@ -110,7 +110,7 @@
   "laboratories": {
     "kicker": "مجموعة أدواتك",
     "title": "المختبرات الهندسية",
-    "count": "06 وحدات",
+    "count": "{{count}} وحدات",
     "available": "متاح",
     "comingSoon": "قريبًا",
     "modulePlanned": "{{name}} مخطط له في إصدار مستقبلي.",
@@ -196,6 +196,15 @@
   "footer": {
     "tagline": "الهندسة بلا حدود.",
     "buildLabel": "إصدار الأساس"
+  },
+  "meta": {
+    "title": "{{page}} · MECHVERSE",
+    "description": "MECHVERSE — الهندسة بلا حدود."
+  },
+  "demo": {
+    "beam": "كمرة بسيطة الإسناد",
+    "stressStrain": "دراسة الإجهاد والانفعال",
+    "statics": "الاستاتيكا — منظومة قوى"
   },
   "createProject": {
     "kicker": "عنصر جديد في مساحة العمل",

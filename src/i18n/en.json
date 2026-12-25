@@ -101,7 +101,7 @@
     "workspace": "Workspace",
     "acrossWorkspace": "Across your engineering workspace",
     "activeModules": "Active modules",
-    "ofModules": "of 06",
+    "ofModules": "of {{total}}",
     "moreLabs": "More laboratories are in development",
     "workspaceStatus": "Workspace status",
     "operational": "Operational",
@@ -110,7 +110,7 @@
   "laboratories": {
     "kicker": "YOUR TOOLKIT",
     "title": "Engineering laboratories",
-    "count": "06 MODULES",
+    "count": "{{count}} MODULES",
     "available": "Available",
     "comingSoon": "Coming soon",
     "modulePlanned": "{{name}} is planned for a future release.",
@@ -196,6 +196,15 @@
   "footer": {
     "tagline": "ENGINEERING BEYOND LIMITS.",
     "buildLabel": "FOUNDATION BUILD"
+  },
+  "meta": {
+    "title": "{{page}} · MECHVERSE",
+    "description": "MECHVERSE — Engineering beyond limits."
+  },
+  "demo": {
+    "beam": "Simply Supported Beam",
+    "stressStrain": "Stress–Strain Study",
+    "statics": "Statics — Force System"
   },
   "createProject": {
     "kicker": "NEW WORKSPACE ITEM",

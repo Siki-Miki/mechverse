@@ -9,6 +9,7 @@ import MechLabWorkspace from "./features/mechlab/components/MechLabWorkspace";
 import SettingsPage, { APP_VERSION } from "./components/SettingsPage";
 import { useI18n, type Translate, type TranslationKey } from "./i18n/I18nContext";
 import LanguageToggle from "./i18n/LanguageToggle";
+import { formatProjectDate } from "./lib/projectDates";
 import {
   MAX_IMPORT_BYTES, MAX_NAME_LENGTH, MAX_PROJECTS, PROJECT_STATUSES,
   buildProjectsExport, clearBackup, loadBackup, loadProjects, parseImportedProjects,
@@ -31,11 +32,11 @@ const IMPORT_ERROR_KEYS: Record<ImportFailure, TranslationKey> = {
   unreadable: "settings.import.errors.unreadable"
 };
 
-function demoProjects(): Project[] {
+function demoProjects(t: Translate): Project[] {
   return [
-    { id: "MV-001", name: "Simply Supported Beam", module: "MechLab", updatedAt: "Today", status: "In progress" },
-    { id: "MV-002", name: "Stress–Strain Study", module: "MaterialLab", updatedAt: "Yesterday", status: "Draft" },
-    { id: "MV-003", name: "Statics — Force System", module: "MechLab", updatedAt: "Dec 18, 2026", status: "Draft" }
+    { id: "MV-001", name: t("demo.beam"), module: "MechLab", updatedAt: "2026-12-25T09:00:00.000Z", status: "In progress" },
+    { id: "MV-002", name: t("demo.stressStrain"), module: "MaterialLab", updatedAt: "2026-12-24T09:00:00.000Z", status: "Draft" },
+    { id: "MV-003", name: t("demo.statics"), module: "MechLab", updatedAt: "2026-12-18T09:00:00.000Z", status: "Draft" }
   ];
 }
 
@@ -60,6 +61,9 @@ const labPlans: Record<string, readonly TranslationKey[]> = {
   simulationlab: ["placeholder.labs.simulationlab.cap1", "placeholder.labs.simulationlab.cap2", "placeholder.labs.simulationlab.cap3"]
 };
 
+const twoDigit = (n: number) => String(n).padStart(2, "0");
+const availableModules = modules.filter(m => m.state === "available").length;
+
 function breadcrumbLabel(active: string, t: Translate) {
   if (active === "Overview") return t("breadcrumbs.overview");
   if (active === "My Projects") return t("breadcrumbs.myProjects");
@@ -67,20 +71,13 @@ function breadcrumbLabel(active: string, t: Translate) {
   return active;
 }
 
-function projectDateLabel(updatedAt: string, t: Translate) {
-  if (updatedAt === "Today") return t("projects.dates.today");
-  if (updatedAt === "Yesterday") return t("projects.dates.yesterday");
-  if (updatedAt === "Just now") return t("projects.dates.justNow");
-  return updatedAt;
-}
-
 function projectStatusLabel(status: ProjectStatus, t: Translate) {
   return status === "Draft" ? t("projects.status.draft") : t("projects.status.inProgress");
 }
 
 export default function App() {
-  const { t } = useI18n();
-  const [projects, setProjects] = useState<Project[]>(() => loadProjects() ?? demoProjects());
+  const { t, language } = useI18n();
+  const [projects, setProjects] = useState<Project[]>(() => loadProjects() ?? demoProjects(t));
   const [active, setActive] = useState("Overview");
   const [showCreate, setShowCreate] = useState(false);
   const [projectName, setProjectName] = useState("");
@@ -130,6 +127,13 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showCreate, editing, deleting, pendingImport, settingsConfirm, helpOpen]);
 
+  // Keep the document title and meta description in sync with the active page and language.
+  useEffect(() => {
+    document.title = t("meta.title", { page: breadcrumbLabel(active, t) });
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", t("meta.description"));
+  }, [active, t]);
+
   const visibleProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return projects;
@@ -161,7 +165,7 @@ export default function App() {
   function createProject() {
     const name = projectName.trim().slice(0, MAX_NAME_LENGTH);
     if (!name) return;
-    const next = [{ id: `MV-${String(Date.now()).slice(-5)}`, name, module: "MechLab", updatedAt: "Just now", status: "Draft" as const }, ...projects];
+    const next = [{ id: `MV-${String(Date.now()).slice(-5)}`, name, module: "MechLab", updatedAt: new Date().toISOString(), status: "Draft" as const }, ...projects];
     const saved = persist(next);
     setProjectName("");
     setShowCreate(false);
@@ -179,7 +183,7 @@ export default function App() {
     if (!editing) return;
     const name = editName.trim().slice(0, MAX_NAME_LENGTH);
     if (!name) return;
-    const saved = persist(projects.map(p => p.id === editing.id ? { ...p, name, module: editModule, status: editStatus, updatedAt: "Just now" } : p));
+    const saved = persist(projects.map(p => p.id === editing.id ? { ...p, name, module: editModule, status: editStatus, updatedAt: new Date().toISOString() } : p));
     setEditing(null);
     setNotice({ message: saved ? t("toasts.updated") : t("toasts.saveFailed") });
   }
@@ -212,7 +216,7 @@ export default function App() {
   }
 
   function resetDemoProjects() {
-    const saved = persist(demoProjects());
+    const saved = persist(demoProjects(t));
     setSearch("");
     setSettingsConfirm(null);
     setEditing(null);
@@ -316,7 +320,7 @@ export default function App() {
   function projectTable(list: Project[], emptyMessage: string, emptyAction?: ReactNode) {
     return (
       <div className="project-table"><div className="table-head"><span>{t("projects.columns.name")}</span><span>{t("projects.columns.module")}</span><span>{t("projects.columns.updated")}</span><span>{t("projects.columns.status")}</span><span/></div>
-        {list.length ? list.map(p => <div className="project-row" key={p.id}><div className="project-name"><div className="file-icon"><Workflow size={16}/></div><div><strong>{p.name}</strong><small>{p.id}</small></div></div><span className="project-module">{p.module}</span><span className="project-date">{projectDateLabel(p.updatedAt, t)}</span><span><i className={`status-pill ${p.status === "Draft" ? "draft" : ""}`}>{projectStatusLabel(p.status, t)}</i></span><button className="row-action" aria-label={t("projects.editAria", { name: p.name })} onClick={() => openEdit(p)}><Pencil size={15}/></button></div>) : <div className="empty-state"><div>{emptyMessage}</div>{emptyAction}</div>}
+        {list.length ? list.map(p => <div className="project-row" key={p.id}><div className="project-name"><div className="file-icon"><Workflow size={16}/></div><div><strong>{p.name}</strong><small>{p.id}</small></div></div><span className="project-module">{p.module}</span><span className="project-date">{formatProjectDate(p.updatedAt, language, t)}</span><span><i className={`status-pill ${p.status === "Draft" ? "draft" : ""}`}>{projectStatusLabel(p.status, t)}</i></span><button className="row-action" aria-label={t("projects.editAria", { name: p.name })} onClick={() => openEdit(p)}><Pencil size={15}/></button></div>) : <div className="empty-state"><div>{emptyMessage}</div>{emptyAction}</div>}
       </div>
     );
   }
@@ -392,18 +396,18 @@ export default function App() {
 
               <section className="stats-grid">
                 <div className="stat-card"><div className="stat-top"><span>{t("stats.totalProjects")}</span><FolderOpen size={17}/></div><div className="stat-value">{projects.length.toString().padStart(2,"0")}<span className="stat-trend"><ArrowUpRight size={13}/> {t("stats.workspace")}</span></div><div className="stat-foot">{t("stats.acrossWorkspace")}</div></div>
-                <div className="stat-card"><div className="stat-top"><span>{t("stats.activeModules")}</span><Boxes size={17}/></div><div className="stat-value">01<span className="stat-trend neutral">{t("stats.ofModules")}</span></div><div className="stat-foot">{t("stats.moreLabs")}</div></div>
+                <div className="stat-card"><div className="stat-top"><span>{t("stats.activeModules")}</span><Boxes size={17}/></div><div className="stat-value">{twoDigit(availableModules)}<span className="stat-trend neutral">{t("stats.ofModules", { total: twoDigit(modules.length) })}</span></div><div className="stat-foot">{t("stats.moreLabs")}</div></div>
                 <div className="stat-card"><div className="stat-top"><span>{t("stats.workspaceStatus")}</span><Activity size={17}/></div><div className="stat-value status-value"><span className="live-dot"/>{t("stats.operational")}</div><div className="stat-foot">{t("stats.localReady")}</div></div>
               </section>
 
               <section className="section-block">
-                <div className="section-heading"><div><div className="section-kicker">{t("laboratories.kicker")}</div><h3>{t("laboratories.title")}</h3></div><span className="section-meta">{t("laboratories.count")}</span></div>
+                <div className="section-heading"><div><div className="section-kicker">{t("laboratories.kicker")}</div><h3>{t("laboratories.title")}</h3></div><span className="section-meta">{t("laboratories.count", { count: twoDigit(modules.length) })}</span></div>
                 <div className="module-grid">{modules.map((m, i) => {
                   const available = m.state === "available";
                   return (
                     <button key={m.name} className={`module-card ${available ? "" : "module-disabled"}`} onClick={() => available ? goTo(m.name) : notify(t("laboratories.modulePlanned", { name: m.name }))}>
                       <div className={`module-icon ${m.accent}`}><m.icon size={20}/></div>
-                      <div className="module-index">0{i+1}</div>
+                      <div className="module-index">{twoDigit(i+1)}</div>
                       <h4>{m.name}</h4>
                       <p>{t(`laboratories.items.${m.key}.description`)}</p>
                       <div className="module-bottom"><span className={available ? "available" : ""}>{available && <span className="tiny-live"/>}{available ? t("laboratories.available") : t("laboratories.comingSoon")}</span><ArrowUpRight size={15}/></div>
