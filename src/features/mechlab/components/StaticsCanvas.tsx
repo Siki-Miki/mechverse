@@ -28,9 +28,11 @@ import {
   REACTION_COLOR,
   RESULTANT_COLOR,
   SUPPORT_COLOR,
+  distributedColorAt,
   forceColorAt,
 } from "../lib/palette";
 import { CanvasGrid } from "../canvas/CanvasGrid";
+import { DistributedLoadLayer } from "../canvas/DistributedLoadLayer";
 import { ForceVector, type DragHandleKind } from "../canvas/ForceVector";
 import { ResultantMarker } from "../canvas/ResultantMarker";
 import { ReactionLayer, SupportSymbols } from "../canvas/SupportLayer";
@@ -54,10 +56,12 @@ interface StaticsCanvasProps {
   equilibrium: EquilibriumResult;
   selectedId: string | null;
   selectedSupportId: string | null;
+  selectedDistributedId: string | null;
   /** Changes whenever the canvas should refit around the current force system. */
   fitSignal: number;
   onSelect: (id: string | null) => void;
   onSelectSupport: (id: string | null) => void;
+  onSelectDistributed: (id: string | null) => void;
   onDragForce: (id: string, patch: ForcePatch) => void;
   onDragSupport: (id: string, patch: SupportPatch) => void;
 }
@@ -85,21 +89,23 @@ const SUMMARY_CLASSIFICATION_KEYS: Record<
 function buildSummary(
   analysis: StaticsResult,
   forceCount: number,
+  distributedCount: number,
   supportCount: number,
   momentCount: number,
   equilibrium: EquilibriumResult,
   t: Translate,
 ): string {
+  const loadCount = forceCount + distributedCount;
   const base =
-    forceCount === 0
+    loadCount === 0
       ? t("mechlab.canvas.summary.noForces")
       : analysis.isZeroResultant
         ? t("mechlab.canvas.summary.zeroResultant", {
-            count: forceCount,
+            count: loadCount,
             moment: formatNumber(analysis.momentAboutOrigin, 2),
           })
         : t("mechlab.canvas.summary.general", {
-            count: forceCount,
+            count: loadCount,
             force: formatForceAuto(analysis.resultantMagnitude),
             angle: formatNumber(analysis.resultantDirectionDeg ?? 0, 1),
             moment: formatNumber(analysis.momentAboutOrigin, 2),
@@ -112,7 +118,15 @@ function buildSummary(
             : t("mechlab.canvas.summary.momentPlural", { count: momentCount })
         }`
       : "";
-  if (supportCount === 0) return `${base}${momentNote}`;
+  const distributedNote =
+    distributedCount > 0
+      ? ` ${
+          distributedCount === 1
+            ? t("mechlab.canvas.summary.distributedSingle")
+            : t("mechlab.canvas.summary.distributedPlural", { count: distributedCount })
+        }`
+      : "";
+  if (supportCount === 0) return `${base}${momentNote}${distributedNote}`;
   const classification =
     equilibrium.classification === "unstable"
       ? t(
@@ -127,7 +141,7 @@ function buildSummary(
       : equilibrium.reactions !== null
         ? t("mechlab.canvas.summary.noReactions")
         : t("mechlab.canvas.summary.noUnique");
-  return `${base}${momentNote} ${t("mechlab.canvas.summary.supportClassification", {
+  return `${base}${momentNote}${distributedNote} ${t("mechlab.canvas.summary.supportClassification", {
     count: supportCount,
     classification,
   })} ${reactionNote}`;
@@ -141,9 +155,11 @@ export function StaticsCanvas({
   equilibrium,
   selectedId,
   selectedSupportId,
+  selectedDistributedId,
   fitSignal,
   onSelect,
   onSelectSupport,
+  onSelectDistributed,
   onDragForce,
   onDragSupport,
 }: StaticsCanvasProps) {
@@ -194,6 +210,7 @@ export function StaticsCanvas({
       points: supportsRef.current.map((support) => ({ x: support.x, y: support.y })),
       vectors,
       magnitudes,
+      distributed: currentEquilibrium.distributedLoads,
     });
   }, []);
 
@@ -407,9 +424,10 @@ export function StaticsCanvas({
       if (drag.kind === "pan" && !drag.moved && event.type === "pointerup") {
         onSelect(null);
         onSelectSupport(null);
+        onSelectDistributed(null);
       }
     },
-    [onSelect, onSelectSupport],
+    [onSelect, onSelectDistributed, onSelectSupport],
   );
 
   const handlePointerLeave = useCallback(() => {
@@ -437,8 +455,18 @@ export function StaticsCanvas({
     : [];
   const displayScale =
     view?.forceScale ?? chooseForceScale(analysis.forces, reactionMagnitudes);
+  const distributedLoads = equilibrium.distributedLoads;
+  const loadCount = forces.length + distributedLoads.length;
   const summary = renderIsolationMarkers(
-    buildSummary(analysis, forces.length, supports.length, moments.length, equilibrium, t),
+    buildSummary(
+      analysis,
+      forces.length,
+      distributedLoads.length,
+      supports.length,
+      moments.length,
+      equilibrium,
+      t,
+    ),
   );
 
   let statusText = t("mechlab.canvas.status.awaiting");
@@ -463,7 +491,7 @@ export function StaticsCanvas({
       statusText = t("mechlab.canvas.status.unsolvable");
       chipTone = "is-danger";
     }
-  } else if (forces.length > 0) {
+  } else if (loadCount > 0) {
     if (analysis.isZeroResultant) {
       statusText = analysis.isZeroMoment
         ? t("mechlab.canvas.status.equilibrium")
@@ -487,9 +515,10 @@ export function StaticsCanvas({
         Math.hypot(reaction.rx ?? 0, reaction.ry ?? 0) > 1e-6 ||
         Math.abs(reaction.momentZ ?? 0) > 1e-6,
     );
-  const showResultantLegend = forces.length > 0 && !analysis.isZeroResultant;
-  const showMomentLegend = forces.length > 0 && !analysis.isZeroMoment;
-  const hasCanvasContent = forces.length > 0 || supports.length > 0;
+  const showResultantLegend = loadCount > 0 && !analysis.isZeroResultant;
+  const showMomentLegend = loadCount > 0 && !analysis.isZeroMoment;
+  const hasCanvasContent =
+    forces.length > 0 || supports.length > 0 || distributedLoads.length > 0;
 
   return (
     <section className="ml-panel ml-canvas-panel" aria-labelledby="ml-canvas-heading">
@@ -565,6 +594,12 @@ export function StaticsCanvas({
             onPointerLeave={handlePointerLeave}
           >
             <CanvasGrid view={view} size={size} />
+            <DistributedLoadLayer
+              loads={distributedLoads}
+              selectedId={selectedDistributedId}
+              view={view}
+              onSelect={onSelectDistributed}
+            />
             <ResultantMarker analysis={analysis} view={view} size={size} />
             <SupportSymbols
               supports={equilibrium.supports}
@@ -627,6 +662,15 @@ export function StaticsCanvas({
             >
               <i style={{ background: forceColorAt(index) }} />
               <Ltr>F{index + 1}</Ltr>
+            </span>
+          ))}
+          {distributedLoads.map((load, index) => (
+            <span
+              key={load.id}
+              className={`ml-legend-item ${load.id === selectedDistributedId ? "is-active" : ""}`}
+            >
+              <i style={{ background: distributedColorAt(index) }} />
+              <Ltr>D{index + 1}</Ltr>
             </span>
           ))}
           {equilibrium.supports.map((support) => (

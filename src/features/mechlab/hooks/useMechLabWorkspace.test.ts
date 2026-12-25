@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { MAX_DISTRIBUTED_LOADS } from "../engine/distributedLoads";
 import { MAX_SUPPORTS } from "../engine/equilibrium";
 import {
+  DISTRIBUTED_STORAGE_KEY,
   MAX_APPLIED_MOMENTS,
   MOMENTS_STORAGE_KEY,
   SUPPORTS_STORAGE_KEY,
   WORKSPACE_STORAGE_KEY,
+  sanitizeStoredDistributedLoads,
   sanitizeStoredForces,
   sanitizeStoredMoments,
   sanitizeStoredSupports,
@@ -17,6 +20,9 @@ describe("workspace storage contract", () => {
     expect(WORKSPACE_STORAGE_KEY).toBe("mechverse.mechlab.forces.v1");
     expect(SUPPORTS_STORAGE_KEY).toBe("mechverse.mechlab.supports.v1");
     expect(MOMENTS_STORAGE_KEY).toBe("mechverse.mechlab.moments.v1");
+    expect(DISTRIBUTED_STORAGE_KEY).toBe(
+      "mechverse.mechlab.distributedLoads.v1",
+    );
   });
 
   it("allows partial drag patches limited to the numeric force fields", () => {
@@ -188,5 +194,83 @@ describe("sanitizeStoredMoments", () => {
       magnitudeNm: index * 100,
     }));
     expect(sanitizeStoredMoments(many)).toHaveLength(MAX_APPLIED_MOMENTS);
+  });
+});
+
+describe("sanitizeStoredDistributedLoads", () => {
+  it("returns null for non-array payloads and keeps an empty list", () => {
+    expect(sanitizeStoredDistributedLoads(null)).toBeNull();
+    expect(sanitizeStoredDistributedLoads(undefined)).toBeNull();
+    expect(sanitizeStoredDistributedLoads({ loads: [] })).toBeNull();
+    expect(sanitizeStoredDistributedLoads("[]")).toBeNull();
+    expect(sanitizeStoredDistributedLoads([])).toEqual([]);
+  });
+
+  it("keeps valid loads, preserves their unit, normalises angles and strips negative zero", () => {
+    const stored = [
+      { id: "a", x1: -0, x2: 6, w1: -0, w2: 4, unit: "kN/m", angleDeg: 450 },
+      { id: "b", x1: 2, x2: 4, w1: 500, w2: 0, unit: "N/m", angleDeg: -90 },
+    ];
+    const result = sanitizeStoredDistributedLoads(stored);
+    expect(result).toEqual([
+      { id: "a", x1: 0, x2: 6, w1: 0, w2: 4, unit: "kN/m", angleDeg: 90 },
+      { id: "b", x1: 2, x2: 4, w1: 500, w2: 0, unit: "N/m", angleDeg: 270 },
+    ]);
+    expect(Object.is(result?.[0].x1, -0)).toBe(false);
+    expect(Object.is(result?.[0].w1, -0)).toBe(false);
+    expect(Object.is(result?.[1].angleDeg, -0)).toBe(false);
+  });
+
+  it("drops corrupted loads instead of letting them reach the engine", () => {
+    const stored = [
+      null,
+      "distributed",
+      { id: "unit", x1: 0, x2: 6, w1: 4, w2: 4, unit: "lb/ft", angleDeg: 270 },
+      { id: "reversed", x1: 6, x2: 6, w1: 4, w2: 4, unit: "kN/m", angleDeg: 270 },
+      { id: "negative", x1: 0, x2: 6, w1: -1, w2: 4, unit: "kN/m", angleDeg: 270 },
+      { id: "zero", x1: 0, x2: 6, w1: 0, w2: 0, unit: "kN/m", angleDeg: 270 },
+      { id: "nan", x1: "0", x2: 6, w1: 4, w2: 4, unit: "kN/m", angleDeg: 270 },
+      { id: "no-angle", x1: 0, x2: 6, w1: 4, w2: 4, unit: "kN/m" },
+      { id: "far", x1: 0, x2: 1e10, w1: 4, w2: 4, unit: "kN/m", angleDeg: 270 },
+      { id: "ok", x1: 2, x2: 6, w1: 2, w2: 6, unit: "kN/m", angleDeg: 270 },
+    ];
+    const result = sanitizeStoredDistributedLoads(stored);
+    expect(result?.map((load) => load.id)).toEqual(["ok"]);
+    expect(result?.[0]).toEqual({
+      id: "ok",
+      x1: 2,
+      x2: 6,
+      w1: 2,
+      w2: 6,
+      unit: "kN/m",
+      angleDeg: 270,
+    });
+  });
+
+  it("repairs missing and duplicate ids and caps the load count", () => {
+    const stored = [
+      { x1: 0, x2: 6, w1: 4, w2: 4, unit: "kN/m", angleDeg: 270 },
+      { id: "same", x1: 0, x2: 6, w1: 2, w2: 2, unit: "kN/m", angleDeg: 270 },
+      { id: "same", x1: 0, x2: 6, w1: 3, w2: 3, unit: "kN/m", angleDeg: 270 },
+      { id: "", x1: 0, x2: 6, w1: 1, w2: 1, unit: "kN/m", angleDeg: 270 },
+    ];
+    const result = sanitizeStoredDistributedLoads(stored) ?? [];
+    expect(result).toHaveLength(4);
+    const ids = result.map((load) => load.id);
+    expect(new Set(ids).size).toBe(4);
+    expect(ids[1]).toBe("same");
+    expect(ids[2]).not.toBe("same");
+    expect(ids.every((id) => typeof id === "string" && id.length > 0)).toBe(true);
+
+    const many = Array.from({ length: MAX_DISTRIBUTED_LOADS + 5 }, (_, index) => ({
+      id: `d${index}`,
+      x1: 0,
+      x2: 6,
+      w1: 4,
+      w2: 4,
+      unit: "kN/m",
+      angleDeg: 270,
+    }));
+    expect(sanitizeStoredDistributedLoads(many)).toHaveLength(MAX_DISTRIBUTED_LOADS);
   });
 });

@@ -152,10 +152,15 @@
       "roller": "Roller",
       "fixed": "Fixed"
     },
+    "distributedKinds": {
+      "uniform": "Uniform",
+      "triangular": "Triangular",
+      "trapezoidal": "Trapezoidal"
+    },
     "workspace": {
       "kicker": "MECHANICS LABORATORY · STATICS 2D",
       "title": "2D Statics & Equilibrium Workspace",
-      "descriptionLead": "Add planar forces, pin, roller or fixed supports and applied moments. MechLab locates the resultant and solves support reactions from rigid-body equilibrium [[(ΣFx = 0, ΣFy = 0, ΣMz = 0)]]",
+      "descriptionLead": "Add planar forces, distributed loads, pin, roller or fixed supports and applied moments. MechLab locates the resultant and solves support reactions from rigid-body equilibrium [[(ΣFx = 0, ΣFy = 0, ΣMz = 0)]]",
       "descriptionTail": "in SI units with counterclockwise-positive angles.",
       "exampleLabel": "EXAMPLE SYSTEM",
       "loadExampleAria": "Load an example system",
@@ -163,7 +168,7 @@
       "groupEquilibrium": "Supported structures — equilibrium",
       "groupForce": "Force systems — resultant",
       "clearAll": "Clear all",
-      "clearTitleEnabled": "Remove every force, support and applied moment from the workspace",
+      "clearTitleEnabled": "Remove every force, support, applied moment and distributed load from the workspace",
       "clearTitleDisabled": "Workspace is already empty",
       "toastLoadedExample": "Loaded example: {{name}}",
       "toastCleared": "MechLab workspace cleared.",
@@ -221,14 +226,19 @@
       "forceInputKicker": "FORCE INPUT",
       "editSupportKicker": "EDIT SUPPORT",
       "supportInputKicker": "SUPPORT INPUT",
+      "editDistributedKicker": "EDIT DISTRIBUTED LOAD",
+      "distributedInputKicker": "DISTRIBUTED LOAD INPUT",
       "editForceHeading": "Edit {{label}}",
       "addForceHeading": "Add a force",
       "editSupportHeading": "Edit support {{label}}",
       "addSupportHeading": "Add a support",
+      "editDistributedHeading": "Edit {{label}}",
+      "addDistributedHeading": "Add a distributed load",
       "liveEdit": "Live edit",
       "inputsAria": "Workspace inputs",
       "tabForces": "Forces",
-      "tabSupports": "Supports & moments"
+      "tabSupports": "Supports & moments",
+      "tabDistributed": "Distributed"
     },
     "forceForm": {
       "editAria": "Edit force",
@@ -310,6 +320,60 @@
       "deleteAria": "Delete support {{label}}",
       "deleteSupport": "Delete support"
     },
+    "distributedForm": {
+      "editAria": "Edit distributed load",
+      "addAria": "Add distributed load",
+      "editBanner": "Editing live — changes update the canvas and results.",
+      "kindLabel": "Load shape",
+      "kindsHint": "3 shapes",
+      "kindHintUniform": "Constant intensity [[w]] over the whole segment.",
+      "kindHintTriangular": "Linearly varying from zero at one end to [[w]] at the other.",
+      "kindHintTrapezoidal": "Linearly varying between two different non-zero end intensities.",
+      "segmentLabel": "Load segment",
+      "segmentHint": "[[x1]] < [[x2]] in metres",
+      "x1Label": "[[x1 (m)]]",
+      "x2Label": "[[x2 (m)]]",
+      "intensityLabel": "Intensity",
+      "intensityUnitAria": "Intensity unit",
+      "wLabel": "[[w]]",
+      "w1Label": "[[w1]]",
+      "w2Label": "[[w2]]",
+      "intensityPlaceholder": "e.g. [[{{value}}]]",
+      "directionAngle": "Direction angle",
+      "ccwFromX": "CCW from [[+x]]",
+      "anglePlaceholder": "e.g. [[{{value}}]]",
+      "invalidWarning": "Invalid input — analysis keeps the last valid values until fixed.",
+      "limitWarning": "Distributed-load limit reached ([[{{max}}]]). Delete a load to add another.",
+      "cancel": "Cancel",
+      "done": "Done",
+      "add": "Add distributed load"
+    },
+    "distributedList": {
+      "title": "Distributed loads",
+      "countAria": "{{count}} distributed loads",
+      "emptyTitle": "No distributed loads defined yet.",
+      "emptyHint": "Add a load above to represent a line load along the beam.",
+      "currentlyEditing": "Currently editing",
+      "clickToDeselect": "Click to deselect",
+      "selectLoad": "Select distributed load",
+      "editAria": "Edit {{label}}",
+      "finishEditAria": "Finish editing {{label}}",
+      "finishEditing": "Finish editing",
+      "editLoad": "Edit distributed load",
+      "deleteAria": "Delete {{label}}",
+      "deleteLoad": "Delete distributed load"
+    },
+    "distributedResults": {
+      "title": "Distributed loads — equivalent resultants",
+      "siHint": "SI: [[N]], [[m]], [[N·m]]",
+      "intensity": "Intensity [[w]]",
+      "resultant": "Resultant [[W]]",
+      "centroid": "Centroid [[x̄]]",
+      "direction": "Direction [[θ]]",
+      "componentFx": "[[Fx]]",
+      "componentFy": "[[Fy]]",
+      "moment": "[[Mz = x̄ · Fy]]"
+    },
     "moments": {
       "title": "Applied moments",
       "countAria": "{{count}} applied moments",
@@ -371,6 +435,7 @@
       "total": "[[Σ]] Total",
       "methodSummary": "Method, units & sign conventions",
       "methodOffsetFormula": "[[d = Mz / R]] (offset from [[O]])",
+      "methodDistributed": "Each distributed load acts along the [[x]]-axis at [[y = 0]] and is replaced by its equivalent resultant. For a linear intensity from [[w1]] at [[x1]] to [[w2]] at [[x2]] over length [[L = x2 − x1]]: [[W = (w1 + w2)·L / 2]], acting at the centroid [[x̄ = x1 + L·(w1 + 2w2)/(3·(w1 + w2))]] along the load direction. Its components are [[Fx = W·cos θ]] and [[Fy = W·sin θ]], and its moment about the origin is [[Mz = x̄·Fy]]. Only these equivalent resultants enter [[ΣFx]], [[ΣFy]] and [[ΣMz]].",
       "methodParagraph": "SI units are used throughout: force in newtons ([[N]], entered as [[N]] or [[kN]]), coordinates in metres ([[m]]) and moments in newton-metres ([[N·m]]). Angles are measured counterclockwise from the [[+x]] axis. A positive [[Mz]] acts counterclockwise about the origin. When the resultant is zero within numerical tolerance, its direction is reported as undefined. When [[R]] is non-zero and [[Mz]] is outside tolerance, the resultant line of action is offset from the origin by [[d = Mz / R]]; equivalently, the system reduces to [[R]] acting at [[O]] plus a couple [[Mz]]. Applied free couples are handled separately in the equilibrium panel: they add directly to [[ΣMz]] without changing the force resultant."
     },
     "equilibrium": {
@@ -464,6 +529,7 @@
         "surfaceNote": "Surface at [[{{angle}}°]]; reaction acts along the normal ([[+90°]]). A negative [[Rn]] means the roller would have to pull."
       },
       "appliedMomentsTitle": "Applied free moments",
+      "distributedLoadsTitle": "Distributed loads (equivalent resultants)",
       "warningsAria": "Solver warnings",
       "warning": {
         "noSupports": "No supports are defined, so the body has no reaction constraints.",
@@ -490,6 +556,7 @@
         "statusNonUnique": "consistent but rank-deficient (infinitely many solutions)",
         "noSupports": "No supports are defined: no reaction constraints exist and the rigid body is unsupported (unstable).",
         "reactions": "Solved reactions: [[{{reactions}}]].",
+        "distributedLoads": "Distributed loads: [[{{count}}]] load(s) are represented in the equations by their equivalent resultants at [[(x̄, 0)]].",
         "verification": "Verification: [[ΣFx = {{fx}} N]], [[ΣFy = {{fy}} N]], [[ΣMz = {{mz}} N·m]] → {{result}}.",
         "verified": "equilibrium verified",
         "outsideTolerance": "outside tolerance"
@@ -538,12 +605,15 @@
         "general": "Force diagram with [[{{count}}]] forces. Resultant magnitude [[{{force}}]], direction [[{{angle}}°]] counterclockwise from the positive [[x]] axis. Moment about the origin [[{{moment}} N·m]].",
         "momentSingle": "[[1]] applied free moment acts on the rigid body.",
         "momentPlural": "[[{{count}}]] applied free moments act on the rigid body.",
+        "distributedSingle": "Includes [[1]] distributed load represented by its equivalent resultant.",
+        "distributedPlural": "Includes [[{{count}}]] distributed loads represented by their equivalent resultants.",
         "supportClassification": "[[{{count}}]] supports; structural classification: {{classification}}.",
         "reactionsSolved": "Reactions solved for the current loads.",
         "noReactions": "No reaction forces are present.",
         "noUnique": "No unique reaction set is available."
       },
       "supportTooltip": "[[{{letter}}]] · {{type}} at [[({{x}}, {{y}}) m]] — drag to move",
+      "distributedTip": "[[{{label}}]] · {{kind}} distributed load — click to select",
       "handlePointTip": "Drag to move the application point",
       "handleVectorTip": "Drag to change magnitude and direction (hold [[Shift]] to snap to [[15°]])"
     },
@@ -568,7 +638,24 @@
       "yFinite": "y must be a finite number.",
       "yRange": "y is outside the supported range (±1e9 m).",
       "supportTypeInvalid": "Support type must be pin, roller or fixed.",
-      "surfaceAngleFinite": "Surface angle must be a finite number."
+      "surfaceAngleFinite": "Surface angle must be a finite number.",
+      "enterX1": "Enter [[x1]].",
+      "x1Number": "[[x1]] must be a number.",
+      "enterX2": "Enter [[x2]].",
+      "x2Number": "[[x2]] must be a number.",
+      "enterW1": "Enter the intensity at [[x1]].",
+      "wNumber": "Intensity must be a number.",
+      "enterW2": "Enter the intensity at [[x2]].",
+      "triangularOneZero": "Triangular load: set one end intensity to zero.",
+      "trapezoidalBothPositive": "Trapezoidal load: both end intensities must be greater than zero.",
+      "trapezoidalDiffer": "Trapezoidal load: [[w1]] and [[w2]] must differ.",
+      "intensityUnitInvalid": "Unit must be [[N/m]] or [[kN/m]].",
+      "x2GreaterThanX1": "[[x2]] must be greater than [[x1]].",
+      "intensityFinite": "Intensity must be a finite number.",
+      "intensityNegative": "Intensity cannot be negative.",
+      "intensityRange": "Intensity exceeds the supported range (max [[1e12 N/m]]).",
+      "totalZero": "Total distributed load must be greater than zero.",
+      "totalRange": "Total distributed load exceeds the supported range (max [[1e12 N]])."
     }
   }
 }

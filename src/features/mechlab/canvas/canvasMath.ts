@@ -87,6 +87,14 @@ export function screenToWorld(view: CanvasView, screenX: number, screenY: number
   };
 }
 
+/** A distributed load's envelope as needed for fitting, in SI units. */
+export interface FitDistributedLoad {
+  x1: number;
+  x2: number;
+  w1NPerM: number;
+  w2NPerM: number;
+}
+
 /** Extra geometry that should stay inside the fitted view (supports, reactions). */
 export interface FitExtras {
   points?: readonly Point[];
@@ -94,6 +102,12 @@ export interface FitExtras {
   vectors?: readonly { x: number; y: number; fx: number; fy: number }[];
   /** Additional force magnitudes that influence the chosen vector scale. */
   magnitudes?: readonly number[];
+  /**
+   * Distributed load envelopes drawn above the x-axis at height w / forceScale.
+   * Their equivalent resultants and peak intensities also inform the chosen
+   * vector scale so the segment and both envelope and resultant stay in frame.
+   */
+  distributed?: readonly FitDistributedLoad[];
 }
 
 /**
@@ -107,7 +121,18 @@ export function computeFitView(
   size: CanvasSize,
   extras: FitExtras = {},
 ): CanvasView {
-  const forceScale = chooseForceScale(forces, extras.magnitudes ?? []);
+  const distributed = extras.distributed ?? [];
+  // Envelope height is w / forceScale, so each equivalent resultant magnitude
+  // and peak intensity must take part in the force-scale selection.
+  const distributedMagnitudes = distributed.flatMap((load) => [
+    ((load.w1NPerM + load.w2NPerM) / 2) * (load.x2 - load.x1),
+    load.w1NPerM,
+    load.w2NPerM,
+  ]);
+  const forceScale = chooseForceScale(forces, [
+    ...(extras.magnitudes ?? []),
+    ...distributedMagnitudes,
+  ]);
   let minX = 0;
   let maxX = 0;
   let minY = 0;
@@ -129,6 +154,12 @@ export function computeFitView(
   }
   for (const point of extras.points ?? []) {
     include(point.x, point.y);
+  }
+  for (const load of distributed) {
+    include(load.x1, 0);
+    include(load.x2, 0);
+    include(load.x1, load.w1NPerM / forceScale);
+    include(load.x2, load.w2NPerM / forceScale);
   }
   for (const vector of extras.vectors ?? []) {
     include(vector.x, vector.y);

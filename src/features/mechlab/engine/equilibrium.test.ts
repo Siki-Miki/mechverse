@@ -10,6 +10,11 @@ import {
   type AppliedMoment,
   type SupportInput,
 } from "./equilibrium";
+import {
+  InvalidDistributedLoadError,
+  type DistributedLoadInput,
+  type DistributedLoadUnit,
+} from "./distributedLoads";
 import type { ForceInput, ForceUnit } from "./statics";
 
 function force(
@@ -35,6 +40,18 @@ function support(
 
 function moment(id: string, magnitudeNm: number): AppliedMoment {
   return { id, magnitudeNm };
+}
+
+function distributed(
+  id: string,
+  x1: number,
+  x2: number,
+  w1: number,
+  w2: number,
+  angleDeg = 270,
+  unit: DistributedLoadUnit = "kN/m",
+): DistributedLoadInput {
+  return { id, x1, x2, w1, w2, unit, angleDeg };
 }
 
 function analyze(
@@ -418,5 +435,180 @@ describe("invalid input handling", () => {
     expect(supportLetter(25)).toBe("Z");
     expect(supportLetter(26)).toBe("S27");
     expect(EQUILIBRIUM_ABS_TOLERANCE_N).toBeGreaterThan(0);
+  });
+});
+
+describe("distributed loads in equilibrium", () => {
+  it("solves a simply supported beam under a uniform load", () => {
+    const result = analyzeEquilibrium({
+      supports: [support("A", "pin", 0), support("B", "roller", 6)],
+      forces: [],
+      distributedLoads: [distributed("D1", 0, 6, 4, 4, 270)],
+    });
+    expect(result.distributedLoads).toHaveLength(1);
+    expect(result.distributedLoads[0].kind).toBe("uniform");
+    expect(result.loadSums.fx).toBeCloseTo(0, 6);
+    expect(result.loadSums.fy).toBeCloseTo(-24000, 6);
+    expect(result.loadSums.mz).toBeCloseTo(-72000, 6);
+    expect(reaction(result, "A").rx).toBeCloseTo(0, 6);
+    expect(reaction(result, "A").ry).toBeCloseTo(12000, 6);
+    expect(reaction(result, "B").normalN).toBeCloseTo(12000, 6);
+    expect(result.verification?.passes).toBe(true);
+    expect(result.classification).toBe("determinate");
+  });
+
+  it("solves a simply supported beam under an increasing triangular load", () => {
+    const result = analyzeEquilibrium({
+      supports: [support("A", "pin", 0), support("B", "roller", 6)],
+      forces: [],
+      distributedLoads: [distributed("D1", 0, 6, 0, 12, 270)],
+    });
+    expect(result.distributedLoads[0].kind).toBe("triangular");
+    expect(result.distributedLoads[0].centroidX).toBeCloseTo(4, 9);
+    expect(reaction(result, "A").ry).toBeCloseTo(12000, 6);
+    expect(reaction(result, "B").normalN).toBeCloseTo(24000, 6);
+    expect(result.verification?.passes).toBe(true);
+  });
+
+  it("solves a fixed cantilever under a uniform load", () => {
+    const result = analyzeEquilibrium({
+      supports: [support("A", "fixed", 0)],
+      forces: [],
+      distributedLoads: [distributed("D1", 0, 6, 4, 4, 270)],
+    });
+    expect(result.classification).toBe("determinate");
+    expect(reaction(result, "A").rx).toBeCloseTo(0, 6);
+    expect(reaction(result, "A").ry).toBeCloseTo(24000, 6);
+    expect(reaction(result, "A").momentZ).toBeCloseTo(72000, 6);
+    expect(result.verification?.passes).toBe(true);
+  });
+
+  it("adds both components and the centroid moment for an inclined load", () => {
+    const result = analyzeEquilibrium({
+      supports: [support("A", "pin", 0), support("B", "roller", 6)],
+      forces: [],
+      distributedLoads: [distributed("D1", 0, 6, 5, 5, 60)],
+    });
+    const fy = 30000 * Math.sin(Math.PI / 3);
+    const fx = 15000;
+    const expectedNormal = -(3 * fy) / 6;
+    expect(result.loadSums.fx).toBeCloseTo(fx, 6);
+    expect(result.loadSums.fy).toBeCloseTo(fy, 6);
+    expect(result.loadSums.mz).toBeCloseTo(3 * fy, 5);
+    expect(reaction(result, "A").rx).toBeCloseTo(-fx, 6);
+    expect(reaction(result, "A").ry).toBeCloseTo(expectedNormal, 6);
+    expect(reaction(result, "B").normalN).toBeCloseTo(expectedNormal, 6);
+    expect(result.verification?.passes).toBe(true);
+  });
+
+  it("keeps reactions invariant when the reference point moves", () => {
+    const supports = [support("A", "pin", 0), support("B", "roller", 6)];
+    const distributedLoads = [distributed("D1", 0, 6, 5, 5, 60)];
+    const base = analyzeEquilibrium({ supports, forces: [], distributedLoads });
+    const shifted = analyzeEquilibrium({
+      supports,
+      forces: [],
+      distributedLoads,
+      referencePoint: { x: 2, y: 1 },
+    });
+    const fy = 30000 * Math.sin(Math.PI / 3);
+    const fx = 15000;
+    expect(shifted.loadSums.mz).toBeCloseTo((3 - 2) * fy + 1 * fx, 5);
+    expect(reaction(shifted, "A").rx).toBeCloseTo(reaction(base, "A").rx ?? 0, 6);
+    expect(reaction(shifted, "A").ry).toBeCloseTo(reaction(base, "A").ry ?? 0, 6);
+    expect(reaction(shifted, "B").normalN).toBeCloseTo(
+      reaction(base, "B").normalN ?? 0,
+      6,
+    );
+    expect(shifted.verification?.passes).toBe(true);
+  });
+
+  it("handles distributed loads with no supports and no reactions", () => {
+    const result = analyzeEquilibrium({
+      supports: [],
+      forces: [],
+      distributedLoads: [distributed("D1", 0, 6, 4, 4, 270)],
+    });
+    expect(result.reactions).toBeNull();
+    expect(result.distributedLoads).toHaveLength(1);
+    expect(result.loadSums.fy).toBeCloseTo(-24000, 6);
+    expect(result.loadSums.mz).toBeCloseTo(-72000, 6);
+    expect(result.warnings.join(" ")).toMatch(/no supports/i);
+    expect(result.solutionSteps.join(" ")).toContain(
+      "Distributed loads: 1 load(s) are represented in the equations by their equivalent resultants at (x̄, 0).",
+    );
+  });
+
+  it("reports a horizontal distributed load on rollers as inconsistent", () => {
+    const result = analyzeEquilibrium({
+      supports: [support("A", "roller", 0), support("B", "roller", 4)],
+      forces: [],
+      distributedLoads: [distributed("D1", 0, 4, 5, 5, 0)],
+    });
+    expect(result.status).toBe("inconsistent");
+    expect(result.classification).toBe("unsolvable");
+    expect(result.reactions).toBeNull();
+    expect(result.verification).toBeNull();
+  });
+
+  it("combines point forces, free moments and distributed loads", () => {
+    const result = analyzeEquilibrium({
+      supports: [support("A", "pin", 0), support("B", "roller", 6)],
+      forces: [force("F1", 6, 270, 2, 0)],
+      moments: [moment("M1", 3000)],
+      distributedLoads: [distributed("D1", 0, 6, 4, 4, 270)],
+    });
+    expect(result.loadSums.fy).toBeCloseTo(-30000, 6);
+    expect(result.loadSums.mz).toBeCloseTo(-81000, 6);
+    expect(reaction(result, "A").ry).toBeCloseTo(16500, 6);
+    expect(reaction(result, "B").normalN).toBeCloseTo(13500, 6);
+    expect(result.verification?.passes).toBe(true);
+  });
+
+  it("omitting distributedLoads is identical to passing an empty list", () => {
+    const supports = [support("A", "pin", 0), support("B", "roller", 6)];
+    const forces = [force("F", 12, 270, 2, 0)];
+    const without = analyzeEquilibrium({ supports, forces });
+    const empty = analyzeEquilibrium({ supports, forces, distributedLoads: [] });
+    expect(without).toEqual(empty);
+    expect(without.distributedLoads).toEqual([]);
+    expect(without.solutionSteps.join(" ")).not.toContain("Distributed loads:");
+  });
+
+  it("adds the equivalent resultant step only when distributed loads exist", () => {
+    const supports = [support("A", "pin", 0), support("B", "roller", 6)];
+    const result = analyzeEquilibrium({
+      supports,
+      forces: [],
+      distributedLoads: [
+        distributed("D1", 0, 6, 4, 4, 270),
+        distributed("D2", 0, 6, 2, 2, 0),
+      ],
+    });
+    expect(result.solutionSteps).toContain(
+      "Distributed loads: 2 load(s) are represented in the equations by their equivalent resultants at (x̄, 0).",
+    );
+    expect(result.verification?.passes).toBe(true);
+  });
+
+  it("propagates invalid distributed loads", () => {
+    const supports = [support("A", "pin", 0), support("B", "roller", 6)];
+    expect(() =>
+      analyzeEquilibrium({
+        supports,
+        forces: [],
+        distributedLoads: [distributed("D1", 2, 2, 4, 4)],
+      }),
+    ).toThrow(InvalidDistributedLoadError);
+    expect(() =>
+      analyzeEquilibrium({
+        supports,
+        forces: [],
+        distributedLoads: [
+          distributed("D1", 0, 6, 4, 4),
+          distributed("D1", 0, 6, 2, 2),
+        ],
+      }),
+    ).toThrow(InvalidDistributedLoadError);
   });
 });

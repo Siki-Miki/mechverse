@@ -362,3 +362,87 @@ describe("fit view with supports and reactions", () => {
     }
   });
 });
+
+describe("fit view with distributed loads", () => {
+  it("fits a uniform envelope above the x-axis inside the padded frame", () => {
+    const size: CanvasSize = { width: 800, height: 600 };
+    const view = computeFitView([], null, size, {
+      distributed: [{ x1: 0, x2: 6, w1NPerM: 4000, w2NPerM: 4000 }],
+    });
+    // W = 4 kN/m × 6 m = 24 kN drives the scale: 10 kN per division.
+    expect(view.forceScale).toBe(10000);
+    expect(view.pxPerMeter).toBeCloseTo(114, 6);
+    const baseline = worldToScreen(view, 0, 0);
+    const envelopeTop = worldToScreen(view, 6, 4000 / view.forceScale);
+    expect(baseline.x).toBeCloseTo(58, 6);
+    expect(baseline.y).toBeCloseTo(322.8, 6);
+    expect(envelopeTop.x).toBeCloseTo(742, 6);
+    expect(envelopeTop.y).toBeCloseTo(277.2, 6);
+    // Envelope height in pixels follows w / forceScale.
+    expect(baseline.y - envelopeTop.y).toBeCloseTo(
+      (4000 / view.forceScale) * view.pxPerMeter,
+      6,
+    );
+  });
+
+  it("includes each end's own envelope height", () => {
+    const size: CanvasSize = { width: 800, height: 600 };
+    const view = computeFitView([], null, size, {
+      distributed: [{ x1: 0, x2: 4, w1NPerM: 2000, w2NPerM: 6000 }],
+    });
+    // W = (2 + 6) / 2 kN/m × 4 m = 16 kN; peak intensity is 6 kN/m.
+    expect(view.forceScale).toBe(5000);
+    expect(view.pxPerMeter).toBeCloseTo(171, 6);
+    for (const point of [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 0, y: 2000 / view.forceScale },
+      { x: 4, y: 6000 / view.forceScale },
+    ]) {
+      const screen = worldToScreen(view, point.x, point.y);
+      expect(screen.x).toBeGreaterThanOrEqual(FIT_PADDING_PX - 0.01);
+      expect(screen.x).toBeLessThanOrEqual(size.width - FIT_PADDING_PX + 0.01);
+      expect(screen.y).toBeGreaterThanOrEqual(FIT_PADDING_PX - 0.01);
+      expect(screen.y).toBeLessThanOrEqual(size.height - FIT_PADDING_PX + 0.01);
+    }
+    // Heights 0.4 m and 1.2 m at w / forceScale keep both ends distinct.
+    expect(worldToScreen(view, 0, 0.4).y).toBeCloseTo(334.2, 6);
+    expect(worldToScreen(view, 4, 1.2).y).toBeCloseTo(197.4, 6);
+  });
+
+  it("scales high-intensity distributed-only loads from their equivalent resultant", () => {
+    const size: CanvasSize = { width: 800, height: 600 };
+    const load = { x1: 0, x2: 6, w1NPerM: 100000, w2NPerM: 100000 };
+    // 100 kN/m over 6 m → W = 600 kN acting downward at the midpoint.
+    const view = computeFitView([], { rx: 0, ry: -600000 }, size, {
+      distributed: [load],
+    });
+    // The 600 kN equivalent resultant drives the scale: 200 kN per division.
+    expect(view.forceScale).toBe(200000);
+    expect(view.pxPerMeter).toBeCloseTo(114, 6);
+    const baselineStart = worldToScreen(view, 0, 0);
+    const baselineEnd = worldToScreen(view, 6, 0);
+    expect(baselineStart.x).toBeCloseTo(FIT_PADDING_PX, 6);
+    expect(baselineEnd.x).toBeCloseTo(size.width - FIT_PADDING_PX, 6);
+    // The 6 m beam keeps the full padded width instead of collapsing.
+    expect(baselineEnd.x - baselineStart.x).toBeGreaterThan(600);
+    // Envelope height follows the chosen force scale and stays inside the frame.
+    const envelopeTop = worldToScreen(view, 0, load.w1NPerM / view.forceScale);
+    expect(baselineStart.y - envelopeTop.y).toBeCloseTo(0.5 * view.pxPerMeter, 6);
+    expect(envelopeTop.y).toBeGreaterThanOrEqual(FIT_PADDING_PX - 0.01);
+    // The equivalent resultant tip also stays inside the padded frame.
+    const resultantTip = worldToScreen(view, 0, -600000 / view.forceScale);
+    expect(resultantTip.y).toBeGreaterThanOrEqual(FIT_PADDING_PX - 0.01);
+    expect(resultantTip.y).toBeLessThanOrEqual(
+      size.height - FIT_PADDING_PX + 0.01,
+    );
+  });
+
+  it("leaves the view unchanged for an empty distributed list", () => {
+    const size: CanvasSize = { width: 700, height: 500 };
+    const forces = resolve([{ magnitude: 4, angleDeg: 270, x: 1, y: 0 }]);
+    expect(
+      computeFitView(forces, null, size, { distributed: [] }),
+    ).toEqual(computeFitView(forces, null, size));
+  });
+});

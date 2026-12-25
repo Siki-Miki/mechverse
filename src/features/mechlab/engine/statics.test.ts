@@ -11,6 +11,7 @@ import {
   toNewtons,
   UNIT_TO_NEWTONS,
   validateForceInput,
+  type EquivalentForceContribution,
   type ForceInput,
   type ForceSpec,
   type ForceUnit,
@@ -544,5 +545,57 @@ describe("invalid input handling", () => {
     expect(() =>
       analyzeForceSystem([force("ok", { magnitude: 1 }), bad]),
     ).toThrow(InvalidForceError);
+  });
+});
+
+describe("equivalent force contributions", () => {
+  it("folds equivalents into totals and resultant but keeps forces point-only", () => {
+    const equivalent: EquivalentForceContribution = {
+      magnitudeN: 24000,
+      fx: 0,
+      fy: -24000,
+      momentZ: -72000,
+    };
+    const result = analyzeForceSystem(
+      [force("f1", { magnitude: 10, unit: "kN", angleDeg: 0, x: 0, y: 0 })],
+      [equivalent],
+    );
+
+    expect(result.forces).toHaveLength(1);
+    expect(result.forces[0].id).toBe("f1");
+    expect(result.rx).toBeCloseTo(10000, 9);
+    expect(result.ry).toBeCloseTo(-24000, 9);
+    expect(result.momentAboutOrigin).toBeCloseTo(-72000, 9);
+    expect(result.resultantMagnitude).toBeCloseTo(Math.hypot(10000, -24000), 9);
+  });
+
+  it("is identical to omitting the parameter when given an empty list", () => {
+    const inputs = [force("f1", { magnitude: 12, angleDeg: 30, x: 2, y: 1 })];
+    expect(analyzeForceSystem(inputs, [])).toEqual(analyzeForceSystem(inputs));
+  });
+
+  it("can produce a resultant from equivalents alone", () => {
+    const result = analyzeForceSystem(
+      [],
+      [{ magnitudeN: 36000, fx: 0, fy: -36000, momentZ: -144000 }],
+    );
+    expect(result.forces).toEqual([]);
+    expect(result.isZeroResultant).toBe(false);
+    expect(result.ry).toBeCloseTo(-36000, 9);
+    expect(result.momentAboutOrigin).toBeCloseTo(-144000, 9);
+    expect(result.momentAboutOrigin).toBeLessThan(0);
+    expect(result.resultantDirectionDeg).toBeCloseTo(270, 9);
+    expect(result.lineOfActionOffsetM).toBeCloseTo(-4, 9);
+  });
+
+  it("cancels point forces and equivalents into a pure couple when forces balance", () => {
+    const result = analyzeForceSystem(
+      [force("f1", { magnitude: 10, angleDeg: 90, x: 0, y: 0 })],
+      [{ magnitudeN: 10000, fx: 0, fy: -10000, momentZ: -20000 }],
+    );
+    expect(result.isZeroResultant).toBe(true);
+    expect(result.isZeroMoment).toBe(false);
+    expect(result.momentAboutOrigin).toBeCloseTo(-20000, 9);
+    expect(result.lineOfActionOffsetM).toBeNull();
   });
 });

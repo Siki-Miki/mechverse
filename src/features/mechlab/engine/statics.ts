@@ -71,6 +71,18 @@ export interface ResolvedForce {
   momentZ: number;
 }
 
+/**
+ * A pre-resolved force contribution (for example a distributed load's
+ * equivalent resultant) folded into the system totals without being listed in
+ * `StaticsResult.forces`.
+ */
+export interface EquivalentForceContribution {
+  magnitudeN: number;
+  fx: number;
+  fy: number;
+  momentZ: number;
+}
+
 /** Complete analysis of a planar force system. */
 export interface StaticsResult {
   forces: ResolvedForce[];
@@ -227,12 +239,17 @@ export function resolveForce(input: ForceInput): ResolvedForce {
 
 /**
  * Analyses a planar force system: components, resultant and moment about
- * the origin. Order of `inputs` is preserved in `result.forces`.
+ * the origin. Order of `inputs` is preserved in `result.forces`. Pre-resolved
+ * `equivalents` are folded into the totals and resultant but are not listed
+ * in `result.forces`.
  *
  * Throws InvalidForceError if any force is invalid, so corrupted data can
  * never silently produce NaN or partial results.
  */
-export function analyzeForceSystem(inputs: readonly ForceInput[]): StaticsResult {
+export function analyzeForceSystem(
+  inputs: readonly ForceInput[],
+  equivalents: readonly EquivalentForceContribution[] = [],
+): StaticsResult {
   const forces = inputs.map(resolveForce);
 
   let rx = 0;
@@ -247,6 +264,14 @@ export function analyzeForceSystem(inputs: readonly ForceInput[]): StaticsResult
     momentAboutOrigin += force.momentZ;
     totalMagnitude += force.magnitudeN;
     totalAbsMoment += Math.abs(force.momentZ);
+  }
+
+  for (const contribution of equivalents) {
+    rx += contribution.fx;
+    ry += contribution.fy;
+    momentAboutOrigin += contribution.momentZ;
+    totalMagnitude += contribution.magnitudeN;
+    totalAbsMoment += Math.abs(contribution.momentZ);
   }
 
   rx += 0;

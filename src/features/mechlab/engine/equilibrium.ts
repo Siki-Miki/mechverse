@@ -27,6 +27,11 @@ import {
   type ForceInput,
   type ResolvedForce,
 } from "./statics";
+import {
+  analyzeDistributedLoads,
+  type DistributedLoadInput,
+  type ResolvedDistributedLoad,
+} from "./distributedLoads";
 import { analyzeLinearSystem, type LinearSystemStatus } from "./linearSystem";
 
 export type SupportType = "pin" | "roller" | "fixed";
@@ -214,6 +219,7 @@ export interface EquilibriumInput {
   supports: readonly SupportInput[];
   forces: readonly ForceInput[];
   moments?: readonly AppliedMoment[];
+  distributedLoads?: readonly DistributedLoadInput[];
   referencePoint?: Point;
 }
 
@@ -221,6 +227,7 @@ export interface EquilibriumResult {
   supports: ResolvedSupport[];
   forces: ResolvedForce[];
   appliedMoments: AppliedMoment[];
+  distributedLoads: ResolvedDistributedLoad[];
   referencePoint: Point;
   unknowns: SupportUnknown[];
   reactions: SupportReaction[] | null;
@@ -394,12 +401,14 @@ function formatEquationText(
 
 /**
  * Solves the planar equilibrium equations for the supplied supports, applied
- * forces and free moments. Throws on invalid or duplicate input identifiers.
+ * forces, free moments and distributed loads (each represented by its
+ * equivalent resultant). Throws on invalid or duplicate input identifiers.
  */
 export function analyzeEquilibrium(input: EquilibriumInput): EquilibriumResult {
   const supports = resolveSupports(input.supports);
   const forces = input.forces.map(resolveForce);
   const appliedMoments = resolveMoments(input.moments ?? []);
+  const distributedLoads = analyzeDistributedLoads(input.distributedLoads ?? []).loads;
   const referencePoint = input.referencePoint ?? { x: 0, y: 0 };
   if (!Number.isFinite(referencePoint.x) || !Number.isFinite(referencePoint.y)) {
     throw new Error("Reference point coordinates must be finite.");
@@ -450,6 +459,17 @@ export function analyzeEquilibrium(input: EquilibriumInput): EquilibriumResult {
       (force.y - referencePoint.y) * fx;
     loadMz += moment;
     totalForce += force.magnitudeN;
+    totalForceMoment += Math.abs(moment);
+  }
+  for (const load of distributedLoads) {
+    const fx = snapComponent(load.fx, load.magnitudeN);
+    const fy = snapComponent(load.fy, load.magnitudeN);
+    loadFx += fx;
+    loadFy += fy;
+    const moment =
+      (load.centroidX - referencePoint.x) * fy + referencePoint.y * fx;
+    loadMz += moment;
+    totalForce += load.magnitudeN;
     totalForceMoment += Math.abs(moment);
   }
   let totalAppliedMoment = 0;
@@ -632,9 +652,17 @@ export function analyzeEquilibrium(input: EquilibriumInput): EquilibriumResult {
       .join("; ");
     solutionSteps.push(`Solved reactions: ${reactionText}.`);
   }
+  if (distributedLoads.length > 0) {
+    solutionSteps.push(
+      `Distributed loads: ${distributedLoads.length} load(s) are represented in the equations by their equivalent resultants at (x̄, 0).`,
+    );
+  }
   if (
     verification &&
-    (supports.length > 0 || forces.length > 0 || appliedMoments.length > 0)
+    (supports.length > 0 ||
+      forces.length > 0 ||
+      appliedMoments.length > 0 ||
+      distributedLoads.length > 0)
   ) {
     solutionSteps.push(
       `Verification: ΣFx = ${formatValue(verification.sumFx)} N, ΣFy = ${formatValue(verification.sumFy)} N, ΣMz = ${formatValue(verification.sumMz)} N·m → ${verification.passes ? "equilibrium verified" : "outside tolerance"}.`,
@@ -645,6 +673,7 @@ export function analyzeEquilibrium(input: EquilibriumInput): EquilibriumResult {
     supports,
     forces,
     appliedMoments,
+    distributedLoads,
     referencePoint,
     unknowns,
     reactions,

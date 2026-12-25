@@ -4,6 +4,7 @@ import type {
   UnknownComponent,
 } from "../engine/equilibrium";
 import { supportLetter } from "../engine/equilibrium";
+import type { DistributedLoadKind } from "../engine/distributedLoads";
 import type { Translate, TranslationKey } from "../../../i18n/I18nContext";
 
 const SUPPORT_TYPE_KEYS: Record<SupportType, TranslationKey> = {
@@ -14,6 +15,16 @@ const SUPPORT_TYPE_KEYS: Record<SupportType, TranslationKey> = {
 
 export function supportTypeLabel(type: SupportType, t: Translate): string {
   return t(SUPPORT_TYPE_KEYS[type]);
+}
+
+const DISTRIBUTED_KIND_KEYS: Record<DistributedLoadKind, TranslationKey> = {
+  uniform: "mechlab.distributedKinds.uniform",
+  triangular: "mechlab.distributedKinds.triangular",
+  trapezoidal: "mechlab.distributedKinds.trapezoidal",
+};
+
+export function distributedKindLabel(kind: DistributedLoadKind, t: Translate): string {
+  return t(DISTRIBUTED_KIND_KEYS[kind]);
 }
 
 const VALIDATION_ERROR_KEYS: Record<string, TranslationKey> = {
@@ -38,6 +49,25 @@ const VALIDATION_ERROR_KEYS: Record<string, TranslationKey> = {
   "y is outside the supported range (±1e9 m).": "mechlab.errors.yRange",
   "Support type must be pin, roller or fixed.": "mechlab.errors.supportTypeInvalid",
   "Surface angle must be a finite number.": "mechlab.errors.surfaceAngleFinite",
+  "Unit must be N/m or kN/m.": "mechlab.errors.intensityUnitInvalid",
+  "x2 must be greater than x1.": "mechlab.errors.x2GreaterThanX1",
+  "Intensity must be a finite number.": "mechlab.errors.intensityFinite",
+  "Intensity cannot be negative.": "mechlab.errors.intensityNegative",
+  "Intensity exceeds the supported range (max 1e12 N/m).": "mechlab.errors.intensityRange",
+  "Total distributed load must be greater than zero.": "mechlab.errors.totalZero",
+  "Total distributed load exceeds the supported range (max 1e12 N).":
+    "mechlab.errors.totalRange",
+  "Enter x1.": "mechlab.errors.enterX1",
+  "x1 must be a number.": "mechlab.errors.x1Number",
+  "Enter x2.": "mechlab.errors.enterX2",
+  "x2 must be a number.": "mechlab.errors.x2Number",
+  "Enter the intensity at x1.": "mechlab.errors.enterW1",
+  "Intensity must be a number.": "mechlab.errors.wNumber",
+  "Enter the intensity at x2.": "mechlab.errors.enterW2",
+  "Triangular load: set one end intensity to zero.": "mechlab.errors.triangularOneZero",
+  "Trapezoidal load: both end intensities must be greater than zero.":
+    "mechlab.errors.trapezoidalBothPositive",
+  "Trapezoidal load: w1 and w2 must differ.": "mechlab.errors.trapezoidalDiffer",
 };
 
 export function translateValidationError(message: string, t: Translate): string {
@@ -123,6 +153,7 @@ export function localizeSolutionSteps(equilibrium: EquilibriumResult, t: Transla
     supports,
     forces,
     appliedMoments,
+    distributedLoads,
     matrix,
   } = equilibrium;
   const steps: string[] = [
@@ -174,7 +205,20 @@ export function localizeSolutionSteps(equilibrium: EquilibriumResult, t: Transla
       .join("; ");
     steps.push(t("mechlab.equilibrium.solution.reactions", { reactions: reactionText }));
   }
-  if (verification && (supports.length > 0 || forces.length > 0 || appliedMoments.length > 0)) {
+  if (distributedLoads.length > 0) {
+    steps.push(
+      t("mechlab.equilibrium.solution.distributedLoads", {
+        count: distributedLoads.length,
+      }),
+    );
+  }
+  if (
+    verification &&
+    (supports.length > 0 ||
+      forces.length > 0 ||
+      appliedMoments.length > 0 ||
+      distributedLoads.length > 0)
+  ) {
     steps.push(
       t("mechlab.equilibrium.solution.verification", {
         fx: formatEngineNumber(verification.sumFx),

@@ -18,7 +18,8 @@ import {
   formatSigned,
   trimTrailingZeros,
 } from "../lib/format";
-import { forceColorAt } from "../lib/palette";
+import { distributedColorAt, forceColorAt } from "../lib/palette";
+import { DistributedResultsSection } from "./DistributedResultsSection";
 import { EquilibriumPanel } from "./EquilibriumPanel";
 import { bidiIsolate, IsolatedText, Ltr } from "./Ltr";
 
@@ -104,7 +105,8 @@ export function ResultsPanel({
     isZeroResultant,
     isZeroMoment,
   } = analysis;
-  const forceCount = forces.length;
+  const distributedLoads = equilibrium.distributedLoads;
+  const forceCount = forces.length + distributedLoads.length;
   const status = systemStatus(forceCount, analysis, t);
 
   const momentPositive = !isZeroMoment && momentAboutOrigin > 0;
@@ -303,7 +305,7 @@ export function ResultsPanel({
             </span>
           </div>
 
-          {analysis.forces.length === 0 ? (
+          {analysis.forces.length === 0 && distributedLoads.length === 0 ? (
             <div className="ml-table-empty">
               <IsolatedText text={t("mechlab.results.breakdownEmpty")} />
             </div>
@@ -367,6 +369,39 @@ export function ResultsPanel({
                       </tr>
                     );
                   })}
+                  {distributedLoads.map((load, index) => {
+                    const label = `D${index + 1}`;
+                    const intensityText =
+                      load.kind === "uniform"
+                        ? `${trimTrailingZeros(formatNumber(load.w1, 2))} ${load.unit}`
+                        : `${trimTrailingZeros(formatNumber(load.w1, 2))} → ${trimTrailingZeros(formatNumber(load.w2, 2))} ${load.unit}`;
+
+                    return (
+                      <tr
+                        key={load.id}
+                        className="ml-row-distributed"
+                        style={{ "--force-color": distributedColorAt(index) } as CSSProperties}
+                      >
+                        <td>
+                          <div className="ml-cell-force">
+                            <span className="ml-cell-dot" aria-hidden="true" />
+                            <span className="ml-cell-force-text">
+                              <strong>
+                                <Ltr>{label}</Ltr>
+                              </strong>
+                              <small>
+                                <Ltr>{intensityText}</Ltr>
+                              </small>
+                            </span>
+                          </div>
+                        </td>
+                        <td dir="ltr">{formatNumber(load.directionDeg, 1)}</td>
+                        <td dir="ltr">{formatSigned(load.fx, 2)}</td>
+                        <td dir="ltr">{formatSigned(load.fy, 2)}</td>
+                        <td dir="ltr">{formatSigned(load.momentZ, 2)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
                 <tfoot>
                   <tr className="ml-table-total">
@@ -384,6 +419,8 @@ export function ResultsPanel({
           )}
         </div>
 
+        <DistributedResultsSection loads={distributedLoads} />
+
         <details className="ml-method">
           <summary>{t("mechlab.results.methodSummary")}</summary>
           <div className="ml-method-body">
@@ -394,11 +431,17 @@ export function ResultsPanel({
             <code dir="ltr">R = √(Rx² + Ry²)</code>
             <code dir="ltr">θR = atan2(Ry, Rx)</code>
             <code className="is-wide" dir="ltr">Mz = Σ(x·Fy − y·Fx)</code>
+            <code className="is-wide" dir="ltr">W = (w1 + w2) · L / 2</code>
+            <code className="is-wide" dir="ltr">x̄ = x1 + L · (w1 + 2·w2) / (3 · (w1 + w2))</code>
+            <code dir="ltr">Mz = x̄ · Fy</code>
             <code className="is-wide" dir="ltr">
               <IsolatedText text={t("mechlab.results.methodOffsetFormula")} />
             </code>
             <p>
               <IsolatedText text={t("mechlab.results.methodParagraph")} />
+            </p>
+            <p>
+              <IsolatedText text={t("mechlab.results.methodDistributed")} />
             </p>
           </div>
         </details>

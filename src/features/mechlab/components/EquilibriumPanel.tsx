@@ -19,6 +19,7 @@ import {
   localizeWarnings,
   supportTypeLabel,
 } from "../lib/mechlabI18n";
+import { distributedColorAt } from "../lib/palette";
 import { IsolatedText, Ltr } from "./Ltr";
 
 interface EquilibriumPanelProps {
@@ -55,7 +56,10 @@ function classificationCopy(
         note: t("mechlab.equilibrium.classification.unsolvableNoSupports.note"),
       };
     }
-    const hasLoads = equilibrium.forces.length > 0 || equilibrium.appliedMoments.length > 0;
+    const hasLoads =
+      equilibrium.forces.length > 0 ||
+      equilibrium.appliedMoments.length > 0 ||
+      equilibrium.distributedLoads.length > 0;
     if (hasLoads) {
       return {
         label: t("mechlab.equilibrium.classification.unstableNoSupports.label"),
@@ -292,7 +296,10 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
   const localizedSteps = localizeSolutionSteps(equilibrium, t);
   const hasReactions = reactions !== null && reactions.length > 0;
   const noSolution = reactions === null;
-  const hasAppliedLoads = equilibrium.forces.length > 0 || equilibrium.appliedMoments.length > 0;
+  const hasAppliedLoads =
+    equilibrium.forces.length > 0 ||
+    equilibrium.appliedMoments.length > 0 ||
+    equilibrium.distributedLoads.length > 0;
   const showVerification = verification !== null && (supports.length > 0 || hasAppliedLoads);
   const headBadgeText =
     supports.length === 0
@@ -477,6 +484,29 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
                   {moment.magnitudeNm >= 0
                     ? t("mechlab.common.ccwPlus")
                     : t("mechlab.common.cwMinus")}
+                </Ltr>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {equilibrium.distributedLoads.length > 0 && (
+        <div className="ml-eq-moment-summary ml-eq-dl-summary">
+          <span className="ml-eq-moment-title">
+            {t("mechlab.equilibrium.distributedLoadsTitle")}
+          </span>
+          <div className="ml-eq-moment-chips">
+            {equilibrium.distributedLoads.map((load, index) => (
+              <span key={load.id} className="ml-eq-moment-chip ml-eq-dl-chip">
+                <i
+                  className="ml-eq-dl-chip-dot"
+                  style={{ background: distributedColorAt(index) }}
+                  aria-hidden="true"
+                />
+                <Ltr>
+                  D{index + 1} = {formatNumber(load.magnitudeN / 1000, 3)} kN @ x̄ ={" "}
+                  {formatNumber(load.centroidX, 3)} m
                 </Ltr>
               </span>
             ))}

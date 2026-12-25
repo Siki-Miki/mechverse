@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { BookOpen, ChevronDown, Trash2, Workflow } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { MAX_SUPPORTS, type AppliedMomentSpec, type SupportSpec } from "../engine/equilibrium";
+import { MAX_DISTRIBUTED_LOADS, type DistributedLoadSpec } from "../engine/distributedLoads";
 import type { ForceSpec } from "../engine/statics";
 import { MAX_APPLIED_MOMENTS, useMechLabWorkspace } from "../hooks/useMechLabWorkspace";
 import { EQUILIBRIUM_PRESETS } from "../model/equilibriumPresets";
@@ -29,18 +30,26 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
     forces,
     supports,
     moments,
+    distributedLoads,
     selectedId,
     selectedSupportId,
+    selectedDistributedId,
     editingId,
     editingSupportId,
+    editingDistributedId,
     analysis,
     equilibrium,
     fitSignal,
   } = workspace;
   const [toolsTab, setToolsTab] = useState<ToolsTab>("forces");
-  const hasContent = forces.length > 0 || supports.length > 0 || moments.length > 0;
+  const hasContent =
+    forces.length > 0 ||
+    supports.length > 0 ||
+    moments.length > 0 ||
+    distributedLoads.length > 0;
   const supportLimitReached = supports.length >= MAX_SUPPORTS;
   const momentLimitReached = moments.length >= MAX_APPLIED_MOMENTS;
+  const distributedLimitReached = distributedLoads.length >= MAX_DISTRIBUTED_LOADS;
 
   const handleLoadPreset = (presetId: string) => {
     if (!presetId) return;
@@ -70,13 +79,19 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
     onNotify?.("");
   };
 
+  const handleAddDistributedLoad = (spec: DistributedLoadSpec) => {
+    workspace.addDistributedLoad(spec);
+    setToolsTab("distributed");
+    onNotify?.("");
+  };
+
   const handleClear = () => {
     if (!hasContent) return;
     workspace.clearAll();
     onNotify?.(renderIsolationMarkers(t("mechlab.workspace.toastCleared")));
   };
 
-  const { selectForce, selectSupport } = workspace;
+  const { selectForce, selectSupport, selectDistributedLoad } = workspace;
   const handleSelectForce = useCallback(
     (id: string | null) => {
       selectForce(id);
@@ -90,6 +105,13 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
       if (id !== null) setToolsTab("supports");
     },
     [selectSupport],
+  );
+  const handleSelectDistributed = useCallback(
+    (id: string | null) => {
+      selectDistributedLoad(id);
+      if (id !== null) setToolsTab("distributed");
+    },
+    [selectDistributedLoad],
   );
 
   return (
@@ -167,10 +189,13 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
           forces={forces}
           supports={supports}
           moments={moments}
+          distributedLoads={distributedLoads}
           selectedId={selectedId}
           selectedSupportId={selectedSupportId}
+          selectedDistributedId={selectedDistributedId}
           editingId={editingId}
           editingSupportId={editingSupportId}
+          editingDistributedId={editingDistributedId}
           onAdd={handleAddForce}
           onLiveUpdate={workspace.liveUpdateForce}
           onFinishEdit={workspace.finishEdit}
@@ -187,8 +212,16 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
           onSelectSupport={handleSelectSupport}
           onAddMoment={handleAddMoment}
           onDeleteMoment={workspace.deleteMoment}
+          onAddDistributedLoad={handleAddDistributedLoad}
+          onLiveUpdateDistributedLoad={workspace.liveUpdateDistributedLoad}
+          onFinishDistributedEdit={workspace.finishDistributedEdit}
+          onCancelDistributedEdit={workspace.cancelDistributedEdit}
+          onStartDistributedEdit={workspace.startDistributedEdit}
+          onDeleteDistributedLoad={workspace.deleteDistributedLoad}
+          onSelectDistributedLoad={workspace.selectDistributedLoad}
           supportLimitReached={supportLimitReached}
           momentLimitReached={momentLimitReached}
+          distributedLimitReached={distributedLimitReached}
         />
 
         <StaticsCanvas
@@ -199,9 +232,11 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
           equilibrium={equilibrium}
           selectedId={selectedId}
           selectedSupportId={selectedSupportId}
+          selectedDistributedId={selectedDistributedId}
           fitSignal={fitSignal}
           onSelect={handleSelectForce}
           onSelectSupport={handleSelectSupport}
+          onSelectDistributed={handleSelectDistributed}
           onDragForce={workspace.dragUpdateForce}
           onDragSupport={workspace.dragUpdateSupport}
         />
