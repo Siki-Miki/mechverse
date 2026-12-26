@@ -44,6 +44,25 @@ export function formatForceAuto(newtons: number): string {
   return `${formatNumber(value, 2)} ${useKilonewtons ? "kN" : "N"}`;
 }
 
+/**
+ * Formats a signed reaction force exactly like the equilibrium panel:
+ * kN with 3 decimals from 1 kN, otherwise N with 2 decimals.
+ */
+export function formatReactionForce(newtons: number): string {
+  const useKilonewtons = Math.abs(newtons) >= 1000;
+  return useKilonewtons
+    ? `${formatSigned(fromNewtons(newtons, "kN"), 3)} kN`
+    : `${formatSigned(newtons, 2)} N`;
+}
+
+/** Formats a moment in the most readable SI unit (N·m below 1 kN·m, otherwise kN·m). */
+export function formatMomentAuto(newtonMetres: number): string {
+  const useKilonewtonMetres = Math.abs(newtonMetres) >= 1000;
+  return useKilonewtonMetres
+    ? `${formatSigned(newtonMetres / 1000, 3)} kN·m`
+    : `${formatSigned(newtonMetres, 2)} N·m`;
+}
+
 /** Strips trailing zeros after a decimal point for compact canvas labels. */
 export function trimTrailingZeros(text: string): string {
   return text.includes(".") ? text.replace(/\.?0+$/, "") : text;

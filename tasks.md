@@ -71,21 +71,23 @@
 
 **Goal:** Make the diagram trustworthy at a glance and stop the canvas from trapping page scroll.
 
-### - [ ] T2.1 — Collision-safe canvas labels, clipping fix, and on-canvas reaction values (`F3 · P1 · H8/H1`)
+### - [x] T2.1 — Collision-safe canvas labels, clipping fix, and on-canvas reaction values (`F3 · P1 · H8/H1`)
 - **Files:** `src/features/mechlab/components/StaticsCanvas.tsx`, `src/features/mechlab/canvas/*` label/layout helpers, `src/styles.css` canvas rules.
 - **Do:**
   - Add label collision avoidance/leader lines and edge padding so labels do not overlap each other or get clipped (observed: F1 label clipped; R colliding with F3/F2; Mz arc overlapping pin/origin labels).
   - Show per-support reaction magnitudes (and applied moment values/senses) on the canvas, not just identifiers like `A-Ry` / `B-Rn`.
   - Validate `Fit` framing at narrow canvas widths (356×370 mobile, 436+ desktop).
 - **Done when:** For all 11 presets at 1440×900 and 390×844, no label overlaps another label or clips the stage; reaction values are readable on the diagram; focus/highlight states still align with selected list items.
+- **Evidence:** Deterministic label layout (`canvas/labelLayout.ts`, `CanvasLabels.tsx`) with priority placement, collision avoidance, edge clamping, leaders; grid/filter obstacles + overlay-aware `gridLabelSpecs`. Live DOM audit all 11 presets × EN/AR × 1440×900/390×844: 0 label×label, 0 label×grid, 0 text×overlay (chip/coords), 0 clipped labels; scrollWidth == clientWidth (1425 desktop / 390 mobile). On-canvas reactions signed/3dp matching panel (simply-supported A·Ry +14.000 kN, B·Rn +16.000 kN; cantilever-fixed A·Rx +3.000 kN, A·Ry +12.000 kN, A·Mz +52.000 kN·m CCW; inclined-roller A·Rx +5.774 kN, A·Ry +10.000 kN, B·Rn +11.547 kN); `indeterminate-beam`/`unstable-unsolvable` show 0 reaction labels; moment labels show value + CCW/CW. Selection/highlight aligned both ways; Fit restores baseline; distributed-load labels work; AR RTL canvas stays LTR. `pnpm.cmd test` 364/364; `pnpm.cmd build` passed; engine diff empty.
 
-### - [ ] T2.2 — Remove the wheel scroll trap; document zoom controls (`F4 · P1 · H3`)
+### - [x] T2.2 — Remove the wheel scroll trap; document zoom controls (`F4 · P1 · H3`)
 - **Files:** `StaticsCanvas.tsx` (`wheel` listener around lines 248–266), `src/styles.css` (`touch-action` rules), `src/i18n/en.json:787` hint + `ar.json`, help content if needed.
 - **Do:**
   - Make plain wheel/trackpad scroll pass through to the page; require `Ctrl/Cmd + wheel` (or an explicit focus/space zoom mode) to zoom.
   - Keep zoom buttons/Fit/pan working; review `touch-action: none` so mobile page scroll is not blocked outside intentional canvas drags/pinches.
   - Update the canvas hint to say “Ctrl/⌘ + scroll to zoom” (localized) and ensure it remains discoverable at mobile.
 - **Done when:** With the pointer over the canvas, a normal wheel scroll moves the page (`scrollY` changes); Ctrl/Cmd+wheel zooms around the cursor; zoom buttons/Fit/pan/drag still work; no hint text describes the old behavior.
+- **Evidence:** Plain wheel over canvas passes through without preventDefault (live scrollY 0→450); Ctrl/Cmd+wheel preventDefault and zoom around cursor (×1.127 / ×0.887) with scrollY constant and visualViewport.scale 1; zoom buttons/Fit/pan/drag work; touch-action stage/svg pan-y, handle/support-hit none. Hint + help copy updated EN/AR (new compact mobile hint + `hintMobile` key); live 390×844 hint fully above fold (EN y 794.5–807.3, AR y 827.5–840.3) and desktop hint unchanged at 1440; no old hint copy remains; no console errors across preset sweeps. `pnpm.cmd test` 364/364; `pnpm.cmd build` passed; engine diff empty. P3 residuals (non-blocking): `y (m)` grid axis label suppressed when under chip; AR mobile hint 3.7px fold clearance; native touch swipe/pinch covered statically/pointer events, not CDP-injected.
 
 ---
 

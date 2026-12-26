@@ -78,7 +78,7 @@
     },
     "mechlabTitle": "MechLab quick hints",
     "hints": {
-      "one": "Drag the background to pan and scroll to zoom; use Fit to bring everything back into view.",
+      "one": "Drag the background to pan and hold Ctrl/⌘ while scrolling to zoom; use Fit to bring everything back into view.",
       "two": "Drag a force handle to move its application point or change magnitude and direction.",
       "three": "Load an example system from the MechLab header to see solved reactions instantly.",
       "four": "Reactions appear only when the supports give a unique solution; unstable or indeterminate systems hide them."
@@ -790,7 +790,10 @@
       "legendReactions": "Reactions (calculated)",
       "legendResultant": "[[R]] (free vector at [[O]])",
       "legendMoment": "[[Mz]] sense",
-      "hint": "Drag background to pan · Scroll to zoom · Drag selected handles to edit · Drag supports to move · Hold [[Shift]] to snap force direction to [[15°]]",
+      "hint": "Drag background to pan · [[Ctrl/⌘ + scroll]] to zoom · Drag selected handles to edit · Drag supports to move · Hold [[Shift]] to snap force direction to [[15°]]",
+      "hintMobile": "Drag background to pan · [[Ctrl/⌘ + scroll]] to zoom",
+      "senseCcw": "CCW",
+      "senseCw": "CW",
       "summary": {
         "noForces": "Force diagram. No forces defined yet.",
         "zeroResultant": "Force diagram with [[{{count}}]] forces. The resultant force is zero. Moment about the origin is [[{{moment}} N·m]].",

@@ -87,36 +87,6 @@ export function DistributedLoadLayer({
                 onSelect(load.id);
               }}
             />
-            <g className="ml-dl-labels" pointerEvents="none">
-              <text
-                x={geometry.midTop.x}
-                y={geometry.midTop.y - 6}
-                textAnchor="middle"
-                className="ml-dl-name"
-              >
-                {label}
-              </text>
-              {geometry.startLabel && (
-                <text
-                  x={geometry.startLabel.x}
-                  y={geometry.startLabel.y}
-                  textAnchor={geometry.startLabel.anchor}
-                  className="ml-dl-endpoint-label"
-                >
-                  {geometry.startLabel.text}
-                </text>
-              )}
-              {geometry.endLabel && (
-                <text
-                  x={geometry.endLabel.x}
-                  y={geometry.endLabel.y}
-                  textAnchor={geometry.endLabel.anchor}
-                  className="ml-dl-endpoint-label"
-                >
-                  {geometry.endLabel.text}
-                </text>
-              )}
-            </g>
           </g>
         );
       })}
