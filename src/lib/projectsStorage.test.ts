@@ -18,6 +18,36 @@ import {
   type KeyValueStorage,
   type Project,
 } from "./projectsStorage";
+import type { MechLabWorkspaceSnapshot } from "../features/mechlab/lib/workspaceSnapshot";
+
+function makeSnapshot(
+  overrides: Partial<MechLabWorkspaceSnapshot> = {},
+): MechLabWorkspaceSnapshot {
+  return {
+    version: 1,
+    forces: [{ id: "f1", magnitude: 12, unit: "kN", angleDeg: 270, x: 2, y: 0 }],
+    supports: [{ id: "s1", type: "pin", x: 0, y: 0, surfaceAngleDeg: 0 }],
+    moments: [{ id: "m1", magnitudeNm: 4000 }],
+    distributedLoads: [
+      { id: "d1", x1: 0, x2: 6, w1: 4, w2: 4, unit: "kN/m", angleDeg: 270 },
+    ],
+    ...overrides,
+  };
+}
+
+function oversizedSnapshot(): MechLabWorkspaceSnapshot {
+  const longId = "f".repeat(80);
+  return makeSnapshot({
+    forces: Array.from({ length: 600 }, (_, index) => ({
+      id: `${longId}${String(index).padStart(4, "0")}`,
+      magnitude: 1,
+      unit: "kN" as const,
+      angleDeg: 0,
+      x: index,
+      y: 0,
+    })),
+  });
+}
 
 function memoryStorage(options: { failGet?: boolean; failSet?: boolean } = {}) {
   const data = new Map<string, string>();
@@ -439,5 +469,140 @@ describe("backup storage", () => {
   it("clearBackup is safe when there is nothing to clear or storage throws", () => {
     expect(() => clearBackup(memoryStorage())).not.toThrow();
     expect(() => clearBackup(memoryStorage({ failSet: true }))).not.toThrow();
+  });
+});
+
+describe("project workspaces", () => {
+  it("saves and loads a project with a saved workspace snapshot", () => {
+    const storage = memoryStorage();
+    const project = makeProject({ workspace: makeSnapshot() });
+    expect(saveProjects([project], storage)).toBe(true);
+    const raw = JSON.parse(storage.data.get(PROJECTS_STORAGE_KEY)!);
+    expect(raw[0].workspace).toEqual(makeSnapshot());
+    expect(loadProjects(storage)).toEqual([project]);
+  });
+
+  it("keeps legacy projects without a workspace unchanged", () => {
+    const storage = memoryStorage();
+    storage.data.set(PROJECTS_STORAGE_KEY, JSON.stringify([makeProject()]));
+    const loaded = loadProjects(storage);
+    expect(loaded).toEqual([makeProject()]);
+    expect(loaded && "workspace" in loaded[0]).toBe(false);
+  });
+
+  it("round-trips a workspace snapshot through export and import", () => {
+    const now = new Date("2026-02-03T04:05:06.000Z");
+    const projects = [
+      makeProject({ workspace: makeSnapshot() }),
+      makeProject({ id: "MV-002", name: "No workspace yet", status: "Draft" }),
+    ];
+    const envelope = buildProjectsExport(projects, "0.1.0", now);
+    expect(envelope.projects[0].workspace).toEqual(makeSnapshot());
+    expect(envelope.projects[1].workspace).toBeUndefined();
+    expect(validateImportedProjects(envelope)).toEqual({ ok: true, projects });
+    expect(
+      validateImportedProjects(JSON.parse(JSON.stringify(envelope))),
+    ).toEqual({ ok: true, projects });
+  });
+
+  it("accepts an imported project whose workspace has empty arrays", () => {
+    const workspace: MechLabWorkspaceSnapshot = {
+      version: 1,
+      forces: [],
+      supports: [],
+      moments: [],
+      distributedLoads: [],
+    };
+    const project = makeProject({ workspace });
+    expect(validateImportedProjects([project])).toEqual({ ok: true, projects: [project] });
+  });
+
+  it("rejects malformed or oversized workspaces on import as invalidProject with the index", () => {
+    const badWorkspaces: unknown[] = [
+      null,
+      "workspace",
+      { version: 2, forces: [], supports: [], moments: [], distributedLoads: [] },
+      { version: 1, forces: [], supports: [], moments: [] },
+      { version: 1, forces: "nope", supports: [], moments: [], distributedLoads: [] },
+      makeSnapshot({ forces: [{ id: "f1", magnitude: -1, unit: "kN", angleDeg: 0, x: 0, y: 0 }] }),
+      makeSnapshot({
+        moments: [
+          { id: "same", magnitudeNm: 1 },
+          { id: "same", magnitudeNm: 2 },
+        ],
+      }),
+      oversizedSnapshot(),
+    ];
+    for (const workspace of badWorkspaces) {
+      const result = validateImportedProjects([
+        makeProject({ id: "OK-1" }),
+        { ...makeProject({ id: "MV-002" }), workspace },
+      ]);
+      expect(result).toEqual({ ok: false, errors: [{ code: "invalidProject", index: 1 }] });
+    }
+  });
+
+  it("drops a corrupt stored workspace on load but keeps the project", () => {
+    const storage = memoryStorage();
+    const rows = [
+      { ...makeProject({ id: "MV-001" }), workspace: { version: 2, forces: [] } },
+      { ...makeProject({ id: "MV-002" }), workspace: "corrupt" },
+      { ...makeProject({ id: "MV-003" }), workspace: null },
+      { ...makeProject({ id: "MV-004" }), workspace: makeSnapshot() },
+    ];
+    storage.data.set(PROJECTS_STORAGE_KEY, JSON.stringify(rows));
+    const loaded = loadProjects(storage);
+    expect(loaded).toEqual([
+      makeProject({ id: "MV-001" }),
+      makeProject({ id: "MV-002" }),
+      makeProject({ id: "MV-003" }),
+      makeProject({ id: "MV-004", workspace: makeSnapshot() }),
+    ]);
+    expect("workspace" in loaded![0]).toBe(false);
+  });
+
+  it("sanitizes a stored workspace tolerantly on load", () => {
+    const storage = memoryStorage();
+    const stored = {
+      ...makeSnapshot(),
+      forces: [
+        { id: "f1", magnitude: 5, unit: "kN", angleDeg: 450, x: 1, y: 2 },
+        { id: "bad", magnitude: -1, unit: "kN", angleDeg: 0, x: 0, y: 0 },
+      ],
+      extra: "dropped",
+    };
+    storage.data.set(
+      PROJECTS_STORAGE_KEY,
+      JSON.stringify([{ ...makeProject(), workspace: stored }]),
+    );
+    expect(loadProjects(storage)).toEqual([
+      makeProject({
+        workspace: makeSnapshot({
+          forces: [{ id: "f1", magnitude: 5, unit: "kN", angleDeg: 90, x: 1, y: 2 }],
+        }),
+      }),
+    ]);
+  });
+
+  it("grows projectStorageBytes when a workspace is saved", () => {
+    const legacy = [makeProject()];
+    const withWorkspace = [makeProject({ workspace: makeSnapshot() })];
+    expect(projectStorageBytes(withWorkspace)).toBeGreaterThan(projectStorageBytes(legacy));
+    const storage = memoryStorage();
+    saveProjects(withWorkspace, storage);
+    expect(projectStorageBytes(withWorkspace)).toBe(
+      new TextEncoder().encode(storage.data.get(PROJECTS_STORAGE_KEY)!).length,
+    );
+  });
+
+  it("clamps project fields without mutating the saved workspace", () => {
+    const storage = memoryStorage();
+    const workspace = makeSnapshot();
+    const overlong = makeProject({ name: "n".repeat(250), workspace });
+    expect(saveProjects([overlong], storage)).toBe(true);
+    const loaded = loadProjects(storage);
+    expect(loaded?.[0].name).toBe("n".repeat(200));
+    expect(loaded?.[0].workspace).toEqual(workspace);
+    expect(overlong.workspace).toEqual(workspace);
   });
 });

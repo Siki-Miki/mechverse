@@ -1,3 +1,9 @@
+import {
+  sanitizeWorkspaceSnapshot,
+  validateWorkspaceSnapshot,
+  type MechLabWorkspaceSnapshot,
+} from "../features/mechlab/lib/workspaceSnapshot";
+
 export type ProjectStatus = "Draft" | "In progress";
 
 export const PROJECT_STATUSES: readonly ProjectStatus[] = ["Draft", "In progress"];
@@ -8,6 +14,8 @@ export type Project = {
   module: string;
   updatedAt: string;
   status: ProjectStatus;
+  /** Saved MechLab workspace, present only once the user saved one. */
+  workspace?: MechLabWorkspaceSnapshot;
 };
 
 export const PROJECTS_STORAGE_KEY = "mechverse.projects";
@@ -73,6 +81,7 @@ function buildProject(
   module: string,
   updatedAt: string,
   status: ProjectStatus,
+  workspace?: MechLabWorkspaceSnapshot,
 ): Project | null {
   if (!id || !name || !module || !updatedAt) return null;
   if (
@@ -83,13 +92,15 @@ function buildProject(
   ) {
     return null;
   }
-  return { id, name, module, updatedAt, status };
+  const project: Project = { id, name, module, updatedAt, status };
+  if (workspace) project.workspace = workspace;
+  return project;
 }
 
 /** Tolerant normalisation for anything already stored in this browser. */
 function normalizeStoredProject(value: unknown): Project | null {
   if (!isRecord(value)) return null;
-  const { id, name, module, updatedAt, status } = value;
+  const { id, name, module, updatedAt, status, workspace } = value;
   if (
     typeof id !== "string" ||
     typeof name !== "string" ||
@@ -101,13 +112,25 @@ function normalizeStoredProject(value: unknown): Project | null {
   }
   const trimmedStatus = status.trim();
   if (!isProjectStatus(trimmedStatus)) return null;
-  return buildProject(id.trim(), name.trim(), module.trim(), updatedAt.trim(), trimmedStatus);
+  // A corrupt or wrong-version workspace is dropped on its own; the project stays.
+  const safeWorkspace =
+    workspace === undefined || workspace === null
+      ? undefined
+      : sanitizeWorkspaceSnapshot(workspace) ?? undefined;
+  return buildProject(
+    id.trim(),
+    name.trim(),
+    module.trim(),
+    updatedAt.trim(),
+    trimmedStatus,
+    safeWorkspace,
+  );
 }
 
 /** Strict validation for imported files: status must match literally, fields are trimmed. */
 function normalizeImportedProject(value: unknown): Project | null {
   if (!isRecord(value)) return null;
-  const { id, name, module, updatedAt, status } = value;
+  const { id, name, module, updatedAt, status, workspace } = value;
   if (
     typeof id !== "string" ||
     typeof name !== "string" ||
@@ -118,13 +141,27 @@ function normalizeImportedProject(value: unknown): Project | null {
     return null;
   }
   if (!isProjectStatus(status)) return null;
-  return buildProject(id.trim(), name.trim(), module.trim(), updatedAt.trim(), status);
+  let safeWorkspace: MechLabWorkspaceSnapshot | undefined;
+  if (workspace !== undefined) {
+    const result = validateWorkspaceSnapshot(workspace);
+    if (!result.ok) return null;
+    safeWorkspace = result.snapshot;
+  }
+  return buildProject(
+    id.trim(),
+    name.trim(),
+    module.trim(),
+    updatedAt.trim(),
+    status,
+    safeWorkspace,
+  );
 }
 
 /**
- * Serialise only the five known project fields, in a stable order. Strings are
+ * Serialise only the known project fields, in a stable order. Strings are
  * trimmed and clamped to the load limits so anything written here can always
  * be read back by `loadProjects` (the UI also caps name input at the limit).
+ * A saved workspace is written canonically as-is (never clamped).
  */
 function serializeProjects(projects: readonly Project[]): string {
   return JSON.stringify(
@@ -134,6 +171,7 @@ function serializeProjects(projects: readonly Project[]): string {
       module: p.module.trim().slice(0, MAX_MODULE_LENGTH),
       updatedAt: p.updatedAt.trim().slice(0, MAX_UPDATED_AT_LENGTH),
       status: p.status,
+      ...(p.workspace ? { workspace: p.workspace } : {}),
     })),
   );
 }
@@ -287,6 +325,7 @@ export function buildProjectsExport(
       module: p.module,
       updatedAt: p.updatedAt,
       status: p.status,
+      ...(p.workspace ? { workspace: p.workspace } : {}),
     })),
   };
 }

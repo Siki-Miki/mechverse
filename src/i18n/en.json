@@ -163,6 +163,9 @@
     "emptyNone": "No projects yet.",
     "clearSearch": "Clear search",
     "editAria": "Edit {{name}}",
+    "openInMechLab": "Open in MechLab",
+    "openInMechLabAria": "Open {{name}} in MechLab",
+    "workspaceBadge": "MechLab workspace saved",
     "selectedNotice": "\"{{name}}\" selected — project workspace is coming next."
   },
   "placeholder": {
@@ -345,6 +348,18 @@
       "toastCleared": "MechLab workspace cleared.",
       "footnoteTag": "COMPUTED LOCALLY",
       "footnoteBody": "MechLab evaluates forces in newtons ([[N]]), positions in metres ([[m]]) and moments in [[N·m]]. Supports are ideal rigid-body constraints; stability is first-order rank-based and excludes member self-weight, deformation, buckling and multi-body mechanisms. Unstable, singular or indeterminate systems never receive fabricated reactions."
+    },
+    "project": {
+      "barLabel": "PROJECT WORKSPACE",
+      "active": "Project: {{name}}",
+      "standalone": "Standalone workspace — not linked to a project",
+      "save": "Save to project",
+      "saveAria": "Save current workspace to {{name}}",
+      "saved": "Workspace saved to \"{{name}}\"",
+      "savedStatus": "Saved",
+      "unsaved": "Unsaved changes",
+      "notSaved": "Not saved to project yet",
+      "tooLarge": "Workspace is too large to save (max 64 KB). Remove some items and try again."
     },
     "presets": {
       "three-force": {

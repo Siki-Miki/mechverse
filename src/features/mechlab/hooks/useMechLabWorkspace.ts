@@ -33,6 +33,8 @@ import {
   sanitizeStoredForces,
   sanitizeStoredMoments,
   sanitizeStoredSupports,
+  sanitizeWorkspaceSnapshot,
+  type MechLabWorkspaceSnapshot,
 } from "../lib/workspaceSnapshot";
 import { getEquilibriumPreset } from "../model/equilibriumPresets";
 import { DEFAULT_PRESET_ID, getPreset } from "../model/presets";
@@ -72,6 +74,18 @@ interface InitialWorkspace {
   distributedLoads: DistributedLoadInput[];
 }
 
+function defaultWorkspace(): InitialWorkspace {
+  // A fresh workspace preserves the original MechLab default force example.
+  // Supports, moments and distributed loads default to empty so the user can
+  // add them or load an equilibrium example.
+  return {
+    forces: forcesFromSpecs(getPreset(DEFAULT_PRESET_ID)?.forces ?? []),
+    supports: [],
+    moments: [],
+    distributedLoads: [],
+  };
+}
+
 function readStoredJson(key: string): { present: boolean; value: unknown } {
   try {
     const raw = localStorage.getItem(key);
@@ -83,7 +97,28 @@ function readStoredJson(key: string): { present: boolean; value: unknown } {
   }
 }
 
-function loadInitialWorkspace(): InitialWorkspace {
+/**
+ * Resolves the initial workspace:
+ * - `undefined`: restore the standalone workspace from the scratch keys;
+ * - `null`: fresh default workspace, ignoring the scratch keys;
+ * - snapshot: normalize and load it, falling back to the fresh default when
+ *   the snapshot is unusable.
+ */
+function loadInitialWorkspace(
+  initialSnapshot?: MechLabWorkspaceSnapshot | null,
+): InitialWorkspace {
+  if (initialSnapshot !== undefined) {
+    const snapshot =
+      initialSnapshot === null ? null : sanitizeWorkspaceSnapshot(initialSnapshot);
+    if (!snapshot) return defaultWorkspace();
+    return {
+      forces: snapshot.forces,
+      supports: snapshot.supports,
+      moments: snapshot.moments,
+      distributedLoads: snapshot.distributedLoads,
+    };
+  }
+
   const storedForces = readStoredJson(WORKSPACE_STORAGE_KEY);
   const storedSupports = readStoredJson(SUPPORTS_STORAGE_KEY);
   const storedMoments = readStoredJson(MOMENTS_STORAGE_KEY);
@@ -96,10 +131,8 @@ function loadInitialWorkspace(): InitialWorkspace {
     ? sanitizeStoredDistributedLoads(storedDistributed.value)
     : null;
 
-  // A fresh workspace preserves the original MechLab default force example.
-  // Existing force-only workspaces are preserved; supports, moments and
-  // distributed loads default to empty so the user can add them or load an
-  // equilibrium example.
+  // Existing force-only workspaces are preserved; missing payloads fall back
+  // to the default example / empty lists.
   return {
     forces: forces ?? forcesFromSpecs(getPreset(DEFAULT_PRESET_ID)?.forces ?? []),
     supports: supports ?? [],
@@ -158,8 +191,10 @@ export interface MechLabWorkspaceState {
   loadPreset: (presetId: string) => LoadedPreset | null;
 }
 
-export function useMechLabWorkspace(): MechLabWorkspaceState {
-  const [initial] = useState(loadInitialWorkspace);
+export function useMechLabWorkspace(
+  initialSnapshot?: MechLabWorkspaceSnapshot | null,
+): MechLabWorkspaceState {
+  const [initial] = useState(() => loadInitialWorkspace(initialSnapshot));
   const [forces, setForces] = useState<ForceInput[]>(initial.forces);
   const [supports, setSupports] = useState<SupportInput[]>(initial.supports);
   const [moments, setMoments] = useState<AppliedMoment[]>(initial.moments);

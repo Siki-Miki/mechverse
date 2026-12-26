@@ -1,11 +1,19 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Activity, ArrowUpRight, Atom, Boxes,
   CircleHelp, Command, Cpu, Download, FolderOpen, Gauge, LayoutDashboard,
   Menu, Pencil, Plus, RotateCcw, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles,
   Trash2, Upload, Workflow, X, Zap
 } from "lucide-react";
-import MechLabWorkspace from "./features/mechlab/components/MechLabWorkspace";
+import MechLabWorkspace, {
+  type SaveWorkspaceResult,
+  type WorkspaceStatus,
+} from "./features/mechlab/components/MechLabWorkspace";
+import {
+  MAX_WORKSPACE_SNAPSHOT_BYTES,
+  workspaceSnapshotBytes,
+  type MechLabWorkspaceSnapshot,
+} from "./features/mechlab/lib/workspaceSnapshot";
 import SettingsPage, { APP_VERSION } from "./components/SettingsPage";
 import { useI18n, type Translate, type TranslationKey } from "./i18n/I18nContext";
 import LanguageToggle from "./i18n/LanguageToggle";
@@ -79,6 +87,12 @@ function projectStatusLabel(status: ProjectStatus, t: Translate) {
 export default function App() {
   const { t, language } = useI18n();
   const [projects, setProjects] = useState<Project[]>(() => loadProjects() ?? demoProjects(t));
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [workspaceDirty, setWorkspaceDirty] = useState(false);
+  const workspaceStatusRef = useRef<WorkspaceStatus | null>(null);
+  const leaveGuardRef = useRef<(target: string) => { blocked: boolean; message?: string }>(
+    () => ({ blocked: false }),
+  );
   const [active, setActive] = useState<string>(() => parseHash(window.location.hash, modules) ?? DEFAULT_PAGE);
   const [showCreate, setShowCreate] = useState(false);
   const [projectName, setProjectName] = useState("");
@@ -128,6 +142,50 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showCreate, editing, deleting, pendingImport, settingsConfirm, helpOpen]);
 
+  const activeProject = useMemo(
+    () => projects.find(p => p.id === activeProjectId && p.module === "MechLab") ?? null,
+    [activeProjectId, projects],
+  );
+
+  // Clear a stale selection when its project is deleted, cleared, imported over
+  // or edited to another module.
+  useEffect(() => {
+    if (activeProjectId === null) return;
+    if (projects.some(p => p.id === activeProjectId && p.module === "MechLab")) return;
+    setActiveProjectId(null);
+  }, [activeProjectId, projects]);
+
+  // Warn before closing/reloading while the MechLab workspace has unsaved changes.
+  useEffect(() => {
+    if (!workspaceDirty) return;
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [workspaceDirty]);
+
+  // Latest leave-guard for hash navigation (browser back/forward, manual hash edits).
+  useEffect(() => {
+    leaveGuardRef.current = (target: string) => {
+      if (active !== "MechLab" || target === "MechLab" || !activeProject) {
+        return { blocked: false };
+      }
+      const status = workspaceStatusRef.current;
+      if (!status?.dirty) return { blocked: false };
+      const result = saveWorkspaceToProject(status.snapshot);
+      if (result === "saved") return { blocked: false };
+      return {
+        blocked: true,
+        message:
+          result === "tooLarge"
+            ? t("mechlab.project.tooLarge")
+            : t("toasts.saveFailed"),
+      };
+    };
+  });
+
   // Keep the document title and meta description in sync with the active page and language.
   useEffect(() => {
     document.title = t("meta.title", { page: breadcrumbLabel(active, t) });
@@ -142,6 +200,13 @@ export default function App() {
       const canonical = toHash(next, modules);
       if (window.location.hash !== canonical) window.history.replaceState(null, "", canonical);
       if (next === active) return;
+      const guard = leaveGuardRef.current(next);
+      if (guard.blocked) {
+        // Keep the user on MechLab and restore its canonical URL.
+        window.history.replaceState(null, "", toHash("MechLab", modules));
+        if (guard.message) notify(guard.message);
+        return;
+      }
       setActive(next);
       setMobileNav(false);
       setImportError(null);
@@ -168,6 +233,21 @@ export default function App() {
 
   // Navigation always closes the mobile drawer and records the route in the URL hash.
   function goTo(name: string) {
+    if (active === "MechLab" && name !== "MechLab" && activeProject) {
+      const status = workspaceStatusRef.current;
+      if (status?.dirty) {
+        // Auto-save on leaving; cancel navigation when the workspace cannot be saved.
+        const result = saveWorkspaceToProject(status.snapshot);
+        if (result !== "saved") {
+          notify(
+            result === "tooLarge"
+              ? t("mechlab.project.tooLarge")
+              : t("toasts.saveFailed"),
+          );
+          return;
+        }
+      }
+    }
     const route = toHash(name, modules);
     setActive(parseHash(route, modules) ?? DEFAULT_PAGE);
     setMobileNav(false);
@@ -182,6 +262,31 @@ export default function App() {
   function persist(next: Project[]): boolean {
     setProjects(next);
     return saveProjects(next);
+  }
+
+  function saveWorkspaceToProject(snapshot: MechLabWorkspaceSnapshot): SaveWorkspaceResult {
+    if (!activeProject) return "failed";
+    if (workspaceSnapshotBytes(snapshot) > MAX_WORKSPACE_SNAPSHOT_BYTES) return "tooLarge";
+    const next = projects.map(p =>
+      p.id === activeProject.id
+        ? { ...p, workspace: snapshot, updatedAt: new Date().toISOString() }
+        : p,
+    );
+    // Only reflect the save in state once storage accepted it, otherwise the
+    // workspace would look saved (dirty false) while the write failed.
+    if (!saveProjects(next)) return "failed";
+    setProjects(next);
+    return "saved";
+  }
+
+  function handleWorkspaceStatusChange(status: WorkspaceStatus | null) {
+    workspaceStatusRef.current = status;
+    setWorkspaceDirty(Boolean(status?.dirty));
+  }
+
+  function openInMechLab(project: Project) {
+    setActiveProjectId(project.id);
+    goTo("MechLab");
   }
 
   function createProject() {
@@ -214,6 +319,7 @@ export default function App() {
     if (!deleting) return;
     const next = projects.filter(p => p.id !== deleting.id);
     const saved = persist(next);
+    if (deleting.id === activeProjectId) setActiveProjectId(null);
     if (!next.length) setSearch("");
     setEditing(null);
     setDeleting(null);
@@ -230,6 +336,7 @@ export default function App() {
 
   function clearAllProjects() {
     const saved = persist([]);
+    setActiveProjectId(null);
     setSearch("");
     setSettingsConfirm(null);
     setEditing(null);
@@ -239,6 +346,7 @@ export default function App() {
 
   function resetDemoProjects() {
     const saved = persist(demoProjects(t));
+    setActiveProjectId(null);
     setSearch("");
     setSettingsConfirm(null);
     setEditing(null);
@@ -259,6 +367,7 @@ export default function App() {
     } else {
       setHasBackup(true);
     }
+    setActiveProjectId(null);
     setSearch("");
     setEditing(null);
     setDeleting(null);
@@ -278,6 +387,7 @@ export default function App() {
       setHasBackup(false);
     }
     const saved = persist(next);
+    setActiveProjectId(null);
     setPendingImport(null);
     setSearch("");
     setEditing(null);
@@ -342,7 +452,7 @@ export default function App() {
   function projectTable(list: Project[], emptyMessage: string, emptyAction?: ReactNode) {
     return (
       <div className="project-table"><div className="table-head"><span>{t("projects.columns.name")}</span><span>{t("projects.columns.module")}</span><span>{t("projects.columns.updated")}</span><span>{t("projects.columns.status")}</span><span/></div>
-        {list.length ? list.map(p => <div className="project-row" key={p.id}><div className="project-name"><div className="file-icon"><Workflow size={16}/></div><div><strong>{p.name}</strong><small>{p.id}</small></div></div><span className="project-module">{p.module}</span><span className="project-date">{formatProjectDate(p.updatedAt, language, t)}</span><span><i className={`status-pill ${p.status === "Draft" ? "draft" : ""}`}>{projectStatusLabel(p.status, t)}</i></span><button className="row-action" aria-label={t("projects.editAria", { name: p.name })} onClick={() => openEdit(p)}><Pencil size={15}/></button></div>) : <div className="empty-state"><div>{emptyMessage}</div>{emptyAction}</div>}
+        {list.length ? list.map(p => <div className="project-row" key={p.id}><div className="project-name"><div className="file-icon"><Workflow size={16}/></div><div><strong>{p.name}</strong><div className="project-meta"><small>{p.id}</small>{p.workspace && <span className="project-workspace-badge">{t("projects.workspaceBadge")}</span>}</div></div></div><span className="project-module">{p.module}</span><span className="project-date">{formatProjectDate(p.updatedAt, language, t)}</span><span><i className={`status-pill ${p.status === "Draft" ? "draft" : ""}`}>{projectStatusLabel(p.status, t)}</i></span><div className="row-actions">{p.module === "MechLab" && <button className="row-action" aria-label={t("projects.openInMechLabAria", { name: p.name })} title={t("projects.openInMechLab")} onClick={() => openInMechLab(p)}><Workflow size={15}/></button>}<button className="row-action" aria-label={t("projects.editAria", { name: p.name })} onClick={() => openEdit(p)}><Pencil size={15}/></button></div></div>) : <div className="empty-state"><div>{emptyMessage}</div>{emptyAction}</div>}
       </div>
     );
   }
@@ -452,7 +562,14 @@ export default function App() {
               </section>
             )}
           </> : active === "MechLab" ? (
-            <MechLabWorkspace onNotify={notify} />
+            <MechLabWorkspace
+              key={activeProject?.id ?? "standalone"}
+              project={activeProject}
+              onNotify={notify}
+              onSaveWorkspace={saveWorkspaceToProject}
+              onWorkspaceStatusChange={handleWorkspaceStatusChange}
+              onOpenProjects={() => goTo("My Projects")}
+            />
           ) : active === "Settings" ? (
             <SettingsPage
               projectCount={projects.length}

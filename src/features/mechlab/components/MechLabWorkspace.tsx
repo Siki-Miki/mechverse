@@ -1,10 +1,16 @@
-import { useCallback, useState } from "react";
-import { BookOpen, ChevronDown, Trash2, Workflow } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, ChevronDown, FolderOpen, Save, Trash2, Workflow } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
+import type { Project } from "../../../lib/projectsStorage";
 import { MAX_SUPPORTS, type AppliedMomentSpec, type SupportSpec } from "../engine/equilibrium";
 import { MAX_DISTRIBUTED_LOADS, type DistributedLoadSpec } from "../engine/distributedLoads";
 import type { ForceSpec } from "../engine/statics";
 import { MAX_APPLIED_MOMENTS, useMechLabWorkspace } from "../hooks/useMechLabWorkspace";
+import {
+  areWorkspaceSnapshotsEqual,
+  serializeWorkspaceSnapshot,
+  type MechLabWorkspaceSnapshot,
+} from "../lib/workspaceSnapshot";
 import { EQUILIBRIUM_PRESETS } from "../model/equilibriumPresets";
 import { FORCE_PRESETS } from "../model/presets";
 import { presetNameKey } from "../lib/mechlabI18n";
@@ -13,9 +19,24 @@ import { ResultsPanel } from "./ResultsPanel";
 import { StaticsCanvas } from "./StaticsCanvas";
 import { ToolsPanel, type ToolsTab } from "./ToolsPanel";
 
+export type SaveWorkspaceResult = "saved" | "tooLarge" | "failed";
+
+export interface WorkspaceStatus {
+  snapshot: MechLabWorkspaceSnapshot;
+  dirty: boolean;
+}
+
 interface MechLabWorkspaceProps {
   /** Optional toast callback supplied by the application shell. */
   onNotify?: (message: string) => void;
+  /** Project opened in MechLab, or null/undefined for the standalone workspace. */
+  project?: Project | null;
+  /** Persist the current workspace snapshot to the active project. */
+  onSaveWorkspace?: (snapshot: MechLabWorkspaceSnapshot) => SaveWorkspaceResult;
+  /** Reports the current canonical snapshot and dirty state to the shell. */
+  onWorkspaceStatusChange?: (status: WorkspaceStatus | null) => void;
+  /** Navigates to My Projects from the project bar. */
+  onOpenProjects?: () => void;
 }
 
 /**
@@ -23,9 +44,17 @@ interface MechLabWorkspaceProps {
  * Three-column engineering layout: tools (left), interactive canvas (centre),
  * analysis results (right). All state is local to this module.
  */
-export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
+export default function MechLabWorkspace({
+  onNotify,
+  project = null,
+  onSaveWorkspace,
+  onWorkspaceStatusChange,
+  onOpenProjects,
+}: MechLabWorkspaceProps) {
   const { t } = useI18n();
-  const workspace = useMechLabWorkspace();
+  const workspace = useMechLabWorkspace(
+    project ? (project.workspace ?? null) : undefined,
+  );
   const {
     forces,
     supports,
@@ -41,6 +70,57 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
     equilibrium,
     fitSignal,
   } = workspace;
+  const currentSnapshot = useMemo(
+    () => serializeWorkspaceSnapshot({ forces, supports, moments, distributedLoads }),
+    [forces, supports, moments, distributedLoads],
+  );
+  // Baseline for dirty tracking: the project's saved workspace, or the
+  // snapshot the workspace opened with when the project has none yet.
+  const [initialSnapshot] = useState(() => currentSnapshot);
+  const baselineSnapshot = project?.workspace ?? initialSnapshot;
+  const dirty = !areWorkspaceSnapshotsEqual(currentSnapshot, baselineSnapshot);
+  const workspaceStatus = dirty
+    ? "unsaved"
+    : project?.workspace
+      ? "saved"
+      : "notSaved";
+  const workspaceStatusLabel =
+    workspaceStatus === "saved"
+      ? t("mechlab.project.savedStatus")
+      : workspaceStatus === "unsaved"
+        ? t("mechlab.project.unsaved")
+        : t("mechlab.project.notSaved");
+
+  // Keep the latest status callback without re-reporting on callback identity
+  // changes; report the current snapshot/dirty state and clear it on unmount.
+  const onWorkspaceStatusChangeRef = useRef(onWorkspaceStatusChange);
+  useEffect(() => {
+    onWorkspaceStatusChangeRef.current = onWorkspaceStatusChange;
+  });
+  useEffect(() => {
+    onWorkspaceStatusChangeRef.current?.({ snapshot: currentSnapshot, dirty });
+  }, [currentSnapshot, dirty]);
+  useEffect(
+    () => () => {
+      onWorkspaceStatusChangeRef.current?.(null);
+    },
+    [],
+  );
+
+  const handleSaveWorkspace = () => {
+    if (!project || !onSaveWorkspace) return;
+    const result = onSaveWorkspace(currentSnapshot);
+    if (result === "saved") {
+      onNotify?.(
+        renderIsolationMarkers(t("mechlab.project.saved", { name: project.name })),
+      );
+    } else if (result === "tooLarge") {
+      onNotify?.(renderIsolationMarkers(t("mechlab.project.tooLarge")));
+    } else {
+      onNotify?.(t("toasts.saveFailed"));
+    }
+  };
+
   const [toolsTab, setToolsTab] = useState<ToolsTab>("forces");
   const hasContent =
     forces.length > 0 ||
@@ -179,6 +259,51 @@ export default function MechLabWorkspace({ onNotify }: MechLabWorkspaceProps) {
             <Trash2 size={14} />
             {t("mechlab.workspace.clearAll")}
           </button>
+        </div>
+      </section>
+
+      <section className="ml-project-bar" aria-label={t("mechlab.project.barLabel")}>
+        <div className="ml-project-bar-info">
+          <span className="ml-project-bar-label">{t("mechlab.project.barLabel")}</span>
+          {project ? (
+            <>
+              <strong className="ml-project-bar-name">
+                {t("mechlab.project.active", { name: project.name })}
+              </strong>
+              <span
+                className={`ml-project-status is-${workspaceStatus}`}
+                aria-live="polite"
+              >
+                {workspaceStatusLabel}
+              </span>
+            </>
+          ) : (
+            <span className="ml-project-bar-badge">{t("mechlab.project.standalone")}</span>
+          )}
+        </div>
+        <div className="ml-project-bar-actions">
+          {project && (
+            <button
+              type="button"
+              className="outline-btn ml-project-save"
+              onClick={handleSaveWorkspace}
+              disabled={!onSaveWorkspace || (!dirty && Boolean(project.workspace))}
+              aria-label={t("mechlab.project.saveAria", { name: project.name })}
+            >
+              <Save size={14} />
+              {t("mechlab.project.save")}
+            </button>
+          )}
+          {onOpenProjects && (
+            <button
+              type="button"
+              className="outline-btn ml-project-open"
+              onClick={onOpenProjects}
+            >
+              <FolderOpen size={14} />
+              {t("sidebar.myProjects")}
+            </button>
+          )}
         </div>
       </section>
 
