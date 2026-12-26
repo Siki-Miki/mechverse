@@ -424,7 +424,8 @@
       "inputsAria": "Workspace inputs",
       "tabForces": "Forces",
       "tabSupports": "Supports & moments",
-      "tabDistributed": "Distributed"
+      "tabDistributed": "Distributed",
+      "mobileToggle": "Add or edit forces, supports & loads"
     },
     "forceForm": {
       "editAria": "Edit force",
@@ -591,6 +592,11 @@
       "resultantLabel": "Resultant force",
       "resultantZeroMomentNote": "The resultant passes through the origin ([[Mz = 0]]).",
       "resultantMomentNote": "The resultant does not pass through the origin ([[Mz ≠ 0]]). It is equivalent to [[R]] acting at [[O]] plus the couple [[Mz]]."
+    },
+    "resultsRail": {
+      "tabsAria": "Results views",
+      "answerTab": "Equilibrium & reactions",
+      "resultantTab": "Resultant & moment"
     },
     "results": {
       "kicker": "ANALYSIS",

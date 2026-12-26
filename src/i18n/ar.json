@@ -424,7 +424,8 @@
       "inputsAria": "مدخلات مساحة العمل",
       "tabForces": "القوى",
       "tabSupports": "المساند والعزوم",
-      "tabDistributed": "أحمال موزعة"
+      "tabDistributed": "أحمال موزعة",
+      "mobileToggle": "إضافة القوى والمساند والأحمال أو تعديلها"
     },
     "forceForm": {
       "editAria": "تحرير قوة",
@@ -591,6 +592,11 @@
       "resultantLabel": "القوة المحصلة",
       "resultantZeroMomentNote": "تمر المحصلة بنقطة الأصل ([[Mz = 0]]).",
       "resultantMomentNote": "لا تمر المحصلة بنقطة الأصل ([[Mz ≠ 0]]). وهي مكافئة لـ [[R]] المؤثرة عند [[O]] بالإضافة إلى الازدواج [[Mz]]."
+    },
+    "resultsRail": {
+      "tabsAria": "عروض النتائج",
+      "answerTab": "الاتزان وردود الفعل",
+      "resultantTab": "المحصلة والعزم"
     },
     "results": {
       "kicker": "التحليل",

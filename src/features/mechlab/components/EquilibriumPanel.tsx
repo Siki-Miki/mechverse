@@ -334,35 +334,6 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
         </p>
       </div>
 
-      <div className="ml-eq-stats" aria-label={t("mechlab.equilibrium.statsAria")}>
-        <div className="ml-eq-stat">
-          <span>{t("mechlab.equilibrium.unknowns")}</span>
-          <strong>{equilibrium.unknowns.length}</strong>
-        </div>
-        <div className="ml-eq-stat">
-          <span>
-            <IsolatedText text={t("mechlab.equilibrium.rank")} />
-          </span>
-          <strong>{equilibrium.rank}</strong>
-        </div>
-        <div className="ml-eq-stat">
-          <span>
-            <IsolatedText text={t("mechlab.equilibrium.augmentedRank")} />
-          </span>
-          <strong>{equilibrium.augmentedRank}</strong>
-        </div>
-        <div className="ml-eq-stat">
-          <span>{t("mechlab.equilibrium.redundant")}</span>
-          <strong>{equilibrium.redundancy}</strong>
-        </div>
-        <div className="ml-eq-stat is-wide">
-          <span>
-            <IsolatedText text={t("mechlab.equilibrium.freeDof")} />
-          </span>
-          <strong>{equilibrium.freeDegrees}</strong>
-        </div>
-      </div>
-
       {noSolution && (
         <div
           className={`ml-eq-callout ${equilibrium.status === "inconsistent" ? "is-danger" : "is-warn"}`}
@@ -387,6 +358,31 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
           </div>
         </div>
       )}
+
+      <div className="ml-eq-reactions">
+        <div className="ml-eq-section-head">
+          <span>{t("mechlab.equilibrium.reactions.title")}</span>
+          <span className="ml-table-hint">
+            <IsolatedText text={t("mechlab.equilibrium.reactions.siHint")} />
+          </span>
+        </div>
+
+        {supports.length === 0 ? (
+          <div className="ml-table-empty">
+            {t("mechlab.equilibrium.reactions.emptyNoSupports")}
+          </div>
+        ) : hasReactions ? (
+          <ul className="ml-rx-list">
+            {reactions.map((reaction) => (
+              <ReactionCard key={reaction.supportId} reaction={reaction} />
+            ))}
+          </ul>
+        ) : (
+          <div className="ml-table-empty">
+            {t("mechlab.equilibrium.reactions.hiddenNoUnique")}
+          </div>
+        )}
+      </div>
 
       {showVerification && verification && (
         <div className="ml-eq-verify">
@@ -443,29 +439,33 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
         </div>
       )}
 
-      <div className="ml-eq-reactions">
-        <div className="ml-eq-section-head">
-          <span>{t("mechlab.equilibrium.reactions.title")}</span>
-          <span className="ml-table-hint">
-            <IsolatedText text={t("mechlab.equilibrium.reactions.siHint")} />
-          </span>
+      <div className="ml-eq-stats" aria-label={t("mechlab.equilibrium.statsAria")}>
+        <div className="ml-eq-stat">
+          <span>{t("mechlab.equilibrium.unknowns")}</span>
+          <strong>{equilibrium.unknowns.length}</strong>
         </div>
-
-        {supports.length === 0 ? (
-          <div className="ml-table-empty">
-            {t("mechlab.equilibrium.reactions.emptyNoSupports")}
-          </div>
-        ) : hasReactions ? (
-          <ul className="ml-rx-list">
-            {reactions.map((reaction) => (
-              <ReactionCard key={reaction.supportId} reaction={reaction} />
-            ))}
-          </ul>
-        ) : (
-          <div className="ml-table-empty">
-            {t("mechlab.equilibrium.reactions.hiddenNoUnique")}
-          </div>
-        )}
+        <div className="ml-eq-stat">
+          <span>
+            <IsolatedText text={t("mechlab.equilibrium.rank")} />
+          </span>
+          <strong>{equilibrium.rank}</strong>
+        </div>
+        <div className="ml-eq-stat">
+          <span>
+            <IsolatedText text={t("mechlab.equilibrium.augmentedRank")} />
+          </span>
+          <strong>{equilibrium.augmentedRank}</strong>
+        </div>
+        <div className="ml-eq-stat">
+          <span>{t("mechlab.equilibrium.redundant")}</span>
+          <strong>{equilibrium.redundancy}</strong>
+        </div>
+        <div className="ml-eq-stat is-wide">
+          <span>
+            <IsolatedText text={t("mechlab.equilibrium.freeDof")} />
+          </span>
+          <strong>{equilibrium.freeDegrees}</strong>
+        </div>
       </div>
 
       {moments.length > 0 && (

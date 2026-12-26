@@ -35,6 +35,7 @@ import { SupportList } from "./SupportList";
 export type ToolsTab = "forces" | "supports" | "distributed";
 
 interface ToolsPanelProps {
+  id?: string;
   activeTab: ToolsTab;
   onTabChange: (tab: ToolsTab) => void;
   forces: readonly ForceInput[];
@@ -81,6 +82,7 @@ interface ToolsPanelProps {
  * from the correct values without extra synchronisation effects.
  */
 export function ToolsPanel({
+  id,
   activeTab,
   onTabChange,
   forces,
@@ -202,7 +204,7 @@ export function ToolsPanel({
     (activeTab === "distributed" && editingDistributed !== null);
 
   return (
-    <section className="ml-panel ml-tools" aria-labelledby="ml-tools-heading">
+    <section id={id} className="ml-panel ml-tools" aria-labelledby="ml-tools-heading">
       <header className="ml-panel-head">
         <div>
           <div className="section-kicker">

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { BookOpen, ChevronDown, FolderOpen, Save, Trash2, Workflow } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import type { Project } from "../../../lib/projectsStorage";
@@ -15,6 +22,7 @@ import { EQUILIBRIUM_PRESETS } from "../model/equilibriumPresets";
 import { FORCE_PRESETS } from "../model/presets";
 import { presetNameKey } from "../lib/mechlabI18n";
 import { IsolatedText, renderIsolationMarkers } from "./Ltr";
+import { EquilibriumPanel } from "./EquilibriumPanel";
 import { ResultsPanel } from "./ResultsPanel";
 import { StaticsCanvas } from "./StaticsCanvas";
 import { ToolsPanel, type ToolsTab } from "./ToolsPanel";
@@ -39,10 +47,16 @@ interface MechLabWorkspaceProps {
   onOpenProjects?: () => void;
 }
 
+const RAIL_TABS = ["answer", "resultant"] as const;
+type RailTab = (typeof RAIL_TABS)[number];
+const AUTO_OPEN_TOOLS_MEDIA = "(min-width: 901px) and (max-width: 1239.98px)";
+
 /**
  * MechLab — 2D Statics & Equilibrium Workspace.
- * Three-column engineering layout: tools (left), interactive canvas (centre),
- * analysis results (right). All state is local to this module.
+ * Answer-first layout: the interactive canvas leads, with input tools beneath
+ * it and the equilibrium/resultant rail beside it on desktop. On narrow
+ * screens the canvas comes first, reactions follow, and the input tools
+ * collapse behind a toggle. All state is local to this module.
  */
 export default function MechLabWorkspace({
   onNotify,
@@ -122,6 +136,9 @@ export default function MechLabWorkspace({
   };
 
   const [toolsTab, setToolsTab] = useState<ToolsTab>("forces");
+  const [railTab, setRailTab] = useState<RailTab>("answer");
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const railTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const hasContent =
     forces.length > 0 ||
     supports.length > 0 ||
@@ -136,6 +153,7 @@ export default function MechLabWorkspace({
     const preset = workspace.loadPreset(presetId);
     if (preset) {
       setToolsTab(preset.kind === "equilibrium" ? "supports" : "forces");
+      setRailTab("answer");
       const name = renderIsolationMarkers(t(presetNameKey(preset.id)));
       onNotify?.(renderIsolationMarkers(t("mechlab.workspace.toastLoadedExample", { name })));
     }
@@ -175,24 +193,54 @@ export default function MechLabWorkspace({
   const handleSelectForce = useCallback(
     (id: string | null) => {
       selectForce(id);
-      if (id !== null) setToolsTab("forces");
+      if (id !== null) {
+        setToolsTab("forces");
+        if (window.matchMedia(AUTO_OPEN_TOOLS_MEDIA).matches) setToolsOpen(true);
+      }
     },
     [selectForce],
   );
   const handleSelectSupport = useCallback(
     (id: string | null) => {
       selectSupport(id);
-      if (id !== null) setToolsTab("supports");
+      if (id !== null) {
+        setToolsTab("supports");
+        if (window.matchMedia(AUTO_OPEN_TOOLS_MEDIA).matches) setToolsOpen(true);
+      }
     },
     [selectSupport],
   );
   const handleSelectDistributed = useCallback(
     (id: string | null) => {
       selectDistributedLoad(id);
-      if (id !== null) setToolsTab("distributed");
+      if (id !== null) {
+        setToolsTab("distributed");
+        if (window.matchMedia(AUTO_OPEN_TOOLS_MEDIA).matches) setToolsOpen(true);
+      }
     },
     [selectDistributedLoad],
   );
+
+  const handleRailTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const currentIndex = RAIL_TABS.indexOf(railTab);
+    const dirAttr = event.currentTarget.closest("[dir]")?.getAttribute("dir");
+    const rtl = dirAttr ? dirAttr === "rtl" : document.dir === "rtl";
+    let nextIndex: number | null = null;
+    if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = RAIL_TABS.length - 1;
+    else if (event.key === "ArrowRight") {
+      nextIndex =
+        (currentIndex + (rtl ? -1 : 1) + RAIL_TABS.length) % RAIL_TABS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (currentIndex + (rtl ? 1 : -1) + RAIL_TABS.length) % RAIL_TABS.length;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = RAIL_TABS[nextIndex];
+    setRailTab(nextTab);
+    railTabRefs.current[nextIndex]?.focus();
+  };
 
   return (
     <div className="ml-page">
@@ -308,47 +356,6 @@ export default function MechLabWorkspace({
       </section>
 
       <div className="ml-grid">
-        <ToolsPanel
-          activeTab={toolsTab}
-          onTabChange={setToolsTab}
-          forces={forces}
-          supports={supports}
-          moments={moments}
-          distributedLoads={distributedLoads}
-          selectedId={selectedId}
-          selectedSupportId={selectedSupportId}
-          selectedDistributedId={selectedDistributedId}
-          editingId={editingId}
-          editingSupportId={editingSupportId}
-          editingDistributedId={editingDistributedId}
-          onAdd={handleAddForce}
-          onLiveUpdate={workspace.liveUpdateForce}
-          onFinishEdit={workspace.finishEdit}
-          onCancelEdit={workspace.cancelEdit}
-          onStartEdit={workspace.startEdit}
-          onDelete={workspace.deleteForce}
-          onSelect={handleSelectForce}
-          onAddSupport={handleAddSupport}
-          onLiveUpdateSupport={workspace.liveUpdateSupport}
-          onFinishSupportEdit={workspace.finishSupportEdit}
-          onCancelSupportEdit={workspace.cancelSupportEdit}
-          onStartSupportEdit={workspace.startSupportEdit}
-          onDeleteSupport={workspace.deleteSupport}
-          onSelectSupport={handleSelectSupport}
-          onAddMoment={handleAddMoment}
-          onDeleteMoment={workspace.deleteMoment}
-          onAddDistributedLoad={handleAddDistributedLoad}
-          onLiveUpdateDistributedLoad={workspace.liveUpdateDistributedLoad}
-          onFinishDistributedEdit={workspace.finishDistributedEdit}
-          onCancelDistributedEdit={workspace.cancelDistributedEdit}
-          onStartDistributedEdit={workspace.startDistributedEdit}
-          onDeleteDistributedLoad={workspace.deleteDistributedLoad}
-          onSelectDistributedLoad={workspace.selectDistributedLoad}
-          supportLimitReached={supportLimitReached}
-          momentLimitReached={momentLimitReached}
-          distributedLimitReached={distributedLimitReached}
-        />
-
         <StaticsCanvas
           forces={forces}
           supports={supports}
@@ -366,15 +373,129 @@ export default function MechLabWorkspace({
           onDragSupport={workspace.dragUpdateSupport}
         />
 
-        <ResultsPanel
-          forces={forces}
-          supports={supports}
-          moments={moments}
-          analysis={analysis}
-          equilibrium={equilibrium}
-          selectedId={selectedId}
-          onSelect={handleSelectForce}
-        />
+        <div className="ml-rail">
+          <div
+            className="ml-rail-tabs"
+            role="tablist"
+            aria-label={t("mechlab.resultsRail.tabsAria")}
+          >
+            <button
+              type="button"
+              role="tab"
+              id="ml-rail-tab-answer"
+              ref={(node) => {
+                railTabRefs.current[0] = node;
+              }}
+              tabIndex={railTab === "answer" ? 0 : -1}
+              aria-selected={railTab === "answer"}
+              aria-controls="ml-rail-panel-answer"
+              className={`ml-rail-tab${railTab === "answer" ? " is-active" : ""}`}
+              onClick={() => setRailTab("answer")}
+              onKeyDown={handleRailTabKeyDown}
+            >
+              {t("mechlab.resultsRail.answerTab")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="ml-rail-tab-resultant"
+              ref={(node) => {
+                railTabRefs.current[1] = node;
+              }}
+              tabIndex={railTab === "resultant" ? 0 : -1}
+              aria-selected={railTab === "resultant"}
+              aria-controls="ml-rail-panel-resultant"
+              className={`ml-rail-tab${railTab === "resultant" ? " is-active" : ""}`}
+              onClick={() => setRailTab("resultant")}
+              onKeyDown={handleRailTabKeyDown}
+            >
+              {t("mechlab.resultsRail.resultantTab")}
+            </button>
+          </div>
+          <div
+            role="tabpanel"
+            id="ml-rail-panel-answer"
+            aria-labelledby="ml-rail-tab-answer"
+            className="ml-results-stack"
+            hidden={railTab !== "answer"}
+          >
+            <EquilibriumPanel
+              supports={supports}
+              moments={moments}
+              equilibrium={equilibrium}
+            />
+          </div>
+          <div
+            role="tabpanel"
+            id="ml-rail-panel-resultant"
+            aria-labelledby="ml-rail-tab-resultant"
+            className="ml-results-stack"
+            hidden={railTab !== "resultant"}
+          >
+            <ResultsPanel
+              forces={forces}
+              equilibrium={equilibrium}
+              analysis={analysis}
+              selectedId={selectedId}
+              onSelect={handleSelectForce}
+            />
+          </div>
+        </div>
+
+        <div className={`ml-tools-shell${toolsOpen ? " is-open" : ""}`}>
+          <button
+            type="button"
+            className="ml-tools-toggle"
+            aria-expanded={toolsOpen}
+            aria-controls="ml-tools-panel"
+            onClick={() => setToolsOpen((open) => !open)}
+          >
+            <span>{t("mechlab.tools.mobileToggle")}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+
+          <ToolsPanel
+            id="ml-tools-panel"
+            activeTab={toolsTab}
+            onTabChange={setToolsTab}
+            forces={forces}
+            supports={supports}
+            moments={moments}
+            distributedLoads={distributedLoads}
+            selectedId={selectedId}
+            selectedSupportId={selectedSupportId}
+            selectedDistributedId={selectedDistributedId}
+            editingId={editingId}
+            editingSupportId={editingSupportId}
+            editingDistributedId={editingDistributedId}
+            onAdd={handleAddForce}
+            onLiveUpdate={workspace.liveUpdateForce}
+            onFinishEdit={workspace.finishEdit}
+            onCancelEdit={workspace.cancelEdit}
+            onStartEdit={workspace.startEdit}
+            onDelete={workspace.deleteForce}
+            onSelect={handleSelectForce}
+            onAddSupport={handleAddSupport}
+            onLiveUpdateSupport={workspace.liveUpdateSupport}
+            onFinishSupportEdit={workspace.finishSupportEdit}
+            onCancelSupportEdit={workspace.cancelSupportEdit}
+            onStartSupportEdit={workspace.startSupportEdit}
+            onDeleteSupport={workspace.deleteSupport}
+            onSelectSupport={handleSelectSupport}
+            onAddMoment={handleAddMoment}
+            onDeleteMoment={workspace.deleteMoment}
+            onAddDistributedLoad={handleAddDistributedLoad}
+            onLiveUpdateDistributedLoad={workspace.liveUpdateDistributedLoad}
+            onFinishDistributedEdit={workspace.finishDistributedEdit}
+            onCancelDistributedEdit={workspace.cancelDistributedEdit}
+            onStartDistributedEdit={workspace.startDistributedEdit}
+            onDeleteDistributedLoad={workspace.deleteDistributedLoad}
+            onSelectDistributedLoad={workspace.selectDistributedLoad}
+            supportLimitReached={supportLimitReached}
+            momentLimitReached={momentLimitReached}
+            distributedLimitReached={distributedLimitReached}
+          />
+        </div>
       </div>
 
       <p className="ml-footnote">
