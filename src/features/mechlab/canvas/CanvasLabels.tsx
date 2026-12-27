@@ -1,16 +1,8 @@
-import { useMemo, type CSSProperties } from "react";
-import type { CanvasSize } from "./canvasMath";
-import {
-  layoutLabels,
-  type LabelBox,
-  type LabelRequest,
-  type PlacedLabel,
-} from "./labelLayout";
+import type { CSSProperties } from "react";
+import type { PlacedLabel } from "./labelLayout";
 
 interface CanvasLabelsProps {
-  requests: readonly LabelRequest[];
-  size: CanvasSize;
-  obstacles: readonly LabelBox[];
+  placed: readonly PlacedLabel[];
 }
 
 function renderLabel(placed: PlacedLabel) {
@@ -54,12 +46,7 @@ function renderLabel(placed: PlacedLabel) {
 }
 
 /** Non-interactive label layer: leader lines first, selected labels last/top. */
-export function CanvasLabels({ requests, size, obstacles }: CanvasLabelsProps) {
-  const placed = useMemo(
-    () => layoutLabels(requests, size, obstacles),
-    [requests, size, obstacles],
-  );
-
+export function CanvasLabels({ placed }: CanvasLabelsProps) {
   if (placed.length === 0) return null;
 
   const leaders = placed.filter((item) => item.leader !== null);

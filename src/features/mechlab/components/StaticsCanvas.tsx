@@ -32,7 +32,7 @@ import {
   distributedColorAt,
   forceColorAt,
 } from "../lib/palette";
-import { CanvasGrid, gridLabelSpecs } from "../canvas/CanvasGrid";
+import { CanvasGrid } from "../canvas/CanvasGrid";
 import { CanvasLabels } from "../canvas/CanvasLabels";
 import { DistributedLoadLayer } from "../canvas/DistributedLoadLayer";
 import { ForceVector, type DragHandleKind } from "../canvas/ForceVector";
@@ -40,6 +40,7 @@ import { ResultantMarker } from "../canvas/ResultantMarker";
 import { ReactionLayer, SupportSymbols } from "../canvas/SupportLayer";
 import {
   buildLabelRequests,
+  layoutLabels,
   overlayObstacleBoxes,
   type LabelBox,
 } from "../canvas/labelLayout";
@@ -561,13 +562,16 @@ export function StaticsCanvas({
     [isRtl, size, statusText],
   );
 
-  const labelObstacles = useMemo<LabelBox[]>(() => {
-    if (!view || size.width <= 0 || size.height <= 0) return [];
-    return [
-      ...gridLabelSpecs(view, size, overlayObstacles).map((spec) => spec.box),
-      ...overlayObstacles,
-    ];
-  }, [overlayObstacles, size, view]);
+  // Dynamic labels place against overlays only, then grid labels yield to them.
+  const placedLabels = useMemo(
+    () => layoutLabels(labelRequests, size, overlayObstacles),
+    [labelRequests, overlayObstacles, size],
+  );
+
+  const gridAvoidBoxes = useMemo<LabelBox[]>(
+    () => [...overlayObstacles, ...placedLabels.map((label) => label.box)],
+    [overlayObstacles, placedLabels],
+  );
 
   return (
     <section className="ml-panel ml-canvas-panel" aria-labelledby="ml-canvas-heading">
@@ -642,7 +646,7 @@ export function StaticsCanvas({
             onPointerCancel={endDrag}
             onPointerLeave={handlePointerLeave}
           >
-            <CanvasGrid view={view} size={size} avoidBoxes={overlayObstacles} />
+            <CanvasGrid view={view} size={size} avoidBoxes={gridAvoidBoxes} />
             <DistributedLoadLayer
               loads={distributedLoads}
               selectedId={selectedDistributedId}
@@ -668,7 +672,7 @@ export function StaticsCanvas({
                 onHandleDown={beginHandleDrag}
               />
             ))}
-            <CanvasLabels requests={labelRequests} size={size} obstacles={labelObstacles} />
+            <CanvasLabels placed={placedLabels} />
           </svg>
         )}
 

@@ -87,7 +87,7 @@ export interface PlacedLabel {
 
 export const LABEL_SAFE_PADDING = 8;
 
-const CANDIDATE_OFFSETS = [12, 24, 36] as const;
+const CANDIDATE_OFFSETS = [14, 28, 44, 62, 82] as const;
 const CANDIDATE_DIRECTIONS: readonly Point[] = [
   { x: 1, y: 0 },
   { x: -1, y: 0 },
@@ -115,6 +115,31 @@ export function measureTextWidth(text: string, fontSize: number, bold = false): 
   return width * fontSize * (bold ? 1.06 : 1);
 }
 
+/**
+ * Horizontal chrome around the status chip text: 10px inline padding, 1px
+ * border, 6px dot and 7px gap, matching `.ml-canvas-chip` in styles.css.
+ */
+const CHIP_CHROME_X = 35;
+
+/**
+ * Headroom on top of the bold text metric so the modeled chip obstacle always
+ * covers the rendered chip (dot, gap, padding, border, letter-spacing and
+ * sub-pixel rounding).
+ *
+ * Calibrated against live DOM measurements in Edge at 1440×900 and
+ * 360/375/390px for all 11 presets:
+ * - EN 12px/600 chips: 321.25 (simply-supported / cantilever-fixed /
+ *   inclined-roller), 352.83 (unstable-rollers), 357.02 (indeterminate-beam),
+ *   297.16 (unstable-unsolvable), 183.78 (equilibrium), 155.2 (cantilever),
+ *   141.88 (three-force / concurrent), 138.36 (couple).
+ * - AR 13px/600 chips: 344.94 (unstable-rollers), 339.95 (indeterminate-beam),
+ *   241.06 (determinate), 321.38 (unstable-unsolvable).
+ * Every rendered chip was exactly rendered text + 35px chrome, and the bold
+ * `measureTextWidth` text estimate already runs wider than the rendered UI
+ * font, so the multiplier below is pure safety margin.
+ */
+const CHIP_TEXT_HEADROOM = 1.04;
+
 /** Overlay chrome rectangles (status chip and coordinate readout) that labels must avoid. */
 export function overlayObstacleBoxes(
   size: CanvasSize,
@@ -123,21 +148,26 @@ export function overlayObstacleBoxes(
 ): LabelBox[] {
   if (size.width <= 0 || size.height <= 0) return [];
   const inset = 11;
+  // Arabic raises the overlay type to 13px; size the obstacles to cover it.
+  const fontSize = isRtl ? 13 : 12;
+  const chipHeight = isRtl ? 34 : 32;
+  const coordsHeight = isRtl ? 32 : 30;
   const maxOverlayWidth = Math.max(0, size.width - inset * 2);
-  const chipWidth = Math.min(maxOverlayWidth, measureTextWidth(statusText, 10, true) + 32);
-  const coordsWidth = Math.min(maxOverlayWidth, 164);
+  const chipTextWidth = measureTextWidth(statusText, fontSize, true) * CHIP_TEXT_HEADROOM;
+  const chipWidth = Math.min(maxOverlayWidth, Math.ceil(chipTextWidth + CHIP_CHROME_X));
+  const coordsWidth = Math.min(maxOverlayWidth, 196);
   return [
     {
       x: isRtl ? size.width - inset - chipWidth : inset,
       y: inset,
       width: chipWidth,
-      height: 30,
+      height: chipHeight,
     },
     {
       x: isRtl ? inset : size.width - inset - coordsWidth,
-      y: size.height - inset - 26,
+      y: size.height - inset - coordsHeight,
       width: coordsWidth,
-      height: 26,
+      height: coordsHeight,
     },
   ];
 }
@@ -696,9 +726,9 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
       detail,
       nameClass: "ml-vector-name",
       detailClass: "ml-vector-detail",
-      fontSize: 11,
-      detailFontSize: 9.5,
-      lineHeight: 11.5,
+      fontSize: 12.5,
+      detailFontSize: 12,
+      lineHeight: 15,
       anchor: arrow ? end : start,
       preferred: [forceLabelPlacement(start, end, arrow, size, name, detail)],
       cssVars: { "--force-color": forceColorAt(index) },
@@ -717,8 +747,8 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
       selected,
       name: support.letter,
       nameClass: "ml-support-label",
-      fontSize: 11,
-      lineHeight: 11.5,
+      fontSize: 12.5,
+      lineHeight: 15,
       anchor: point,
       preferred: [geometry.label],
       cssVars: { "--support-color": SUPPORT_COLOR },
@@ -748,9 +778,9 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
           nameClass: "ml-reaction-label",
           detailClass: "ml-reaction-label",
           detailBold: true,
-          fontSize: 9.5,
-          detailFontSize: 9.5,
-          lineHeight: 11,
+          fontSize: 12,
+          detailFontSize: 12,
+          lineHeight: 14.5,
           anchor: geometry.end,
           preferred: [reactionLabelPlacement(geometry.end, geometry.arrow, size)],
         });
@@ -780,9 +810,9 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
           detail: `${formatMomentAuto(reaction.momentZ)} ${sense}`,
           nameClass: "ml-reaction-label",
           detailClass: "ml-moment-detail",
-          fontSize: 9.5,
-          detailFontSize: 8.5,
-          lineHeight: 10.5,
+          fontSize: 12,
+          detailFontSize: 12,
+          lineHeight: 14.5,
           anchor: { x: arc.label.x, y: arc.label.y },
           preferred: [{ x: arc.label.x, y: arc.label.y, anchor: "middle" }],
           groupClass: "ml-reaction-moment",
@@ -816,9 +846,9 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
       detail,
       nameClass: "ml-resultant-name",
       detailClass: "ml-resultant-detail",
-      fontSize: 11,
-      detailFontSize: 9.5,
-      lineHeight: 11.5,
+      fontSize: 12.5,
+      detailFontSize: 12,
+      lineHeight: 15,
       anchor: tip,
       preferred: [resultantLabelPlacement(tip, arrow, size)],
       groupClass: "ml-vector-label",
@@ -843,9 +873,9 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
       detail: `${formatMomentAuto(analysis.momentAboutOrigin)} ${sense}`,
       nameClass: "ml-moment-label",
       detailClass: "ml-moment-detail",
-      fontSize: 10,
-      detailFontSize: 8.5,
-      lineHeight: 10.5,
+      fontSize: 12,
+      detailFontSize: 12,
+      lineHeight: 14.5,
       anchor: { x: placement.x, y: placement.y },
       preferred: [placement],
     });
@@ -863,8 +893,8 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
       selected,
       name: `D${index + 1}`,
       nameClass: "ml-dl-name",
-      fontSize: 10,
-      lineHeight: 10.5,
+      fontSize: 12,
+      lineHeight: 14.5,
       anchor: placements.name.anchor,
       preferred: [placements.name.placement],
       cssVars,
@@ -877,8 +907,8 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
         selected,
         name: placements.start.text,
         nameClass: "ml-dl-endpoint-label",
-        fontSize: 8.5,
-        lineHeight: 9.5,
+        fontSize: 12,
+        lineHeight: 14,
         anchor: placements.start.anchor,
         preferred: [placements.start.placement],
         cssVars,
@@ -892,8 +922,8 @@ export function buildLabelRequests(input: LabelBuildInput): LabelRequest[] {
         selected,
         name: placements.end.text,
         nameClass: "ml-dl-endpoint-label",
-        fontSize: 8.5,
-        lineHeight: 9.5,
+        fontSize: 12,
+        lineHeight: 14,
         anchor: placements.end.anchor,
         preferred: [placements.end.placement],
         cssVars,

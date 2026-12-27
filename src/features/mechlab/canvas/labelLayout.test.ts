@@ -10,7 +10,8 @@ import {
 } from "../engine/equilibrium";
 import { analyzeForceSystem, type ForceInput } from "../engine/statics";
 import { formatMomentAuto } from "../lib/format";
-import { getEquilibriumPreset } from "../model/equilibriumPresets";
+import { EQUILIBRIUM_PRESETS, getEquilibriumPreset } from "../model/equilibriumPresets";
+import { FORCE_PRESETS, getPreset } from "../model/presets";
 import { gridLabelSpecs } from "./CanvasGrid";
 import { computeFitView, type CanvasSize, type CanvasView } from "./canvasMath";
 import {
@@ -38,9 +39,9 @@ function makeRequest(
     detail: "10 kN ∠ 0°",
     nameClass: "ml-vector-name",
     detailClass: "ml-vector-detail",
-    fontSize: 11,
-    detailFontSize: 9.5,
-    lineHeight: 11.5,
+    fontSize: 12.5,
+    detailFontSize: 12,
+    lineHeight: 15,
     anchor: { x: 90, y: 92 },
     preferred: [{ x: 100, y: 100, anchor: "start" }],
     ...overrides,
@@ -199,7 +200,7 @@ describe("layoutLabels", () => {
         : anchor.y > label.box.y + label.box.height
           ? anchor.y - (label.box.y + label.box.height)
           : 0;
-    expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(13);
+    expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(14);
   });
 });
 
@@ -386,6 +387,38 @@ describe("buildLabelRequests", () => {
     expect(shortRequests.some((request) => request.id === "distributed:d1:end")).toBe(false);
   });
 
+  it("keeps every requested canvas label at or above the 12px type floor", () => {
+    const supports: SupportInput[] = [
+      { id: "s1", type: "fixed", x: 0, y: 0, surfaceAngleDeg: 0 },
+    ];
+    const forces: ForceInput[] = [
+      { id: "f1", magnitude: 10, unit: "kN", angleDeg: 270, x: 2, y: 0 },
+    ];
+    const distributedLoads: DistributedLoadInput[] = [
+      { id: "d1", x1: 0, x2: 6, w1: 2, w2: 2, unit: "kN/m", angleDeg: 270 },
+    ];
+    const requests = build({
+      supports,
+      forces,
+      distributedLoads,
+      moments: [{ id: "m1", magnitudeNm: 5000 }],
+    });
+    expect(requests.length).toBeGreaterThan(0);
+    const kinds = new Set(requests.map((request) => request.kind));
+    for (const kind of ["force", "support", "reaction", "reaction-moment", "resultant", "resultant-moment", "distributed"] as const) {
+      expect(kinds.has(kind)).toBe(true);
+    }
+    for (const request of requests) {
+      expect(request.fontSize, `${request.id} name font-size`).toBeGreaterThanOrEqual(12);
+      if (request.detail) {
+        expect(
+          request.detailFontSize ?? request.fontSize,
+          `${request.id} detail font-size`,
+        ).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+
   it("boosts selected forces, supports and distributed loads to the top priority", () => {
     const supports: SupportInput[] = [
       { id: "s1", type: "pin", x: 0, y: 0, surfaceAngleDeg: 0 },
@@ -416,31 +449,43 @@ describe("buildLabelRequests", () => {
   });
 });
 
-const CROWDED_SIZES: CanvasSize[] = [
+const STAGE_SIZES: CanvasSize[] = [
+  { width: 311, height: 370 },
+  { width: 326, height: 370 },
+  { width: 341, height: 370 },
   { width: 356, height: 370 },
   { width: 724, height: 600 },
 ];
-const CROWDED_PRESETS = ["simply-supported", "cantilever-fixed"] as const;
+const PRESET_IDS = [
+  ...EQUILIBRIUM_PRESETS.map((preset) => preset.id),
+  ...FORCE_PRESETS.map((preset) => preset.id),
+];
 const OVERLAY_STATUSES: readonly [statusText: string, isRtl: boolean][] = [
   ["Equilibrium · statically determinate · reactions solved", false],
   ["اتزان · محدد استاتيكياً · حُلّت ردود الفعل", true],
 ];
 
 function presetScene(presetId: string) {
-  const preset = getEquilibriumPreset(presetId);
+  const equilibriumPreset = getEquilibriumPreset(presetId);
+  const forcePreset = getPreset(presetId);
+  const preset = equilibriumPreset ?? forcePreset;
   if (!preset) throw new Error(`Unknown preset ${presetId}`);
   const forces: ForceInput[] = preset.forces.map((force, index) => ({
     id: `f${index + 1}`,
     ...force,
   }));
-  const supports: SupportInput[] = preset.supports.map((support, index) => ({
-    id: `s${index + 1}`,
-    ...support,
-  }));
-  const moments: AppliedMoment[] = preset.moments.map((moment, index) => ({
-    id: `m${index + 1}`,
-    ...moment,
-  }));
+  const supports: SupportInput[] = (equilibriumPreset?.supports ?? []).map(
+    (support, index) => ({
+      id: `s${index + 1}`,
+      ...support,
+    }),
+  );
+  const moments: AppliedMoment[] = (equilibriumPreset?.moments ?? []).map(
+    (moment, index) => ({
+      id: `m${index + 1}`,
+      ...moment,
+    }),
+  );
   const analysis = analyzeForceSystem(forces, []);
   const equilibrium = analyzeEquilibrium({ supports, forces, moments });
   return { forces, supports, moments, analysis, equilibrium };
@@ -496,20 +541,133 @@ function presetLabels(
   });
 }
 
-describe("gridLabelSpecs overlay avoidance", () => {
-  for (const presetId of CROWDED_PRESETS) {
-    for (const size of CROWDED_SIZES) {
-      it(`removes any grid label overlapping an overlay for ${presetId} at ${size.width}×${size.height}`, () => {
-        const scene = presetScene(presetId);
-        const view = presetFitView(scene, size);
+function renderPresetScene(
+  presetId: string,
+  size: CanvasSize,
+  statusText: string,
+  isRtl: boolean,
+) {
+  const scene = presetScene(presetId);
+  const view = presetFitView(scene, size);
+  const requests = presetLabels(scene, view, size);
+  const overlays = overlayObstacleBoxes(size, statusText, isRtl);
+  // Mirrors StaticsCanvas: dynamic labels avoid overlays, then grid labels yield to both.
+  const placed = layoutLabels(requests, size, overlays);
+  const gridSpecs = gridLabelSpecs(view, size, [
+    ...overlays,
+    ...placed.map((label) => label.box),
+  ]);
+  return { overlays, placed, gridSpecs, requests, view };
+}
+
+/**
+ * Live DOM chip widths captured in Edge at 1440×900 (unclamped) for the 11
+ * presets, so the obstacle model is checked against observed rendering rather
+ * than against its own formula. Rendered chips equal text + 35px chrome.
+ */
+const MEASURED_EN_CHIPS: readonly [statusText: string, renderedWidth: number][] = [
+  ["Equilibrium · statically determinate · reactions solved", 321.25],
+  ["Unstable structure · reactions shown for current loads only", 352.83],
+  ["Statically indeterminate · 1 redundant · no unique reactions", 357.02],
+  ["Unsolvable · no reaction set satisfies equilibrium", 297.16],
+  ["R = 0 · Mz = 0 · equilibrium", 183.78],
+  ["R = 12.37 kN ∠ 256.0°", 155.2],
+  ["R = 3.47 kN ∠ 46.1°", 141.88],
+  ["R = 5.29 kN ∠ 70.9°", 141.88],
+  ["R = 0 · pure couple", 138.36],
+];
+const MEASURED_AR_CHIPS: readonly [statusText: string, renderedWidth: number][] = [
+  ["اتزان · محدد استاتيكياً · حُلّت ردود الفعل", 241.06],
+  ["منشأ غير مستقر · ردود الفعل معروضة للأحمال الحالية فقط", 344.94],
+  ["غير محدد استاتيكياً · 1 ردود زائدة · لا توجد ردود فعل فريدة", 339.95],
+  ["غير قابل للحل · لا توجد مجموعة ردود فعل تحقق الاتزان", 321.38],
+  ["R = 0 · ازدواج خالص", 144.39],
+  ["R = 0 · Mz = 0 · اتزان", 152.41],
+  ["R = 12.37 kN ∠ 256.0°", 165.47],
+  ["R = 3.47 kN ∠ 46.1°", 151.03],
+  ["R = 5.29 kN ∠ 70.9°", 151.03],
+];
+
+describe("overlayObstacleBoxes", () => {
+  const WIDE = { width: 760, height: 520 };
+
+  it("covers every live-measured Latin chip width with margin", () => {
+    for (const [statusText, rendered] of MEASURED_EN_CHIPS) {
+      const [chip] = overlayObstacleBoxes(WIDE, statusText, false);
+      expect(chip.width, statusText).toBeGreaterThanOrEqual(rendered + 8);
+      expect(chip.height).toBeGreaterThanOrEqual(32); // live rendered 32px
+    }
+    expect(overlayObstacleBoxes(WIDE, MEASURED_EN_CHIPS[0][0], false)[0].width)
+      .toBeGreaterThanOrEqual(321.25 + 8);
+    expect(overlayObstacleBoxes(WIDE, MEASURED_EN_CHIPS[1][0], false)[0].width)
+      .toBeGreaterThanOrEqual(352.83 + 8);
+  });
+
+  it("covers every live-measured Arabic chip width with margin", () => {
+    for (const [statusText, rendered] of MEASURED_AR_CHIPS) {
+      const [chip] = overlayObstacleBoxes(WIDE, statusText, true);
+      expect(chip.width, statusText).toBeGreaterThanOrEqual(rendered + 8);
+      expect(chip.height).toBeGreaterThanOrEqual(34); // live rendered 33.5px
+    }
+  });
+
+  it("covers the clamp-limited chip widths on the live narrow stages", () => {
+    // Viewports 360/375/390 render stages 326/341/356px wide, where the chip's
+    // CSS max-width (100% - 22px) caps it at 304/319/334px (measured live).
+    const stages: readonly [stageWidth: number, renderedClamp: number][] = [
+      [311, 289],
+      [326, 304],
+      [341, 319],
+      [356, 334],
+    ];
+    for (const [stageWidth, renderedClamp] of stages) {
+      const size = { width: stageWidth, height: 370 };
+      const [enChip] = overlayObstacleBoxes(size, MEASURED_EN_CHIPS[1][0], false);
+      const [arChip] = overlayObstacleBoxes(size, MEASURED_AR_CHIPS[1][0], true);
+      expect(enChip.width).toBe(stageWidth - 22);
+      expect(enChip.width).toBeGreaterThanOrEqual(renderedClamp);
+      expect(enChip.x).toBe(11);
+      expect(arChip.width).toBe(stageWidth - 22);
+      expect(arChip.width).toBeGreaterThanOrEqual(renderedClamp);
+      expect(arChip.x).toBeCloseTo(stageWidth - 11 - arChip.width, 5);
+    }
+  });
+
+  it("keeps heights and coordinate readout boxes covering their rendered size", () => {
+    const size = { width: 760, height: 520 };
+    const [enChip, enCoords] = overlayObstacleBoxes(size, OVERLAY_STATUSES[0][0], false);
+    const [arChip, arCoords] = overlayObstacleBoxes(size, OVERLAY_STATUSES[1][0], true);
+    expect(enChip.height).toBeGreaterThanOrEqual(32);
+    expect(enCoords.height).toBeGreaterThanOrEqual(30); // live 98.3×30
+    expect(enCoords.width).toBeGreaterThanOrEqual(98.3);
+    expect(arChip.height).toBeGreaterThanOrEqual(34);
+    expect(arCoords.height).toBeGreaterThanOrEqual(32); // live 104.8×31.5
+    expect(arCoords.width).toBeGreaterThanOrEqual(104.8);
+    expect(arChip.x).toBeCloseTo(size.width - 11 - arChip.width, 5);
+    expect(arCoords.x).toBe(11);
+    expect(arCoords.y).toBeCloseTo(size.height - 11 - arCoords.height, 5);
+    expect(enCoords.x).toBeCloseTo(size.width - 11 - enCoords.width, 5);
+    expect(enCoords.y).toBeCloseTo(size.height - 11 - enCoords.height, 5);
+  });
+});
+
+describe("gridLabelSpecs overlay and label avoidance", () => {
+  for (const presetId of PRESET_IDS) {
+    for (const size of STAGE_SIZES) {
+      it(`removes any grid label overlapping an overlay or placed label for ${presetId} at ${size.width}×${size.height}`, () => {
         for (const [statusText, isRtl] of OVERLAY_STATUSES) {
-          const overlays = overlayObstacleBoxes(size, statusText, isRtl);
-          const specs = gridLabelSpecs(view, size, overlays);
-          for (const spec of specs) {
-            for (const overlay of overlays) {
+          const { overlays, placed, gridSpecs } = renderPresetScene(
+            presetId,
+            size,
+            statusText,
+            isRtl,
+          );
+          const obstacles = [...overlays, ...placed.map((label) => label.box)];
+          for (const spec of gridSpecs) {
+            for (const obstacle of obstacles) {
               expect(
-                boxesOverlap(spec.box, overlay),
-                `${spec.id} overlaps overlay (${isRtl ? "rtl" : "ltr"})`,
+                boxesOverlap(spec.box, obstacle),
+                `${spec.id} overlaps an overlay or placed label (${isRtl ? "rtl" : "ltr"})`,
               ).toBe(false);
             }
           }
@@ -518,8 +676,19 @@ describe("gridLabelSpecs overlay avoidance", () => {
     }
   }
 
+  it("keeps every grid label at or above the 12px type floor", () => {
+    for (const presetId of PRESET_IDS) {
+      for (const size of STAGE_SIZES) {
+        const view = presetFitView(presetScene(presetId), size);
+        for (const spec of gridLabelSpecs(view, size)) {
+          expect(spec.fontSize, `${spec.id} font-size`).toBeGreaterThanOrEqual(12);
+        }
+      }
+    }
+  });
+
   it("filters at least one grid label that would sit under an overlay when crowded", () => {
-    const size = CROWDED_SIZES[0];
+    const size = STAGE_SIZES[3];
     const view = presetFitView(presetScene("simply-supported"), size);
     const overlays = overlayObstacleBoxes(size, OVERLAY_STATUSES[0][0], false);
     const unfiltered = gridLabelSpecs(view, size);
@@ -529,28 +698,76 @@ describe("gridLabelSpecs overlay avoidance", () => {
       ),
     ).toBe(true);
   });
-});
 
-describe("layoutLabels with inflated grid and overlay boxes", () => {
-  for (const presetId of CROWDED_PRESETS) {
-    for (const size of CROWDED_SIZES) {
-      it(`keeps labels clear of grid, overlays and each other for ${presetId} at ${size.width}×${size.height}`, () => {
-        const scene = presetScene(presetId);
-        const view = presetFitView(scene, size);
-        const requests = presetLabels(scene, view, size);
+  it("drops a grid label that would collide with a placed dynamic label", () => {
+    let foundCollision = false;
+    for (const presetId of PRESET_IDS) {
+      for (const size of STAGE_SIZES.slice(0, 4)) {
         for (const [statusText, isRtl] of OVERLAY_STATUSES) {
+          const scene = presetScene(presetId);
+          const view = presetFitView(scene, size);
+          const requests = presetLabels(scene, view, size);
           const overlays = overlayObstacleBoxes(size, statusText, isRtl);
-          const gridBoxes = gridLabelSpecs(view, size, overlays).map((spec) => spec.box);
-          const obstacles = [...gridBoxes, ...overlays];
-          const placed = layoutLabels(requests, size, obstacles);
-          expect(placed).toHaveLength(requests.length);
-          for (const label of placed) {
-            for (const obstacle of obstacles) {
+          const placed = layoutLabels(requests, size, overlays);
+          const unfiltered = gridLabelSpecs(view, size, overlays);
+          const filtered = gridLabelSpecs(view, size, [
+            ...overlays,
+            ...placed.map((label) => label.box),
+          ]);
+          const dynamicBoxes = placed.map((label) => label.box);
+          const collides = unfiltered.some((spec) =>
+            dynamicBoxes.some((box) => boxesOverlap(spec.box, box)),
+          );
+          if (collides) foundCollision = true;
+          for (const spec of filtered) {
+            for (const box of dynamicBoxes) {
               expect(
-                boxesOverlap(label.box, obstacle),
-                `${label.id} overlaps a grid or overlay box (${isRtl ? "rtl" : "ltr"})`,
+                boxesOverlap(spec.box, box),
+                `${spec.id} overlaps a dynamic label`,
               ).toBe(false);
             }
+          }
+        }
+      }
+    }
+    expect(foundCollision).toBe(true);
+  });
+});
+
+describe("layoutLabels on phone and desktop stages", () => {
+  for (const presetId of PRESET_IDS) {
+    for (const size of STAGE_SIZES) {
+      it(`keeps dynamic labels clear of overlays, grid labels, bounds and each other for ${presetId} at ${size.width}×${size.height}`, () => {
+        for (const [statusText, isRtl] of OVERLAY_STATUSES) {
+          const { overlays, placed, gridSpecs, requests } = renderPresetScene(
+            presetId,
+            size,
+            statusText,
+            isRtl,
+          );
+          expect(placed).toHaveLength(requests.length);
+          const gridBoxes = gridSpecs.map((spec) => spec.box);
+          for (const label of placed) {
+            for (const overlay of overlays) {
+              expect(
+                boxesOverlap(label.box, overlay),
+                `${label.id} overlaps an overlay (${isRtl ? "rtl" : "ltr"})`,
+              ).toBe(false);
+            }
+            for (const gridBox of gridBoxes) {
+              expect(
+                boxesOverlap(label.box, gridBox),
+                `${label.id} overlaps a grid label (${isRtl ? "rtl" : "ltr"})`,
+              ).toBe(false);
+            }
+            expect(label.box.x).toBeGreaterThanOrEqual(LABEL_SAFE_PADDING - 1e-9);
+            expect(label.box.y).toBeGreaterThanOrEqual(LABEL_SAFE_PADDING - 1e-9);
+            expect(label.box.x + label.box.width).toBeLessThanOrEqual(
+              size.width - LABEL_SAFE_PADDING + 1e-9,
+            );
+            expect(label.box.y + label.box.height).toBeLessThanOrEqual(
+              size.height - LABEL_SAFE_PADDING + 1e-9,
+            );
           }
           for (let i = 0; i < placed.length; i += 1) {
             for (let j = i + 1; j < placed.length; j += 1) {

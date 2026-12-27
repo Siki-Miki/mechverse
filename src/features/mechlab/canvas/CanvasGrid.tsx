@@ -37,7 +37,7 @@ function gridLabelBox(
   };
 }
 
-/** Fixed grid, axis and origin labels used for rendering and as label obstacles. */
+/** Fixed grid, axis and origin labels; any label colliding with avoidBoxes is skipped. */
 export function gridLabelSpecs(
   view: CanvasView,
   size: CanvasSize,
@@ -49,9 +49,9 @@ export function gridLabelSpecs(
   const xAxisVisible = axisY >= 0 && axisY <= size.height;
   const yAxisVisible = axisX >= 0 && axisX <= size.width;
 
-  const showXTicks = xAxisVisible && axisY <= size.height - 22;
-  const showYTicks = yAxisVisible && axisX >= 36;
-  const showOrigin = xAxisVisible && yAxisVisible && axisX >= 22 && axisY <= size.height - 22;
+  const showXTicks = xAxisVisible && axisY <= size.height - 26;
+  const showYTicks = yAxisVisible && axisX >= 40;
+  const showOrigin = xAxisVisible && yAxisVisible && axisX >= 26 && axisY <= size.height - 26;
 
   const xNameBelow = axisY < 26;
   const yNameLeft = axisX > size.width - 56;
@@ -68,9 +68,9 @@ export function gridLabelSpecs(
         x: line.position,
         y: axisY + 15,
         anchor: "middle",
-        fontSize: 9,
+        fontSize: 12,
         container: "x-tick",
-        box: gridLabelBox(line.position, axisY + 15, "middle", text, 9),
+        box: gridLabelBox(line.position, axisY + 15, "middle", text, 12),
       });
     }
   }
@@ -84,11 +84,11 @@ export function gridLabelSpecs(
         id: `y-tick-${line.world}`,
         text,
         x: axisX - 8,
-        y: line.position + 3.5,
+        y: line.position + 4,
         anchor: "end",
-        fontSize: 9,
+        fontSize: 12,
         container: "y-tick",
-        box: gridLabelBox(axisX - 8, line.position + 3.5, "end", text, 9),
+        box: gridLabelBox(axisX - 8, line.position + 4, "end", text, 12),
       });
     }
   }
@@ -104,9 +104,9 @@ export function gridLabelSpecs(
       y,
       anchor: "end",
       className: "ml-axis-name",
-      fontSize: 9.5,
+      fontSize: 12,
       container: "axis",
-      box: gridLabelBox(x, y, "end", text, 9.5),
+      box: gridLabelBox(x, y, "end", text, 12),
     });
   }
 
@@ -121,9 +121,9 @@ export function gridLabelSpecs(
       y: 16,
       anchor,
       className: "ml-axis-name",
-      fontSize: 9.5,
+      fontSize: 12,
       container: "axis",
-      box: gridLabelBox(x, 16, anchor, text, 9.5),
+      box: gridLabelBox(x, 16, anchor, text, 12),
     });
   }
 
@@ -135,9 +135,9 @@ export function gridLabelSpecs(
       y: axisY + 15,
       anchor: "end",
       className: "ml-origin-label",
-      fontSize: 10,
+      fontSize: 12,
       container: "origin",
-      box: gridLabelBox(axisX - 8, axisY + 15, "end", "O", 10, true),
+      box: gridLabelBox(axisX - 8, axisY + 15, "end", "O", 12, true),
     });
   }
 
