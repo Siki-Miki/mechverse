@@ -17,6 +17,7 @@ import {
 import SettingsPage, { APP_VERSION } from "./components/SettingsPage";
 import { useI18n, type Translate, type TranslationKey } from "./i18n/I18nContext";
 import LanguageToggle from "./i18n/LanguageToggle";
+import { trapTabTarget } from "./lib/focusTrap";
 import { DEFAULT_PAGE, parseHash, toHash } from "./lib/hashRoute";
 import { formatProjectDate } from "./lib/projectDates";
 import {
@@ -103,6 +104,9 @@ export default function App() {
   const [deleting, setDeleting] = useState<Project | null>(null);
   const [search, setSearch] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusOnCloseRef = useRef(true);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [settingsConfirm, setSettingsConfirm] = useState<"clear" | "reset" | null>(null);
   const [pendingImport, setPendingImport] = useState<Project[] | null>(null);
@@ -126,9 +130,17 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [notice, toastPaused]);
 
-  // Escape closes only the top-most open dialog (delete confirm wins).
+  // Closes the mobile drawer and records whether focus should return to the
+  // menu button (false when Help takes over focus or desktop resize hides it).
+  function closeMobileNav(restoreFocus = true) {
+    restoreFocusOnCloseRef.current = restoreFocus;
+    setMobileNav(false);
+  }
+
+  // Escape closes only the top-most open dialog (delete confirm wins); the
+  // mobile drawer sits at the bottom of the stack.
   useEffect(() => {
-    if (!showCreate && !editing && !deleting && !pendingImport && !settingsConfirm && !helpOpen) return;
+    if (!showCreate && !editing && !deleting && !pendingImport && !settingsConfirm && !helpOpen && !mobileNav) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
       if (deleting) setDeleting(null);
@@ -137,10 +149,86 @@ export default function App() {
       else if (settingsConfirm) setSettingsConfirm(null);
       else if (helpOpen) setHelpOpen(false);
       else if (showCreate) setShowCreate(false);
+      else if (mobileNav) closeMobileNav(true);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showCreate, editing, deleting, pendingImport, settingsConfirm, helpOpen]);
+  }, [showCreate, editing, deleting, pendingImport, settingsConfirm, helpOpen, mobileNav]);
+
+  // Mobile drawer: move focus inside, trap Tab at the boundaries and restore
+  // focus to the menu button when the drawer closes with restore enabled.
+  useEffect(() => {
+    if (!mobileNav) return;
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return;
+
+    const focusables = () =>
+      Array.from(
+        sidebar.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0);
+
+    const items = focusables();
+    const closeButton = sidebar.querySelector<HTMLElement>(".mobile-close");
+    const initial = closeButton && closeButton.getClientRects().length > 0 ? closeButton : items[0];
+    initial?.focus({ preventScroll: true });
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Tab") return;
+      const list = focusables();
+      if (list.length === 0) return;
+      const currentIndex = list.indexOf(document.activeElement as HTMLElement);
+      if (currentIndex < 0 && sidebar?.contains(document.activeElement)) return;
+      const targetIndex = trapTabTarget(currentIndex, list.length, e.shiftKey);
+      if (targetIndex === null) return;
+      e.preventDefault();
+      list[targetIndex]?.focus();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (restoreFocusOnCloseRef.current) {
+        const menu = menuButtonRef.current;
+        if (menu && menu.getClientRects().length > 0) menu.focus({ preventScroll: true });
+      }
+      restoreFocusOnCloseRef.current = true;
+    };
+  }, [mobileNav]);
+
+  // Resizing to the desktop layout dismisses the drawer without sending focus
+  // back to the now-hidden menu button; focus inside the drawer lands on the
+  // persistent desktop sidebar instead.
+  useEffect(() => {
+    if (!mobileNav) return;
+    const desktop = window.matchMedia("(min-width:761px)");
+    function onChange(event: MediaQueryListEvent) {
+      if (!event.matches) return;
+      const sidebar = sidebarRef.current;
+      const focusWasInDrawer = !!sidebar && sidebar.contains(document.activeElement);
+      closeMobileNav(false);
+      if (focusWasInDrawer && sidebar) {
+        // At the moment the media query flips, the drawer's visibility
+        // transition can still leave the desktop sidebar unfocusable for a
+        // frame or two; retry briefly until focus lands (or focus moves
+        // elsewhere first).
+        let attempt = 0;
+        const focusDesktopSidebar = () => {
+          const target = sidebar.querySelector<HTMLElement>(".nav-item.active")
+            ?? sidebar.querySelector<HTMLElement>(".nav-item")
+            ?? sidebar;
+          target.focus({ preventScroll: true });
+          if (document.activeElement === target || attempt >= 20) return;
+          if (!sidebar.contains(document.activeElement)) return;
+          attempt += 1;
+          window.requestAnimationFrame(focusDesktopSidebar);
+        };
+        focusDesktopSidebar();
+      }
+    }
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, [mobileNav]);
 
   const activeProject = useMemo(
     () => projects.find(p => p.id === activeProjectId && p.module === "MechLab") ?? null,
@@ -208,7 +296,7 @@ export default function App() {
         return;
       }
       setActive(next);
-      setMobileNav(false);
+      closeMobileNav(true);
       setImportError(null);
       setShowCreate(false); setEditing(null); setDeleting(null);
       setSettingsConfirm(null); setPendingImport(null); setHelpOpen(false);
@@ -250,7 +338,7 @@ export default function App() {
     }
     const route = toHash(name, modules);
     setActive(parseHash(route, modules) ?? DEFAULT_PAGE);
-    setMobileNav(false);
+    closeMobileNav(true);
     setImportError(null);
     if (window.location.hash !== route) window.history.pushState(null, "", route);
   }
@@ -462,37 +550,47 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {mobileNav && <button className="mobile-scrim" aria-label={t("sidebar.closeMenu")} onClick={() => setMobileNav(false)} />}
-      <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
+      {mobileNav && <button type="button" className="mobile-scrim" tabIndex={-1} aria-hidden="true" onClick={() => closeMobileNav(true)} />}
+      <aside
+        id="app-sidebar"
+        ref={sidebarRef}
+        className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}
+        role={mobileNav ? "dialog" : undefined}
+        aria-modal={mobileNav ? true : undefined}
+        aria-label={mobileNav ? t("sidebar.navigationLabel") : undefined}
+        tabIndex={mobileNav ? -1 : undefined}
+      >
         <div className="brand">
           <div className="brand-mark"><Activity size={21} strokeWidth={2.5} /></div>
           <div className="brand-copy"><div className="brand-name">MECH<span>VERSE</span></div><div className="brand-sub">{t("sidebar.brandSubtitle")}</div></div>
-          <button className="icon-btn mobile-close" aria-label={t("sidebar.closeMenu")} onClick={() => setMobileNav(false)}><X size={18}/></button>
+          <button type="button" className="icon-btn mobile-close" aria-label={t("sidebar.closeMenu")} onClick={() => closeMobileNav(true)}><X size={18}/></button>
         </div>
 
         <div className="workspace-switch"><div className="workspace-avatar">M</div><div className="workspace-copy"><strong>{t("sidebar.workspaceName")}</strong><span>{t("sidebar.workspaceEdition")}</span></div></div>
 
-        <div className="nav-label">{t("sidebar.workspaceSection")}</div>
-        <nav className="nav-list">
-          <button className={`nav-item ${active === "Overview" ? "active" : ""}`} aria-current={active === "Overview" ? "page" : undefined} onClick={() => goTo("Overview")}><LayoutDashboard size={17}/>{t("sidebar.overview")}</button>
-          <button className={`nav-item ${active === "My Projects" ? "active" : ""}`} aria-current={active === "My Projects" ? "page" : undefined} onClick={() => goTo("My Projects")}><FolderOpen size={17}/>{t("sidebar.myProjects")}<span className="nav-count">{projects.length}</span></button>
-        </nav>
+        <div className="sidebar-nav" tabIndex={-1}>
+          <div className="nav-label">{t("sidebar.workspaceSection")}</div>
+          <nav className="nav-list">
+            <button className={`nav-item ${active === "Overview" ? "active" : ""}`} aria-current={active === "Overview" ? "page" : undefined} onClick={() => goTo("Overview")}><LayoutDashboard size={17}/>{t("sidebar.overview")}</button>
+            <button className={`nav-item ${active === "My Projects" ? "active" : ""}`} aria-current={active === "My Projects" ? "page" : undefined} onClick={() => goTo("My Projects")}><FolderOpen size={17}/>{t("sidebar.myProjects")}<span className="nav-count">{projects.length}</span></button>
+          </nav>
 
-        <div className="nav-label module-label">{t("sidebar.labsSection")}</div>
-        <nav className="nav-list">
-          {modules.map(m => <button key={m.name} className={`nav-item ${active === m.name ? "active" : ""}`} aria-current={active === m.name ? "page" : undefined} onClick={() => goTo(m.name)}><m.icon size={17}/>{m.name}{m.state === "soon" && <span className="soon-dot"/>}</button>)}
-        </nav>
+          <div className="nav-label module-label">{t("sidebar.labsSection")}</div>
+          <nav className="nav-list">
+            {modules.map(m => <button key={m.name} className={`nav-item ${active === m.name ? "active" : ""}`} aria-current={active === m.name ? "page" : undefined} onClick={() => goTo(m.name)}><m.icon size={17}/>{m.name}{m.state === "soon" && <span className="soon-dot"/>}</button>)}
+          </nav>
+        </div>
 
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>{t("sidebar.helpTitle")}</strong><p>{t("sidebar.helpBody")}</p><button onClick={() => { setMobileNav(false); setHelpOpen(true); }}>{t("sidebar.helpCta")} <ArrowUpRight size={13}/></button></div>
+          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>{t("sidebar.helpTitle")}</strong><p>{t("sidebar.helpBody")}</p><button type="button" onClick={() => { closeMobileNav(false); setHelpOpen(true); }}>{t("sidebar.helpCta")} <ArrowUpRight size={13}/></button></div>
           <button className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => goTo("Settings")}><Settings size={17}/>{t("sidebar.settings")}</button>
           <div className="user-row"><div className="user-avatar">ME</div><div className="user-copy"><strong>{t("sidebar.role")}</strong><span>{t("sidebar.plan")}</span></div><button className="icon-btn" aria-label={t("sidebar.preferences")} onClick={() => goTo("Settings")}><SlidersHorizontal size={16}/></button></div>
         </div>
       </aside>
 
-      <main className="main-area">
+      <main className="main-area" inert={mobileNav}>
         <header className="topbar">
-          <div className="topbar-left"><button className="icon-btn mobile-menu" aria-label={t("sidebar.openMenu")} onClick={() => setMobileNav(true)}><Menu size={19}/></button><div className="breadcrumb">{t("topbar.workspace")} <span>/</span> <strong>{breadcrumbLabel(active, t)}</strong></div></div>
+          <div className="topbar-left"><button type="button" ref={menuButtonRef} className="icon-btn mobile-menu" aria-label={t("sidebar.openMenu")} aria-expanded={mobileNav} aria-controls="app-sidebar" onClick={() => setMobileNav(true)}><Menu size={19}/></button><div className="breadcrumb">{t("topbar.workspace")} <span>/</span> <strong>{breadcrumbLabel(active, t)}</strong></div></div>
           <div className="topbar-actions"><LanguageToggle /><div className="system-status"><span/> {t("topbar.allSystemsOperational")}</div><div className="top-avatar">ME</div></div>
         </header>
 

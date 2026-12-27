@@ -45,6 +45,22 @@ function declarations(body: string, property: string): string[] {
   return values;
 }
 
+function balancedBlock(source: string, marker: string): string {
+  const markerIndex = source.indexOf(marker);
+  if (markerIndex < 0) return "";
+  const open = source.indexOf("{", markerIndex + marker.length);
+  if (open < 0) return "";
+  let depth = 0;
+  for (let index = open; index < source.length; index += 1) {
+    if (source[index] === "{") depth += 1;
+    if (source[index] === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(open + 1, index);
+    }
+  }
+  return "";
+}
+
 function rootTokens(): Map<string, string> {
   const declarationsText = cssNoComments.match(/:root\{([\s\S]*?)\}/)?.[1] ?? "";
   const tokens = new Map<string, string>();
@@ -296,6 +312,58 @@ describe("technical unit casing", () => {
       expect(locale, language).not.toContain("N·M");
       expect(locale, language).toMatch(/"columnMz"\s*:\s*"\[\[Mz \(N·m\)\]\]"/);
     }
+  });
+});
+
+describe("M4 shell invariants", () => {
+  it("pins the sizing tokens and the mobile topbar override", () => {
+    expect(tokens.get("--touch-target-min")).toBe("44px");
+    expect(tokens.get("--topbar-height")).toBe("67px");
+    const mobileShell = balancedBlock(cssNoComments, "@media(max-width:760px)");
+    const mobileRoot = mobileShell.match(/:root\{([^}]*)\}/)?.[1] ?? "";
+    expect(declarations(mobileRoot, "--topbar-height")).toEqual(["58px"]);
+  });
+
+  it("keeps the shell z-index ladder ordered", () => {
+    const zIndexes = (selector: string) =>
+      rules
+        .filter((rule) => rule.selector === selector)
+        .flatMap((rule) => declarations(rule.body, "z-index"));
+    expect(zIndexes(".topbar")).toEqual(["10"]);
+    expect(zIndexes(".mobile-scrim")).toEqual(["19"]);
+    expect(zIndexes(".sidebar")).toEqual(["20"]);
+    expect(zIndexes(".modal-backdrop")).toEqual(["40"]);
+    expect(zIndexes(".toast")).toEqual(["60"]);
+  });
+
+  it("keeps fixed touch targets from shrinking inside flex layouts", () => {
+    const touchBlock = balancedBlock(cssNoComments, "@media (max-width:760px), (pointer:coarse)");
+    expect(touchBlock).not.toBe("");
+    const touchRules = parseRules(touchBlock);
+    const fixedRule = touchRules.find((rule) => rule.selector.split(",").includes(".icon-btn"));
+    expect(fixedRule).toBeDefined();
+    for (const selector of [
+      ".row-action",
+      ".icon-btn",
+      ".ml-icon-action",
+      ".ml-zoom-group .ml-icon-action",
+      ".toast button",
+    ]) {
+      expect(fixedRule?.selector.split(","), selector).toContain(selector);
+    }
+    expect(declarations(fixedRule?.body ?? "", "flex-shrink")).toEqual(["0"]);
+
+    const toastAction = touchRules.find((rule) => rule.selector === ".toast .toast-action");
+    expect(declarations(toastAction?.body ?? "", "width")).toEqual(["auto"]);
+    expect(declarations(toastAction?.body ?? "", "min-width")).toEqual(["var(--touch-target-min)"]);
+  });
+
+  it("documents the M4 tokens, layering and non-shrinking targets in DESIGN.md", () => {
+    expect(design).toContain("--touch-target-min: 44px");
+    expect(design).toContain("--topbar-height: 67px");
+    expect(design).toContain("`58px` at ≤760px");
+    expect(design).toContain("topbar `10` < scrim `19` < sidebar `20` < modal `40` < toast `60`");
+    expect(design).toContain("flex-shrink: 0");
   });
 });
 

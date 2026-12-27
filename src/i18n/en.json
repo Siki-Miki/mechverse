@@ -27,6 +27,7 @@
     "plan": "Free workspace",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
+    "navigationLabel": "Navigation menu",
     "preferences": "Workspace preferences"
   },
   "breadcrumbs": {

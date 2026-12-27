@@ -27,6 +27,7 @@
     "plan": "مساحة عمل مجانية",
     "openMenu": "فتح القائمة",
     "closeMenu": "إغلاق القائمة",
+    "navigationLabel": "قائمة التنقل",
     "preferences": "تفضيلات مساحة العمل"
   },
   "breadcrumbs": {

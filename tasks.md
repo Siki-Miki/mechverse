@@ -119,27 +119,31 @@
 
 **Goal:** Make every primary control usable one-handed and by keyboard/screen reader, and keep the shell chrome reachable on long pages.
 
-### - [ ] T4.1 — Enforce ≥ 44×44 touch targets (`F6 · P1 · H4/H5`)
+### - [x] T4.1 — Enforce ≥ 44×44 touch targets (`F6 · P1 · H4/H5`)
 - **Files:** `src/styles.css` (buttons, `.row-action`, `.icon-btn`, modal actions, settings actions, language toggle), `src/App.tsx`, `SettingsPage.tsx`.
 - **Do:** Expand hit areas (padding/pseudo-elements) for project row actions (currently 25×25), menu (33), drawer close (32), nav items (41 tall), language toggle (29×21), mobile Export (43×40), modal action buttons (34–36), settings buttons (36).
 - **Done when:** At 390×844 every interactive target measures at least 44×44 CSS px hit area in a DOM audit; spacing prevents adjacent mis-taps; visual design stays compact; keyboard focus remains visible.
+- **Evidence:** Touch targets: `--touch-target-min:44px`; late `@media (max-width:760px),(pointer:coarse)` block sets real 44x44 boxes for modal/toast close/fixed icon controls (with `flex-shrink:0`), row actions, nav items, language/unit/type toggles, modal/settings/help/toast actions, inputs/selects, MechLab tool tabs/row mains/method summaries/zoom/fit/moment-add/selectable table rows; project row mobile grid `minmax(0,1fr) auto auto` + 6px action gap; shell focus-visible rings incl. inset for scroll/overflow items; coarse-pointer desktop hides mobile menu/close. Live DOM audit at 390x844 EN/AR across Overview/Projects/Settings/MechLab (forms/tabs/rows/rail/zoom/fit), Help and all confirm/modals, drawers, long toast messages: 0 visible enabled targets under 44px (min 44), 0 overlaps, no horizontal overflow (doc 390/390). Specific repros: AR reset-confirm close 44x44 (was 40.16x44), EN/AR long toast dismiss 44x44 (was 37.59–42.95x44). Desktop fine-pointer density unchanged (e.g. 30px icon buttons, 41px nav, 25px row actions). `src/designSystem.test.ts` pins touch token/topbar/z-index/touch rules. P3 residual: shrinking back ≤760 with desktop-sidebar focus drops focus to body (common responsive behavior, not a T4.1 failure).
 
-### - [ ] T4.2 — Mobile drawer: focus, Escape, ARIA, and overflow (`F7 · P1 · H3/H4`)
+### - [x] T4.2 — Mobile drawer: focus, Escape, ARIA, and overflow (`F7 · P1 · H3/H4`)
 - **Files:** `src/App.tsx` (mobileNav state, menu button around lines 465–495, Escape handler 129–143), `src/styles.css` mobile sidebar rules.
 - **Do:**
   - Add `aria-expanded` + `aria-controls` to the menu button, `aria-modal`/dialog semantics as appropriate, move focus to the drawer on open, trap Tab inside, close on Escape, and restore focus to the menu button.
   - Ensure the drawer closes via close button/scrim/navigation; compact or scroll only the nav region so the user row is not cut off (content is 927px in an 844px viewport).
 - **Done when:** Keyboard-only open/close/traverse works in EN and AR; Escape closes the drawer; focus never remains on the off-screen menu button; screen reader announces expanded state; user row fully reachable.
+- **Evidence:** Mobile drawer: menu button `aria-expanded`/`aria-controls="app-sidebar"`; aside gets `role=dialog`, `aria-modal=true`, localized label (`sidebar.navigationLabel` EN/AR) and `tabIndex=-1` only while open; scrim `tabIndex=-1`/`aria-hidden`; `<main inert>` while open; focus moves to close button on open, Tab/Shift+Tab trapped and wraps via pure `trapTabTarget` (`src/lib/focusTrap.ts` + 6 tests; `.sidebar-nav tabIndex=-1` avoids scroll-container bounce); Escape/close/scrim/nav/hash-close restore focus to menu; Help CTA transfers focus to Help modal; resize to desktop closes, strips dialog semantics/scrim/inert and hands focus to visible desktop nav. Closed drawer `visibility:hidden` (not tabbable); only `.sidebar-nav` scrolls, bottom user row/Settings/Help pinned visible at 390x844 (user row bottom 832/844) incl. AR; RTL mirrors correctly. Live keyboard-only EN/AR verified open/close/traverse/wrap/Escape; 0 console errors. P3 residuals: shrink-back focus to body when closed; no component-level drawer tests (no DOM test library).
 
-### - [ ] T4.3 — Fit the desktop sidebar at 1440×900 (`F10 · P2 · H8`)
+### - [x] T4.3 — Fit the desktop sidebar at 1440×900 (`F10 · P2 · H8`)
 - **Files:** `src/styles.css` sidebar/brand/nav/help-card/bottom rules (lines ~5, 541–543).
 - **Do:** Tighten vertical spacing or pin the help/user block so the sidebar does not scroll or clip the “Engineer / Free workspace” row at 900px height; avoid visible internal scrollbar on default desktop.
 - **Done when:** At 1440×900 no sidebar vertical scrollbar appears and the full user row + Settings/Help CTA are visible; at smaller heights the sidebar scrolls cleanly without clipping focus targets.
+- **Evidence:** Sidebar fit: desktop `min-width:761px` tuning + flex `.sidebar-nav` scroll region; at 1440x900 EN `.sidebar` 900/900, `.sidebar-nav` 492/492, AR 900/900 and 490/490, user row bottom 888, Settings/Help CTA visible, no internal scrollbar, no horizontal overflow. At 1440x700 EN/AR outer fits 700/700 and nav scrolls internally with user row visible; at 1440x560 (`max-height:600px` fallback) sidebar becomes single outer scroll container (`.sidebar-nav` overflow visible, sidebar content 823–829px) and scrolling reveals full user row/Settings/Help. Desktop nav density unchanged; `pnpm.cmd test` 496/496; build passed; engine diff empty.
 
-### - [ ] T4.4 — Keep the topbar reachable on long pages (`F25 · P3 · H1`)
+### - [x] T4.4 — Keep the topbar reachable on long pages (`F25 · P3 · H1`)
 - **Files:** `src/styles.css` (`.topbar`), `src/App.tsx`.
 - **Do:** Make the topbar sticky or provide a compact sticky control row so breadcrumb, language toggle, and status remain reachable while scrolled deep into MechLab/Settings; ensure it does not cover content or break mobile drawer layering.
 - **Done when:** Scrolled to 50% and 100% of a long page, language switching and breadcrumb remain accessible from the topbar in EN/AR at both viewports; no overlap with page content or drawer/z-index issues.
+- **Evidence:** Sticky topbar: `--topbar-height:67px` (58px ≤760), `.topbar{position:sticky;top:0;z-index:10}` opaque `--color-topbar-ink` + border, no blur/shadow; layer order topbar 10 < scrim 19 < sidebar 20 < modal 40 < toast 60 (verified live via computed z-index + elementFromPoint); `html{scroll-padding-top:calc(var(--topbar-height)+12px)}` and `.main-area` focusables `scroll-margin-top` (70px mobile / 79px desktop) keep focus below topbar. Live EN/AR at 50%/100% scroll on long pages (MechLab scrollY up to 1566 desktop / 2472 mobile): topbar top=0, breadcrumb + language toggle visible/hit-testable, real language switch works at depth with scroll retained, no page overflow, drawer opens above topbar and modals/toasts above it; mobile topbar 58px with 96x50 language group + 44x44 menu fits. `pnpm.cmd test` 496/496; build passed; engine diff empty.
 
 ---
 
