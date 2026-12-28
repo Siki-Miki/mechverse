@@ -483,7 +483,7 @@
     },
     "forceList": {
       "title": "Force system",
-      "countAria": "{{count}} forces",
+      "countAria": "Forces ({{count}})",
       "emptyTitle": "No forces defined yet.",
       "emptyHint": "Add a force above or load an example system.",
       "at": "at",
@@ -499,7 +499,7 @@
     },
     "supportList": {
       "title": "Supports",
-      "countAria": "{{count}} supports",
+      "countAria": "Supports ({{count}})",
       "emptyTitle": "No supports defined yet.",
       "emptyHint": "Add a pin, roller or fixed support above to calculate reactions.",
       "surfaceSuffix": " · surface [[{{angle}}°]]",
@@ -546,7 +546,7 @@
     },
     "distributedList": {
       "title": "Distributed loads",
-      "countAria": "{{count}} distributed loads",
+      "countAria": "Distributed loads ({{count}})",
       "emptyTitle": "No distributed loads defined yet.",
       "emptyHint": "Add a load above to represent a line load along the beam.",
       "currentlyEditing": "Currently editing",
@@ -572,9 +572,10 @@
     },
     "moments": {
       "title": "Applied moments",
-      "countAria": "{{count}} applied moments",
+      "countAria": "Applied moments ({{count}})",
       "formAria": "Add applied moment",
-      "magnitudeLabel": "Applied moment magnitude in newton-metres",
+      "magnitudeLabel": "Moment magnitude",
+      "unitAria": "Moment magnitude unit",
       "magnitudePlaceholder": "e.g. [[{{value}}]]",
       "senseAria": "Moment sense",
       "ccwTitle": "Counterclockwise (positive)",
@@ -755,7 +756,8 @@
       "warning": {
         "noSupports": "No supports are defined, so the body has no reaction constraints.",
         "rank": "[[Rank(A) = {{rank}} < 3]]: the supports cannot resist every rigid-body motion. The configuration is unstable even if the current loads happen to balance.",
-        "indeterminate": "[[{{redundancy}}]] redundant reactions: statics alone cannot determine a unique reaction distribution.",
+        "indeterminateOne": "[[1]] redundant reaction: statics alone cannot determine a unique reaction distribution.",
+        "indeterminateOther": "[[{{redundancy}}]] redundant reactions: statics alone cannot determine a unique reaction distribution.",
         "inconsistent": "The applied loads lie outside the space of loads these supports can equilibrate. No reaction values are reported.",
         "nonUniqueUnstable": "The equilibrium equations have infinitely many reaction solutions for these loads, so no unique reactions are reported.",
         "rollerPull": "Roller [[{{letter}}]] would need to pull with [[{{force}}]]; a physical roller can only push."
@@ -777,7 +779,7 @@
         "statusNonUnique": "consistent but rank-deficient (infinitely many solutions)",
         "noSupports": "No supports are defined: no reaction constraints exist and the rigid body is unsupported (unstable).",
         "reactions": "Solved reactions: [[{{reactions}}]].",
-        "distributedLoads": "Distributed loads: [[{{count}}]] load(s) are represented in the equations by their equivalent resultants at [[(x̄, 0)]].",
+        "distributedLoads": "Distributed loads: [[{{count}}]], each represented in the equations by its equivalent resultant at [[(x̄, 0)]].",
         "verification": "Verification: [[ΣFx = {{fx}} N]], [[ΣFy = {{fy}} N]], [[ΣMz = {{mz}} N·m]] → {{result}}.",
         "verified": "equilibrium verified",
         "outsideTolerance": "outside tolerance"
@@ -803,7 +805,7 @@
         "awaiting": "Awaiting forces",
         "determinateSolved": "Equilibrium · statically determinate · reactions solved",
         "determinate": "Equilibrium · statically determinate",
-        "indeterminate": "Statically indeterminate · [[{{redundancy}}]] redundant · no unique reactions",
+        "indeterminate": "Statically indeterminate · redundancy [[{{redundancy}}]] · no unique reactions",
         "unstableWithReactions": "Unstable structure · reactions shown for current loads only",
         "unstableNoReactions": "Unstable structure · no unique reactions",
         "unsolvable": "Unsolvable · no reaction set satisfies equilibrium",
@@ -825,13 +827,15 @@
       "senseCw": "CW",
       "summary": {
         "noForces": "Force diagram. No forces defined yet.",
-        "zeroResultant": "Force diagram with [[{{count}}]] forces. The resultant force is zero. Moment about the origin is [[{{moment}} N·m]].",
-        "general": "Force diagram with [[{{count}}]] forces. Resultant magnitude [[{{force}}]], direction [[{{angle}}°]] counterclockwise from the positive [[x]] axis. Moment about the origin [[{{moment}} N·m]].",
+        "zeroResultantOne": "Force diagram with [[1]] force. The resultant force is zero. Moment about the origin is [[{{moment}} N·m]].",
+        "zeroResultantOther": "Force diagram with [[{{count}}]] forces. The resultant force is zero. Moment about the origin is [[{{moment}} N·m]].",
+        "generalOne": "Force diagram with [[1]] force. Resultant magnitude [[{{force}}]], direction [[{{angle}}°]] counterclockwise from the positive [[x]] axis. Moment about the origin [[{{moment}} N·m]].",
+        "generalOther": "Force diagram with [[{{count}}]] forces. Resultant magnitude [[{{force}}]], direction [[{{angle}}°]] counterclockwise from the positive [[x]] axis. Moment about the origin [[{{moment}} N·m]].",
         "momentSingle": "[[1]] applied free moment acts on the rigid body.",
         "momentPlural": "[[{{count}}]] applied free moments act on the rigid body.",
         "distributedSingle": "Includes [[1]] distributed load represented by its equivalent resultant.",
         "distributedPlural": "Includes [[{{count}}]] distributed loads represented by their equivalent resultants.",
-        "supportClassification": "[[{{count}}]] supports; structural classification: {{classification}}.",
+        "supportClassification": "Supports: [[{{count}}]]; structural classification: {{classification}}.",
         "reactionsSolved": "Reactions solved for the current loads.",
         "noReactions": "No reaction forces are present.",
         "noUnique": "No unique reaction set is available."

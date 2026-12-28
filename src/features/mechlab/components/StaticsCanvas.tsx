@@ -7,7 +7,12 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Crosshair, Scan, ZoomIn, ZoomOut } from "lucide-react";
-import { useI18n, type Translate, type TranslationKey } from "../../../i18n/I18nContext";
+import {
+  selectCountKey,
+  useI18n,
+  type Translate,
+  type TranslationKey,
+} from "../../../i18n/I18nContext";
 import {
   degreesToRadians,
   normalizeDegrees,
@@ -94,7 +99,7 @@ const SUMMARY_CLASSIFICATION_KEYS: Record<
   unsolvable: "mechlab.equilibrium.classification.unsolvable.label",
 };
 
-function buildSummary(
+export function buildSummary(
   analysis: StaticsResult,
   forceCount: number,
   distributedCount: number,
@@ -108,16 +113,30 @@ function buildSummary(
     loadCount === 0
       ? t("mechlab.canvas.summary.noForces")
       : analysis.isZeroResultant
-        ? t("mechlab.canvas.summary.zeroResultant", {
-            count: loadCount,
-            moment: formatNumber(analysis.momentAboutOrigin, 2),
-          })
-        : t("mechlab.canvas.summary.general", {
-            count: loadCount,
-            force: formatForceAuto(analysis.resultantMagnitude),
-            angle: formatNumber(analysis.resultantDirectionDeg ?? 0, 1),
-            moment: formatNumber(analysis.momentAboutOrigin, 2),
-          });
+        ? t(
+            selectCountKey(
+              loadCount,
+              "mechlab.canvas.summary.zeroResultantOne",
+              "mechlab.canvas.summary.zeroResultantOther",
+            ),
+            {
+              count: loadCount,
+              moment: formatNumber(analysis.momentAboutOrigin, 2),
+            },
+          )
+        : t(
+            selectCountKey(
+              loadCount,
+              "mechlab.canvas.summary.generalOne",
+              "mechlab.canvas.summary.generalOther",
+            ),
+            {
+              count: loadCount,
+              force: formatForceAuto(analysis.resultantMagnitude),
+              angle: formatNumber(analysis.resultantDirectionDeg ?? 0, 1),
+              moment: formatNumber(analysis.momentAboutOrigin, 2),
+            },
+          );
   const momentNote =
     momentCount > 0
       ? ` ${
@@ -582,11 +601,11 @@ export function StaticsCanvas({
           </span>
           <div>
             <div className="section-kicker">{t("mechlab.canvas.kicker")}</div>
-            <h3 id="ml-canvas-heading">
+            <h2 id="ml-canvas-heading">
               {supports.length > 0
                 ? t("mechlab.canvas.headingWithSupports")
                 : t("mechlab.canvas.headingForces")}
-            </h3>
+            </h2>
           </div>
         </div>
         <div className="ml-canvas-controls">

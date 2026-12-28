@@ -229,30 +229,35 @@
 
 **Goal:** Close the remaining small correctness/consistency issues so the engineering workspace reads as trustworthy.
 
-### - [ ] T7.1 — Single-line tools tabs with aligned count badges (`F16 · P2 · H8/H4`)
+### - [x] T7.1 — Single-line tools tabs with aligned count badges (`F16 · P2 · H8/H4`)
 - **Files:** `ToolsPanel.tsx` tab strip, `src/styles.css` `.ml-tabs` rules, `en.json`/`ar.json`.
 - **Do:** Prevent “Supports & moments 0” from wrapping with an orphan count badge; shorten labels or use flexible nowrap tabs/badges with enough width; verify Arabic labels too.
 - **Done when:** All three tabs and badges stay on one line at 390×844 and 1440×900 with EN/AR text; active state remains clear.
+- **Evidence:** `.ml-tool-tabs` grid columns `auto minmax(0,1fr) auto`, `.ml-tool-tab`/label `white-space:nowrap; flex-wrap:nowrap`, count badge `flex-shrink:0; white-space:nowrap`; ≤520px tab gap/padding tightened while keeping `--font-size-label` ≥12px; tab copy unchanged in EN/AR. QA (EN/AR × 1440×900/390×844, isolated headless Brave): 3/3 labels single-line (label rect 1 line, `scrollH-clientH ≤ 1px`, badge vertically aligned ≤0.01px off, badge gap 4px); mobile tab widths EN 64.8/186.7/92.6 inside 356px tablist, AR 59.9/188.1/96.0; active state/panels correct; focus ring 2px solid reachable via Tab.
 
-### - [ ] T7.2 — Correct pluralization in EN/AR (`F21 · P3 · H4`)
+### - [x] T7.2 — Correct pluralization in EN/AR (`F21 · P3 · H4`)
 - **Files:** `en.json` around lines 661, 723; `ar.json`; i18n helpers and `I18nContext.test.ts`.
 - **Do:** Fix “1 redundant reactions” and audit nearby count strings for singular/plural rules; use i18next plural keys or explicit count handling for both languages.
 - **Done when:** UI shows “1 redundant reaction” vs “2 redundant reactions” (and natural Arabic equivalents); tests cover 0/1/2.
+- **Evidence:** Added exported `selectCountKey(count, one, other)` in `I18nContext.tsx` (1 → one, else other); used it for indeterminate warning (`mechlab.equilibrium.warning.indeterminateOne/Other`) in `mechlabI18n.ts` and for `StaticsCanvas.buildSummary` summary strings (`zeroResultantOne/Other`, `generalOne/Other`); removed old `warning.indeterminate`, `summary.zeroResultant`, `summary.general` from both dictionaries. Made nearby count strings count-neutral in EN/AR: `canvas.summary.supportClassification`, `equilibrium.solution.distributedLoads`, `canvas.status.indeterminate`, and four list aria-labels (`Forces ({{count}})` etc.). Tests added: `I18nContext.test.ts` (`selectCountKey` 0/1/2 + EN/AR singular/plural translations + balanced `[[`/`]]` markers), `mechlabI18n.test.ts` (localizeWarnings redundancy 1 vs 2 selects singular/plural via real engine warning input; buildSummary One/Other at 1/2/0 forces). QA: cleared workspace: 1 force → `Forces (1)`/`القوى (1)` summary “with 1 force”, 2 forces → plural; redundancy 1 (supports 3) warning EN “1 redundant reaction…”/AR “رد فعل زائد واحد 1: …”, redundancy 2 (supports 4) EN “2 redundant reactions…”/AR “عدد ردود الفعل الزائدة: 2؛ …”; no “1 redundant reactions”, no raw `[[`/keys. `pnpm.cmd test` 543/543 across 22 files; build passed.
 
-### - [ ] T7.3 — `kN·m` option for applied moments (`F22 · P3 · H4`)
+### - [x] T7.3 — `kN·m` option for applied moments (`F22 · P3 · H4`)
 - **Files:** `ToolsPanel.tsx` / `MomentControls.tsx`, moment input state/format helpers + tests if present, `en.json`/`ar.json`, `styles.css`.
 - **Do:** Add an `N·m | kN·m` segmented control for applied moments matching the force N/kN pattern, converting correctly to base N·m internally; keep labels/announcements accessible.
 - **Done when:** Entering 4.5 kN·m produces the same solver result as 4500 N·m; switching units preserves value intent; validation/tests cover conversion; EN/AR verified.
+- **Evidence:** New `src/features/mechlab/lib/momentDraft.ts` (+`momentDraft.test.ts`, 8 tests): `MomentUnit = "N·m" | "kN·m"`, `parseMomentDraft` (reuses parseDraftNumber; empty/nan/≤0/range after ×1000 conversion vs `MAX_MOMENT_NM`), `convertMomentDraftUnit` (×1000/÷1000 with `formatDraftNumber`, preserves blank/invalid text, same-unit no-op). `MomentControls.tsx`: draft state, visible `.ml-label-row` with label (`mechlab.moments.magnitudeLabel` updated EN “Moment magnitude”/AR “مقدار العزم”) + `.ml-unit-toggle` `role="group"` `aria-label` from new `mechlab.moments.unitAria` with `aria-pressed` buttons, dynamic placeholder (4.5 kN·m / 4000 N·m), fixed N·m affix removed and `.ml-moment-unit` CSS removed, sense preserved, list display unchanged. QA EN/AR × both viewports: 4.5 kN·m ↔ 4500 N·m conversion and round-trip, blank stays blank, invalid `abc`/`0`/`-1` show localized error + `aria-invalid` and add nothing; adding 4.5 kN·m shows `M1 4.500 kN·m CCW +`, reactions identical to 4500 N·m (`Rx 0.00 N`, `Ry +14,750.00 N`, `Rn +15,250.00 N`); after add input cleared and selected unit retained; no overlap/clipping in EN/AR at 390/1440.
 
-### - [ ] T7.4 — One primary action in Supports & moments tab (`F23 · P3 · H8`)
+### - [x] T7.4 — One primary action in Supports & moments tab (`F23 · P3 · H8`)
 - **Files:** `ToolsPanel.tsx`, `SupportForm.tsx`, `MomentControls.tsx`, `styles.css`.
 - **Do:** De-emphasize one of the two filled primary buttons (“Add support” / “Add moment”): use outline/secondary or segmented sub-modes so only one primary action claims attention at a time.
 - **Done when:** At both viewports/EN/AR only one filled primary action is visible in that tab; both “Add” actions remain reachable and clearly labeled.
+- **Evidence:** Moment Add button in `MomentControls.tsx` changed `primary-btn` → `outline-btn ml-btn ml-moment-add`; `SupportForm` unchanged as the single filled primary (`Add support`, or `Done` in edit mode); `.ml-moment-add` sizing/focus/touch rules retained; `.outline-btn` cascade wins so no visual-primary styling remains. QA EN/AR × both viewports, add and edit-support modes: exactly 1 visible `.primary-btn` page-wide (`Add support`/`إضافة مسند`, edit `Done`/`تم`); moment Add visible, enabled, keyboard-reachable, aria-label `Add applied moment`/`إضافة عزم مطبق`, classes `outline-btn ml-btn ml-moment-add`.
 
-### - [ ] T7.5 — Valid heading outline (`F26 · P3 · H4`)
+### - [x] T7.5 — Valid heading outline (`F26 · P3 · H4`)
 - **Files:** `src/App.tsx` page headers, `SettingsPage.tsx`, MechLab page headers (`MechLabWorkspace.tsx`, panels), `styles.css` heading styles if needed.
 - **Do:** Replace h3 section headings that follow h1 directly with appropriate h2 (or adjust styling so semantic levels stay sequential); audit modal titles and sections.
 - **Done when:** Projects, MechLab, Settings, and placeholder pages have sequential heading levels (h1 → h2 → h3) with no visual regression; screen-reader heading navigation is coherent.
+- **Evidence:** Heading levels raised for sequential outlines and matching CSS selectors renamed with no declaration changes (`.section-heading h2`, `.module-card h3`, `.modal-head h2`, `.onboarding-card h2`, `.settings-card h2`, `.ml-panel-head h2`, `.ml-canvas-title h2`, plus RTL `:is()` list). Changed: App module card h4→h3, onboarding h3→h2, Overview labs/projects section headings h3→h2, 6 modal titles h3→h2; SettingsPage 3 card titles h3→h2; MechLab panel titles in ToolsPanel/StaticsCanvas/ResultsPanel/EquilibriumPanel h3→h2. QA EN/AR × both viewports: 0 heading-level jumps on Overview (`h1→h2→h2→h3×12→h2`), My Projects, Settings (`h1→h2×3`), MaterialLab placeholder, MechLab (`h1→h2×4`); create/edit/help modal titles are h2 at 20px; visual sizes consistent (section h2 18px, module h3 14.5px, settings h2 16px, panel h2 14px, canvas h2 13.5px); no visual regression in screenshots.
 
 ---
 

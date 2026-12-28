@@ -1,14 +1,18 @@
 import { useId, useState, type FormEvent } from "react";
 import { Plus, RotateCcw, RotateCw, Trash2, TriangleAlert } from "lucide-react";
 import { useI18n, type TranslationKey } from "../../../i18n/I18nContext";
-import {
-  MAX_MOMENT_NM,
-  type AppliedMoment,
-  type AppliedMomentSpec,
-} from "../engine/equilibrium";
+import { type AppliedMoment, type AppliedMomentSpec } from "../engine/equilibrium";
 import { MAX_APPLIED_MOMENTS } from "../hooks/useMechLabWorkspace";
-import { parseDraftNumber } from "../lib/forceDraft";
 import { formatNumber } from "../lib/format";
+import {
+  convertMomentDraftUnit,
+  emptyMomentDraft,
+  MOMENT_UNITS,
+  parseMomentDraft,
+  type MomentDraft,
+  type MomentDraftError,
+  type MomentUnit,
+} from "../lib/momentDraft";
 import { bidiIsolate, IsolatedText, Ltr, renderIsolationMarkers } from "./Ltr";
 
 interface MomentControlsProps {
@@ -18,6 +22,13 @@ interface MomentControlsProps {
   /** True when the workspace already holds the maximum applied moments. */
   limitReached?: boolean;
 }
+
+const MOMENT_DRAFT_ERROR_KEYS: Record<MomentDraftError, TranslationKey> = {
+  empty: "mechlab.moments.errorEmpty",
+  nan: "mechlab.moments.errorNan",
+  notPositive: "mechlab.moments.errorNotPositive",
+  range: "mechlab.moments.errorRange",
+};
 
 function formatMomentValue(magnitudeNm: number): string {
   const magnitude = Math.abs(magnitudeNm);
@@ -36,33 +47,24 @@ export function MomentControls({
 }: MomentControlsProps) {
   const { t } = useI18n();
   const id = useId();
-  const [magnitude, setMagnitude] = useState("");
+  const [draft, setDraft] = useState<MomentDraft>(emptyMomentDraft("N·m"));
   const [sense, setSense] = useState<"ccw" | "cw">("ccw");
   const [error, setError] = useState<TranslationKey | null>(null);
 
+  const handleUnitChange = (unit: MomentUnit) => {
+    setDraft((previous) => convertMomentDraftUnit(previous, unit));
+    if (error) setError(null);
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (limitReached) {
-      setError("mechlab.moments.limitWarning");
+    const result = parseMomentDraft(draft);
+    if ("error" in result) {
+      setError(MOMENT_DRAFT_ERROR_KEYS[result.error]);
       return;
     }
-    const parsed = parseDraftNumber(magnitude);
-    if (parsed === null) {
-      setError(
-        magnitude.trim() === "" ? "mechlab.moments.errorEmpty" : "mechlab.moments.errorNan",
-      );
-      return;
-    }
-    if (parsed <= 0) {
-      setError("mechlab.moments.errorNotPositive");
-      return;
-    }
-    if (parsed > MAX_MOMENT_NM) {
-      setError("mechlab.moments.errorRange");
-      return;
-    }
-    onAdd({ magnitudeNm: sense === "ccw" ? parsed : -parsed });
-    setMagnitude("");
+    onAdd({ magnitudeNm: sense === "ccw" ? result.magnitudeNm : -result.magnitudeNm });
+    setDraft(emptyMomentDraft(draft.unit));
     setError(null);
   };
 
@@ -86,29 +88,47 @@ export function MomentControls({
       >
         <div className="ml-moment-row">
           <div className="ml-moment-input-wrap">
-            <label className="ml-sr-only" htmlFor={`${id}-magnitude`}>
-              {t("mechlab.moments.magnitudeLabel")}
-            </label>
+            <div className="ml-label-row">
+              <label htmlFor={`${id}-magnitude`}>
+                {t("mechlab.moments.magnitudeLabel")}
+              </label>
+              <div
+                className="ml-unit-toggle"
+                role="group"
+                aria-label={t("mechlab.moments.unitAria")}
+              >
+                {MOMENT_UNITS.map((unit) => (
+                  <button
+                    key={unit}
+                    type="button"
+                    className={`ml-unit-option ${draft.unit === unit ? "is-active" : ""}`}
+                    aria-pressed={draft.unit === unit}
+                    onClick={() => handleUnitChange(unit)}
+                  >
+                    {unit}
+                  </button>
+                ))}
+              </div>
+            </div>
             <input
               id={`${id}-magnitude`}
               className={`ml-input ${error ? "is-invalid" : ""}`}
-              value={magnitude}
+              value={draft.magnitude}
               onChange={(event) => {
-                setMagnitude(event.target.value);
+                setDraft((previous) => ({ ...previous, magnitude: event.target.value }));
                 if (error) setError(null);
               }}
               inputMode="decimal"
               placeholder={renderIsolationMarkers(
-                t("mechlab.moments.magnitudePlaceholder", { value: "4000" }),
+                t("mechlab.moments.magnitudePlaceholder", {
+                  value: draft.unit === "kN·m" ? "4.5" : "4000",
+                }),
               )}
               autoComplete="off"
               spellCheck={false}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? `${id}-error` : undefined}
             />
-            <span className="ml-affix ml-moment-unit" aria-hidden="true" dir="ltr">
-              N·m
-            </span>
           </div>
           <div
             className="ml-unit-toggle"
@@ -138,7 +158,7 @@ export function MomentControls({
           </div>
           <button
             type="submit"
-            className="primary-btn ml-btn ml-moment-add"
+            className="outline-btn ml-btn ml-moment-add"
             aria-label={t("mechlab.moments.addAria")}
             disabled={limitReached}
           >

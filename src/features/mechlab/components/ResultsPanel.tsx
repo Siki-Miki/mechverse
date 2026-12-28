@@ -145,7 +145,7 @@ export function ResultsPanel({
               <Sigma size={12} />
               {t("mechlab.results.kicker")}
             </div>
-            <h3 id="ml-results-heading">{t("mechlab.results.heading")}</h3>
+            <h2 id="ml-results-heading">{t("mechlab.results.heading")}</h2>
           </div>
           <span className="ml-badge">{t("mechlab.common.live")}</span>
         </header>

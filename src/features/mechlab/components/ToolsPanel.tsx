@@ -211,7 +211,7 @@ export function ToolsPanel({
             <SlidersHorizontal size={12} />
             {kicker}
           </div>
-          <h3 id="ml-tools-heading">{heading}</h3>
+          <h2 id="ml-tools-heading">{heading}</h2>
         </div>
         {liveEditing ? (
           <span className="ml-badge is-live">

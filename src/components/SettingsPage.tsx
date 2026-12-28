@@ -51,7 +51,7 @@ export default function SettingsPage({
 
       <div className="settings-stack">
         <section className="settings-card">
-          <h3>{t("settings.language.title")}</h3>
+          <h2>{t("settings.language.title")}</h2>
           <p>{t("settings.language.description")}</p>
           <div className="settings-row">
             <span>{t("topbar.language")}</span>
@@ -60,7 +60,7 @@ export default function SettingsPage({
         </section>
 
         <section className="settings-card">
-          <h3>{t("settings.data.title")}</h3>
+          <h2>{t("settings.data.title")}</h2>
           <p>{t("settings.data.description")}</p>
           <div className="settings-row">
             <span>{t("settings.data.count", { count: projectCount })}</span>
@@ -89,7 +89,7 @@ export default function SettingsPage({
         </section>
 
         <section className="settings-card">
-          <h3>{t("settings.about.title")}</h3>
+          <h2>{t("settings.about.title")}</h2>
           <div className="settings-row">
             <span>{t("settings.about.storageLabel")}</span>
             <strong dir="ltr">{t("settings.about.storageValue")}</strong>

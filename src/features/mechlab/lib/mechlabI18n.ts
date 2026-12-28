@@ -5,7 +5,11 @@ import type {
 } from "../engine/equilibrium";
 import { supportLetter } from "../engine/equilibrium";
 import type { DistributedLoadKind } from "../engine/distributedLoads";
-import type { Translate, TranslationKey } from "../../../i18n/I18nContext";
+import {
+  selectCountKey,
+  type Translate,
+  type TranslationKey,
+} from "../../../i18n/I18nContext";
 
 const SUPPORT_TYPE_KEYS: Record<SupportType, TranslationKey> = {
   pin: "mechlab.supportTypes.pin",
@@ -117,7 +121,14 @@ export function localizeWarnings(warnings: readonly string[], equilibrium: Equil
       return t("mechlab.equilibrium.warning.rank", { rank: equilibrium.rank });
     }
     if (warning.includes("redundant reaction") && warning.includes("statics alone")) {
-      return t("mechlab.equilibrium.warning.indeterminate", { redundancy: equilibrium.redundancy });
+      return t(
+        selectCountKey(
+          equilibrium.redundancy,
+          "mechlab.equilibrium.warning.indeterminateOne",
+          "mechlab.equilibrium.warning.indeterminateOther",
+        ),
+        { redundancy: equilibrium.redundancy },
+      );
     }
     if (warning.startsWith("The applied loads lie outside the space of loads")) {
       return t("mechlab.equilibrium.warning.inconsistent");

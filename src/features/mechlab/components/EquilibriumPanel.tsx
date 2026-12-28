@@ -332,7 +332,7 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
             <Sigma size={12} />
             {t("mechlab.equilibrium.kicker")}
           </div>
-          <h3 id="ml-equilibrium-heading">{t("mechlab.equilibrium.heading")}</h3>
+          <h2 id="ml-equilibrium-heading">{t("mechlab.equilibrium.heading")}</h2>
         </div>
         <span className={`ml-badge ml-eq-head-badge is-${copy.tone}`}>{headBadgeText}</span>
       </header>
