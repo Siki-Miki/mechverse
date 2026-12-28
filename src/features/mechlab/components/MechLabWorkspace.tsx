@@ -8,11 +8,17 @@ import {
 } from "react";
 import { BookOpen, ChevronDown, FolderOpen, Save, Trash2, Workflow } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
+import type { NoticeInput } from "../../../lib/notices";
 import type { Project } from "../../../lib/projectsStorage";
 import { MAX_SUPPORTS, type AppliedMomentSpec, type SupportSpec } from "../engine/equilibrium";
 import { MAX_DISTRIBUTED_LOADS, type DistributedLoadSpec } from "../engine/distributedLoads";
 import type { ForceSpec } from "../engine/statics";
-import { MAX_APPLIED_MOMENTS, useMechLabWorkspace } from "../hooks/useMechLabWorkspace";
+import {
+  MAX_APPLIED_MOMENTS,
+  useMechLabWorkspace,
+  type ForcePatch,
+  type SupportPatch,
+} from "../hooks/useMechLabWorkspace";
 import {
   areWorkspaceSnapshotsEqual,
   serializeWorkspaceSnapshot,
@@ -36,7 +42,7 @@ export interface WorkspaceStatus {
 
 interface MechLabWorkspaceProps {
   /** Optional toast callback supplied by the application shell. */
-  onNotify?: (message: string) => void;
+  onNotify?: (notice: NoticeInput | null) => void;
   /** Project opened in MechLab, or null/undefined for the standalone workspace. */
   project?: Project | null;
   /** Persist the current workspace snapshot to the active project. */
@@ -125,13 +131,28 @@ export default function MechLabWorkspace({
     if (!project || !onSaveWorkspace) return;
     const result = onSaveWorkspace(currentSnapshot);
     if (result === "saved") {
-      onNotify?.(
-        renderIsolationMarkers(t("mechlab.project.saved", { name: project.name })),
-      );
+      onNotify?.({
+        message: renderIsolationMarkers(
+          t("mechlab.project.saved", { name: project.name }),
+        ),
+        tone: "success",
+        icon: "check",
+        scope: "workspace",
+      });
     } else if (result === "tooLarge") {
-      onNotify?.(renderIsolationMarkers(t("mechlab.project.tooLarge")));
+      onNotify?.({
+        message: renderIsolationMarkers(t("mechlab.project.tooLarge")),
+        tone: "danger",
+        icon: "alert",
+        scope: "workspace",
+      });
     } else {
-      onNotify?.(t("toasts.saveFailed"));
+      onNotify?.({
+        message: t("toasts.saveFailed"),
+        tone: "danger",
+        icon: "alert",
+        scope: "workspace",
+      });
     }
   };
 
@@ -148,45 +169,132 @@ export default function MechLabWorkspace({
   const momentLimitReached = moments.length >= MAX_APPLIED_MOMENTS;
   const distributedLimitReached = distributedLoads.length >= MAX_DISTRIBUTED_LOADS;
 
+  // Any content edit invalidates a previous clear/example Undo toast.
+  const notifyMutation = () => {
+    onNotify?.(null);
+  };
+
+  const handleUndoWorkspace = (snapshot: MechLabWorkspaceSnapshot) => {
+    if (!workspace.restoreSnapshot(snapshot)) {
+      onNotify?.({
+        message: t("toasts.undoFailed"),
+        tone: "danger",
+        icon: "alert",
+        scope: "workspace",
+      });
+      return;
+    }
+    onNotify?.({
+      message: renderIsolationMarkers(t("mechlab.workspace.toastRestored")),
+      tone: "success",
+      icon: "check",
+      scope: "workspace",
+    });
+  };
+
   const handleLoadPreset = (presetId: string) => {
     if (!presetId) return;
+    const snapshot = currentSnapshot;
     const preset = workspace.loadPreset(presetId);
     if (preset) {
       setToolsTab(preset.kind === "equilibrium" ? "supports" : "forces");
       setRailTab("answer");
       const name = renderIsolationMarkers(t(presetNameKey(preset.id)));
-      onNotify?.(renderIsolationMarkers(t("mechlab.workspace.toastLoadedExample", { name })));
+      onNotify?.({
+        message: renderIsolationMarkers(t("mechlab.workspace.toastLoadedExample", { name })),
+        tone: "info",
+        icon: "book",
+        action: {
+          label: t("common.undo"),
+          onClick: () => handleUndoWorkspace(snapshot),
+        },
+        scope: "workspace",
+      });
     }
   };
 
   const handleAddForce = (spec: ForceSpec) => {
+    notifyMutation();
     workspace.addForce(spec);
     setToolsTab("forces");
-    // A clear-confirmation toast is stale as soon as a force exists again.
-    onNotify?.("");
   };
 
   const handleAddSupport = (spec: SupportSpec) => {
+    notifyMutation();
     workspace.addSupport(spec);
     setToolsTab("supports");
-    onNotify?.("");
   };
 
   const handleAddMoment = (spec: AppliedMomentSpec) => {
+    notifyMutation();
     workspace.addMoment(spec);
-    onNotify?.("");
   };
 
   const handleAddDistributedLoad = (spec: DistributedLoadSpec) => {
+    notifyMutation();
     workspace.addDistributedLoad(spec);
     setToolsTab("distributed");
-    onNotify?.("");
+  };
+
+  const handleLiveUpdateForce = (id: string, spec: ForceSpec) => {
+    notifyMutation();
+    workspace.liveUpdateForce(id, spec);
+  };
+
+  const handleDragForce = (id: string, patch: ForcePatch) => {
+    notifyMutation();
+    workspace.dragUpdateForce(id, patch);
+  };
+
+  const handleDeleteForce = (id: string) => {
+    notifyMutation();
+    workspace.deleteForce(id);
+  };
+
+  const handleLiveUpdateSupport = (id: string, spec: SupportSpec) => {
+    notifyMutation();
+    workspace.liveUpdateSupport(id, spec);
+  };
+
+  const handleDragSupport = (id: string, patch: SupportPatch) => {
+    notifyMutation();
+    workspace.dragUpdateSupport(id, patch);
+  };
+
+  const handleDeleteSupport = (id: string) => {
+    notifyMutation();
+    workspace.deleteSupport(id);
+  };
+
+  const handleDeleteMoment = (id: string) => {
+    notifyMutation();
+    workspace.deleteMoment(id);
+  };
+
+  const handleLiveUpdateDistributedLoad = (id: string, spec: DistributedLoadSpec) => {
+    notifyMutation();
+    workspace.liveUpdateDistributedLoad(id, spec);
+  };
+
+  const handleDeleteDistributedLoad = (id: string) => {
+    notifyMutation();
+    workspace.deleteDistributedLoad(id);
   };
 
   const handleClear = () => {
     if (!hasContent) return;
+    const snapshot = currentSnapshot;
     workspace.clearAll();
-    onNotify?.(renderIsolationMarkers(t("mechlab.workspace.toastCleared")));
+    onNotify?.({
+      message: renderIsolationMarkers(t("mechlab.workspace.toastCleared")),
+      tone: "neutral",
+      icon: "trash",
+      action: {
+        label: t("common.undo"),
+        onClick: () => handleUndoWorkspace(snapshot),
+      },
+      scope: "workspace",
+    });
   };
 
   const { selectForce, selectSupport, selectDistributedLoad } = workspace;
@@ -295,7 +403,7 @@ export default function MechLabWorkspace({
 
           <button
             type="button"
-            className="outline-btn ml-clear-btn"
+            className="outline-btn danger-btn ml-clear-btn"
             onClick={handleClear}
             disabled={!hasContent}
             title={
@@ -369,8 +477,8 @@ export default function MechLabWorkspace({
           onSelect={handleSelectForce}
           onSelectSupport={handleSelectSupport}
           onSelectDistributed={handleSelectDistributed}
-          onDragForce={workspace.dragUpdateForce}
-          onDragSupport={workspace.dragUpdateSupport}
+          onDragForce={handleDragForce}
+          onDragSupport={handleDragSupport}
         />
 
         <div className="ml-rail">
@@ -469,27 +577,27 @@ export default function MechLabWorkspace({
             editingSupportId={editingSupportId}
             editingDistributedId={editingDistributedId}
             onAdd={handleAddForce}
-            onLiveUpdate={workspace.liveUpdateForce}
+            onLiveUpdate={handleLiveUpdateForce}
             onFinishEdit={workspace.finishEdit}
             onCancelEdit={workspace.cancelEdit}
             onStartEdit={workspace.startEdit}
-            onDelete={workspace.deleteForce}
+            onDelete={handleDeleteForce}
             onSelect={handleSelectForce}
             onAddSupport={handleAddSupport}
-            onLiveUpdateSupport={workspace.liveUpdateSupport}
+            onLiveUpdateSupport={handleLiveUpdateSupport}
             onFinishSupportEdit={workspace.finishSupportEdit}
             onCancelSupportEdit={workspace.cancelSupportEdit}
             onStartSupportEdit={workspace.startSupportEdit}
-            onDeleteSupport={workspace.deleteSupport}
+            onDeleteSupport={handleDeleteSupport}
             onSelectSupport={handleSelectSupport}
             onAddMoment={handleAddMoment}
-            onDeleteMoment={workspace.deleteMoment}
+            onDeleteMoment={handleDeleteMoment}
             onAddDistributedLoad={handleAddDistributedLoad}
-            onLiveUpdateDistributedLoad={workspace.liveUpdateDistributedLoad}
+            onLiveUpdateDistributedLoad={handleLiveUpdateDistributedLoad}
             onFinishDistributedEdit={workspace.finishDistributedEdit}
             onCancelDistributedEdit={workspace.cancelDistributedEdit}
             onStartDistributedEdit={workspace.startDistributedEdit}
-            onDeleteDistributedLoad={workspace.deleteDistributedLoad}
+            onDeleteDistributedLoad={handleDeleteDistributedLoad}
             onSelectDistributedLoad={workspace.selectDistributedLoad}
             supportLimitReached={supportLimitReached}
             momentLimitReached={momentLimitReached}

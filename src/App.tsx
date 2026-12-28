@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, ArrowUpRight, Atom, Boxes,
-  CircleHelp, Command, Cpu, Download, FolderOpen, Gauge, LayoutDashboard,
+  Activity, ArrowUpRight, Atom, BookOpen, Boxes, Check,
+  CircleHelp, Command, Cpu, Download, FolderOpen, Gauge, Info, LayoutDashboard,
   Menu, Pencil, Plus, RotateCcw, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles,
-  Trash2, Upload, Workflow, X, Zap
+  Trash2, TriangleAlert, Upload, Workflow, X, Zap
 } from "lucide-react";
 import MechLabWorkspace, {
   type SaveWorkspaceResult,
@@ -22,12 +22,38 @@ import { DEFAULT_PAGE, parseHash, toHash } from "./lib/hashRoute";
 import { formatProjectDate } from "./lib/projectDates";
 import {
   MAX_IMPORT_BYTES, MAX_NAME_LENGTH, MAX_PROJECTS, PROJECT_STATUSES,
-  buildProjectsExport, clearBackup, loadBackup, loadProjects, parseImportedProjects,
-  projectStorageBytes, saveBackup, saveProjects,
-  type ImportErrorCode, type Project, type ProjectStatus
+  buildProjectsExport, clearBackup, clearRecovery, loadBackup, loadProjects, loadRecovery,
+  mergeDirtyWorkspaceIntoRecovery, parseImportedProjects, persistRecovery, projectStorageBytes,
+  saveBackup, saveProjects, saveRecovery, updateRecoveryProjectWorkspace,
+  type ImportErrorCode, type Project, type ProjectRecovery, type ProjectRecoveryReason,
+  type ProjectStatus
 } from "./lib/projectsStorage";
+import type { NoticeIcon, NoticeInput, NoticeTone } from "./lib/notices";
 
-type Notice = { message: string; action?: { label: string; onClick: () => void } };
+type Notice = {
+  message: string;
+  tone: NoticeTone;
+  icon: NoticeIcon;
+  action?: { label: string; onClick: () => void };
+  scope?: NoticeInput["scope"];
+};
+
+const NOTICE_ICONS: Record<NoticeIcon, typeof Info> = {
+  info: Info,
+  plus: Plus,
+  edit: Pencil,
+  trash: Trash2,
+  reset: RotateCcw,
+  upload: Upload,
+  check: Check,
+  book: BookOpen,
+  alert: TriangleAlert,
+};
+
+function NoticeGlyph({ icon }: { icon: NoticeIcon }) {
+  const Icon = NOTICE_ICONS[icon];
+  return <Icon size={16} aria-hidden="true" />;
+}
 
 type ImportFailure = ImportErrorCode | "fileTooLarge" | "unreadable";
 
@@ -108,6 +134,9 @@ export default function App() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusOnCloseRef = useRef(true);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const recoveryRef = useRef<ProjectRecovery | null>(null);
+  const restoreRecoveryRef = useRef<() => void>(() => {});
+  const recoveryHydratedRef = useRef(false);
   const [settingsConfirm, setSettingsConfirm] = useState<"clear" | "reset" | null>(null);
   const [pendingImport, setPendingImport] = useState<Project[] | null>(null);
   const [importError, setImportError] = useState<ImportFailure | null>(null);
@@ -120,6 +149,55 @@ export default function App() {
   useEffect(() => {
     setToastPaused(false);
   }, [notice]);
+
+  // Workspace toast Undo applies to the workspace being edited, so drop it when
+  // navigating or switching the active project.
+  useEffect(() => {
+    setNotice(previous => (previous?.scope === "workspace" ? null : previous));
+  }, [active, activeProjectId]);
+
+  // Notice Undo handlers are stored in state; always invoke the latest render's
+  // restoreRecovery so it sees live route, project and dirty-workspace state.
+  useEffect(() => {
+    restoreRecoveryRef.current = restoreRecovery;
+  });
+
+  // Rehydrate a persisted shell recovery snapshot once on mount (ref guards
+  // StrictMode's double effect) so Undo survives a reload. Dismissing or
+  // replacing this notice clears the storage key through the normal notice flow.
+  useEffect(() => {
+    if (recoveryHydratedRef.current) return;
+    recoveryHydratedRef.current = true;
+    if (recoveryRef.current) return;
+    const stored = loadRecovery();
+    if (!stored) return;
+    const message =
+      stored.reason === "delete"
+        ? t("toasts.deleted")
+        : stored.reason === "clear"
+          ? t("toasts.clearedAll")
+          : stored.reason === "reset"
+            ? t("toasts.resetDemo")
+            : t("toasts.imported", { count: projects.length });
+    const tone: NoticeTone =
+      stored.reason === "delete" || stored.reason === "clear" ? "neutral" : "info";
+    const icon: NoticeIcon =
+      stored.reason === "delete" || stored.reason === "clear"
+        ? "trash"
+        : stored.reason === "reset"
+          ? "reset"
+          : "upload";
+    recoveryRef.current = stored;
+    showNotice(
+      {
+        message,
+        tone,
+        icon,
+        action: { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() },
+      },
+      { keepRecovery: true },
+    );
+  }, []);
 
   // Toasts with an action (Undo) stay until dismissed so keyboard users can
   // reach them. Plain toasts auto-dismiss after 3.2s, paused while hovered or
@@ -292,7 +370,9 @@ export default function App() {
       if (guard.blocked) {
         // Keep the user on MechLab and restore its canonical URL.
         window.history.replaceState(null, "", toHash("MechLab", modules));
-        if (guard.message) notify(guard.message);
+        if (guard.message) {
+          showWorkspaceSaveFailure(guard.message);
+        }
         return;
       }
       setActive(next);
@@ -327,7 +407,7 @@ export default function App() {
         // Auto-save on leaving; cancel navigation when the workspace cannot be saved.
         const result = saveWorkspaceToProject(status.snapshot);
         if (result !== "saved") {
-          notify(
+          showWorkspaceSaveFailure(
             result === "tooLarge"
               ? t("mechlab.project.tooLarge")
               : t("toasts.saveFailed"),
@@ -343,8 +423,72 @@ export default function App() {
     if (window.location.hash !== route) window.history.pushState(null, "", route);
   }
 
-  function notify(message: string) {
-    setNotice(message ? { message } : null);
+  function clearRecoverySlot() {
+    recoveryRef.current = null;
+    clearRecovery();
+  }
+
+  function showNotice(
+    input: string | NoticeInput | null,
+    options: { keepRecovery?: boolean } = {},
+  ) {
+    if (!options.keepRecovery) clearRecoverySlot();
+    if (input === null || input === "") {
+      setNotice(null);
+      return;
+    }
+    if (typeof input === "string") {
+      if (!input) {
+        setNotice(null);
+        return;
+      }
+      setNotice({ message: input, tone: "info", icon: "info" });
+      return;
+    }
+    if (!input.message) {
+      setNotice(null);
+      return;
+    }
+    setNotice({
+      message: input.message,
+      tone: input.tone ?? "info",
+      icon: input.icon ?? "info",
+      action: input.action,
+      scope: input.scope,
+    });
+  }
+
+  function notify(input: string | NoticeInput | null) {
+    if (input === null) {
+      // Workspace content edits only clear a stale workspace toast; a shell
+      // Undo (e.g. import) stays available until dismissed or replaced.
+      setNotice(previous => (previous?.scope === "workspace" ? null : previous));
+      return;
+    }
+    showNotice(input);
+  }
+
+  // A failed workspace save can block navigation while a shell Undo is still
+  // pending; keep that recovery snapshot and offer a retry instead of clearing it.
+  function showWorkspaceSaveFailure(message: string) {
+    if (!recoveryRef.current) {
+      notify({ message, tone: "danger", icon: "alert" });
+      return;
+    }
+    showNotice(
+      {
+        message,
+        tone: "danger",
+        icon: "alert",
+        action: { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() },
+      },
+      { keepRecovery: true },
+    );
+  }
+
+  function dismissNotice() {
+    clearRecoverySlot();
+    setNotice(null);
   }
 
   function persist(next: Project[]): boolean {
@@ -352,18 +496,57 @@ export default function App() {
     return saveProjects(next);
   }
 
+  // Write-first commit for destructive, import and restore paths: state only
+  // changes once storage accepted the write.
+  function commitProjects(next: Project[]): boolean {
+    if (!saveProjects(next)) return false;
+    setProjects(next);
+    return true;
+  }
+
+  function captureRecovery(reason: ProjectRecoveryReason): ProjectRecovery {
+    const recovery: ProjectRecovery = {
+      version: 1,
+      reason,
+      projects: projects.map(project => ({ ...project })),
+      context: { activeProjectId, route: active, search },
+    };
+    recoveryRef.current = recovery;
+    // Best effort: when storage is full/blocked the in-memory Undo still works.
+    saveRecovery(recovery);
+    return recovery;
+  }
+
   function saveWorkspaceToProject(snapshot: MechLabWorkspaceSnapshot): SaveWorkspaceResult {
     if (!activeProject) return "failed";
     if (workspaceSnapshotBytes(snapshot) > MAX_WORKSPACE_SNAPSHOT_BYTES) return "tooLarge";
+    const updatedAt = new Date().toISOString();
     const next = projects.map(p =>
       p.id === activeProject.id
-        ? { ...p, workspace: snapshot, updatedAt: new Date().toISOString() }
+        ? { ...p, workspace: snapshot, updatedAt }
         : p,
     );
     // Only reflect the save in state once storage accepted it, otherwise the
     // workspace would look saved (dirty false) while the write failed.
     if (!saveProjects(next)) return "failed";
     setProjects(next);
+    // Keep a pending shell Undo in sync with this auto-save so restoring it
+    // cannot revert the project to an older workspace snapshot.
+    const updatedRecovery = updateRecoveryProjectWorkspace(
+      recoveryRef.current,
+      activeProject.id,
+      snapshot,
+      updatedAt,
+    );
+    if (updatedRecovery) {
+      if (persistRecovery(updatedRecovery)) {
+        recoveryRef.current = updatedRecovery;
+      } else {
+        // A stale persisted recovery would rehydrate the older workspace after
+        // a reload; drop both the persisted snapshot and the in-memory slot.
+        recoveryRef.current = null;
+      }
+    }
     return "saved";
   }
 
@@ -384,7 +567,11 @@ export default function App() {
     const saved = persist(next);
     setProjectName("");
     setShowCreate(false);
-    setNotice({ message: saved ? t("toasts.created") : t("toasts.saveFailed") });
+    showNotice(
+      saved
+        ? { message: t("toasts.created"), tone: "info", icon: "plus" }
+        : { message: t("toasts.saveFailed"), tone: "danger", icon: "alert" },
+    );
   }
 
   function openEdit(project: Project) {
@@ -400,18 +587,32 @@ export default function App() {
     if (!name) return;
     const saved = persist(projects.map(p => p.id === editing.id ? { ...p, name, module: editModule, status: editStatus, updatedAt: new Date().toISOString() } : p));
     setEditing(null);
-    setNotice({ message: saved ? t("toasts.updated") : t("toasts.saveFailed") });
+    showNotice(
+      saved
+        ? { message: t("toasts.updated"), tone: "info", icon: "edit" }
+        : { message: t("toasts.saveFailed"), tone: "danger", icon: "alert" },
+    );
   }
 
   function confirmDelete() {
     if (!deleting) return;
-    const next = projects.filter(p => p.id !== deleting.id);
-    const saved = persist(next);
-    if (deleting.id === activeProjectId) setActiveProjectId(null);
+    const target = deleting;
+    const next = projects.filter(p => p.id !== target.id);
+    captureRecovery("delete");
+    if (!commitProjects(next)) {
+      showNotice({ message: t("toasts.saveFailed"), tone: "danger", icon: "alert" });
+      return;
+    }
+    if (target.id === activeProjectId) setActiveProjectId(null);
     if (!next.length) setSearch("");
     setEditing(null);
     setDeleting(null);
-    setNotice({ message: saved ? t("toasts.deleted") : t("toasts.saveFailed") });
+    showNotice({
+      message: t("toasts.deleted"),
+      tone: "neutral",
+      icon: "trash",
+      action: { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() },
+    }, { keepRecovery: true });
   }
 
   function exportProjects() {
@@ -423,38 +624,56 @@ export default function App() {
   }
 
   function clearAllProjects() {
-    const saved = persist([]);
+    captureRecovery("clear");
+    if (!commitProjects([])) {
+      showNotice({ message: t("toasts.saveFailed"), tone: "danger", icon: "alert" });
+      return;
+    }
     setActiveProjectId(null);
     setSearch("");
     setSettingsConfirm(null);
     setEditing(null);
     setDeleting(null);
-    setNotice({ message: saved ? t("toasts.clearedAll") : t("toasts.saveFailed") });
+    showNotice({
+      message: t("toasts.clearedAll"),
+      tone: "neutral",
+      icon: "trash",
+      action: { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() },
+    }, { keepRecovery: true });
   }
 
   function resetDemoProjects() {
-    const saved = persist(demoProjects(t));
+    captureRecovery("reset");
+    if (!commitProjects(demoProjects(t))) {
+      showNotice({ message: t("toasts.saveFailed"), tone: "danger", icon: "alert" });
+      return;
+    }
     setActiveProjectId(null);
     setSearch("");
     setSettingsConfirm(null);
     setEditing(null);
     setDeleting(null);
-    setNotice({ message: saved ? t("toasts.resetDemo") : t("toasts.saveFailed") });
+    showNotice({
+      message: t("toasts.resetDemo"),
+      tone: "info",
+      icon: "reset",
+      action: { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() },
+    }, { keepRecovery: true });
   }
 
-  function restorePreviousProjects(messageKey: "toasts.importUndone" | "toasts.restored") {
+  function restorePreviousProjects() {
     const backup = loadBackup();
     if (!backup || backup.length === 0) {
       setHasBackup(false);
       return;
     }
-    const saved = persist(backup);
-    if (saved) {
-      clearBackup();
-      setHasBackup(false);
-    } else {
+    if (!commitProjects(backup)) {
       setHasBackup(true);
+      showNotice({ message: t("toasts.undoFailed"), tone: "danger", icon: "alert" });
+      return;
     }
+    clearBackup();
+    setHasBackup(false);
     setActiveProjectId(null);
     setSearch("");
     setEditing(null);
@@ -462,33 +681,111 @@ export default function App() {
     setShowCreate(false);
     setPendingImport(null);
     setSettingsConfirm(null);
-    setNotice({ message: saved ? t(messageKey) : t("toasts.saveFailed") });
+    showNotice({ message: t("toasts.restored"), tone: "success", icon: "check" });
+  }
+
+  function restoreRecovery() {
+    const recovery = recoveryRef.current ?? loadRecovery();
+    if (!recovery) return;
+    const isImport = recovery.reason === "import";
+    const status = workspaceStatusRef.current;
+    // A shell Undo can fire while a project-linked MechLab workspace has
+    // unsaved edits. Keep those edits by merging the live snapshot into the
+    // recovered project before the undo restores the list/route; an oversized
+    // snapshot blocks the undo instead of silently dropping the workspace.
+    const workspace =
+      active === "MechLab" && activeProject && status?.dirty
+        ? {
+            projectId: activeProject.id,
+            dirty: status.dirty,
+            snapshot: status.snapshot,
+          }
+        : null;
+    const merged = mergeDirtyWorkspaceIntoRecovery(
+      recovery.projects,
+      workspace,
+      new Date().toISOString(),
+    );
+    if (!merged.ok) {
+      // Keep the recovery slot so the user can trim the workspace and retry Undo.
+      showNotice(
+        {
+          message: t("mechlab.project.tooLarge"),
+          tone: "danger",
+          icon: "alert",
+          action: { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() },
+        },
+        { keepRecovery: true },
+      );
+      return;
+    }
+    if (!commitProjects(merged.projects)) {
+      showNotice(
+        {
+          message: t(merged.merged ? "toasts.saveFailed" : "toasts.undoFailed"),
+          tone: "danger",
+          icon: "alert",
+          action: { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() },
+        },
+        { keepRecovery: true },
+      );
+      return;
+    }
+    const restoredRoute =
+      parseHash(toHash(recovery.context.route, modules), modules) ?? DEFAULT_PAGE;
+    setActive(restoredRoute);
+    const routeHash = toHash(restoredRoute, modules);
+    if (window.location.hash !== routeHash) window.history.pushState(null, "", routeHash);
+    setActiveProjectId(recovery.context.activeProjectId);
+    setSearch(recovery.context.search);
+    setEditing(null);
+    setDeleting(null);
+    setShowCreate(false);
+    setPendingImport(null);
+    setSettingsConfirm(null);
+    setHelpOpen(false);
+    setImportError(null);
+    closeMobileNav(true);
+    if (isImport) {
+      clearBackup();
+      setHasBackup(false);
+    }
+    clearRecoverySlot();
+    showNotice({
+      message: t(isImport ? "toasts.importUndone" : "toasts.restored"),
+      tone: "success",
+      icon: "check",
+    });
   }
 
   function applyImport(next: Project[], hadProjects: boolean) {
-    let backupSaved = false;
+    const recovery = hadProjects ? captureRecovery("import") : null;
     if (hadProjects) {
-      backupSaved = saveBackup(projects);
+      const backupSaved = saveBackup(projects);
       setHasBackup(backupSaved || backupAvailable());
     } else {
       clearBackup();
       setHasBackup(false);
     }
-    const saved = persist(next);
+    if (!commitProjects(next)) {
+      showNotice({ message: t("toasts.saveFailed"), tone: "danger", icon: "alert" });
+      return;
+    }
     setActiveProjectId(null);
     setPendingImport(null);
     setSearch("");
     setEditing(null);
     setDeleting(null);
     setShowCreate(false);
-    if (!saved) {
-      setNotice({ message: t("toasts.saveFailed") });
-      return;
-    }
-    setNotice({
+    const canUndo = recovery !== null;
+    showNotice({
       message: t("toasts.imported", { count: next.length }),
-      action: backupSaved ? { label: t("common.undo"), onClick: () => restorePreviousProjects("toasts.importUndone") } : undefined
-    });
+      tone: "info",
+      icon: "upload",
+      action: canUndo
+        ? { label: t("common.undo"), onClick: () => restoreRecoveryRef.current() }
+        : undefined
+    }, { keepRecovery: canUndo });
   }
 
   async function importProjectsFile(file: File) {
@@ -678,7 +975,7 @@ export default function App() {
               onImportFile={importProjectsFile}
               onClearAll={() => setSettingsConfirm("clear")}
               onResetDemo={() => setSettingsConfirm("reset")}
-              onRestoreBackup={() => restorePreviousProjects("toasts.restored")}
+              onRestoreBackup={restorePreviousProjects}
             />
           ) : activeModule && labCapabilities ? (
             <section className="module-placeholder">
@@ -708,14 +1005,14 @@ export default function App() {
         <div className="modal-actions"><button className="outline-btn" onClick={() => {setDeleting(editing); setEditing(null);}}><Trash2 size={15}/> {t("editProject.delete")}</button><button className="outline-btn" onClick={() => setEditing(null)}>{t("editProject.cancel")}</button><button className="primary-btn" onClick={saveEdit} disabled={!editName.trim()}>{t("editProject.submit")}</button></div></div></div>}
       {deleting && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setDeleting(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="delete-project-title"><div className="modal-head"><div><div className="section-kicker">{t("deleteProject.kicker")}</div><h3 id="delete-project-title">{t("deleteProject.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setDeleting(null)}><X size={18}/></button></div>
         <div className="modal-note">{t("deleteProject.body", { name: deleting.name })}</div>
-        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setDeleting(null)}>{t("deleteProject.cancel")}</button><button className="primary-btn" onClick={confirmDelete}><Trash2 size={15}/> {t("deleteProject.submit")}</button></div></div></div>}
+        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setDeleting(null)}>{t("deleteProject.cancel")}</button><button className="danger-btn" onClick={confirmDelete}><Trash2 size={15}/> {t("deleteProject.submit")}</button></div></div></div>}
       {settingsDialog && settingsConfirm && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setSettingsConfirm(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="settings-confirm-title"><div className="modal-head"><div><div className="section-kicker">{settingsDialog.kicker}</div><h3 id="settings-confirm-title">{settingsDialog.title}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setSettingsConfirm(null)}><X size={18}/></button></div>
         <div className="modal-note">{settingsDialog.body}</div>
-        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setSettingsConfirm(null)}>{t("settingsConfirm.cancel")}</button><button className="primary-btn" onClick={settingsDialog.confirm}>{settingsDialog.icon} {settingsDialog.submit}</button></div></div></div>}
+        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setSettingsConfirm(null)}>{t("settingsConfirm.cancel")}</button>{settingsConfirm === "clear" && <button className="outline-btn" onClick={exportProjects}><Download size={15}/> {t("settingsConfirm.clear.exportFirst")}</button>}<button className="danger-btn" onClick={settingsDialog.confirm}>{settingsDialog.icon} {settingsDialog.submit}</button></div></div></div>}
       {pendingImport && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setPendingImport(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="import-projects-title"><div className="modal-head"><div><div className="section-kicker">{t("settingsConfirm.import.kicker")}</div><h3 id="import-projects-title">{t("settingsConfirm.import.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setPendingImport(null)}><X size={18}/></button></div>
         <div className="modal-note">{t("settingsConfirm.import.body", { incoming: pendingImport.length })} {t("settingsConfirm.import.replace", { current: projects.length })}</div>
         <div className="modal-note">{t("settingsConfirm.import.note")}</div>
-        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setPendingImport(null)}>{t("settingsConfirm.cancel")}</button><button className="primary-btn" onClick={() => applyImport(pendingImport, projects.length > 0)}><Upload size={15}/> {t("settingsConfirm.import.submit")}</button></div></div></div>}
+        <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setPendingImport(null)}>{t("settingsConfirm.cancel")}</button><button className="danger-btn" onClick={() => applyImport(pendingImport, projects.length > 0)}><Upload size={15}/> {t("settingsConfirm.import.submit")}</button></div></div></div>}
       {helpOpen && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setHelpOpen(false);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="help-title"><div className="modal-head"><div><div className="section-kicker">{t("help.kicker")}</div><h3 id="help-title">{t("help.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setHelpOpen(false)}><X size={18}/></button></div>
         <p className="modal-note">{t("help.intro")}</p>
         <ol className="help-steps">
@@ -731,7 +1028,7 @@ export default function App() {
           <li>{t("help.hints.four")}</li>
         </ul>
         <div className="modal-actions"><button className="outline-btn" autoFocus onClick={() => setHelpOpen(false)}>{t("help.close")}</button><button className="primary-btn" onClick={() => { setHelpOpen(false); goTo("MechLab"); }}>{t("hero.cta")} <ArrowUpRight size={16}/></button></div></div></div>}
-      <div className={notice ? "toast" : "toast-live"} role="status" aria-live="polite" onMouseEnter={() => setToastPaused(true)} onMouseLeave={() => setToastPaused(false)} onFocus={() => setToastPaused(true)} onBlur={() => setToastPaused(false)}>{notice && <><ShieldCheck size={16}/><span>{notice.message}</span>{notice.action && <button className="toast-action" onClick={notice.action.onClick}>{notice.action.label}</button>}<button aria-label={t("common.dismiss")} onClick={() => setNotice(null)}><X size={14}/></button></>}</div>
+      <div className={notice ? `toast toast-${notice.tone}` : "toast-live"} role="status" aria-live="polite" onMouseEnter={() => setToastPaused(true)} onMouseLeave={() => setToastPaused(false)} onFocus={() => setToastPaused(true)} onBlur={() => setToastPaused(false)}>{notice && <><NoticeGlyph icon={notice.icon}/><span>{notice.message}</span>{notice.action && <button className="toast-action" onClick={notice.action.onClick}>{notice.action.label}</button>}<button aria-label={t("common.dismiss")} onClick={dismissNotice}><X size={14}/></button></>}</div>
     </div>
   );
 }

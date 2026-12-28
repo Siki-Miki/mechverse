@@ -234,20 +234,21 @@
   "deleteProject": {
     "kicker": "REMOVE WORKSPACE ITEM",
     "title": "Delete project?",
-    "body": "\"{{name}}\" will be permanently removed from this browser.",
+    "body": "\"{{name}}\" will be removed from this browser. You can undo this immediately from the notification.",
     "cancel": "Cancel",
     "submit": "Delete project"
   },
   "toasts": {
     "created": "Project created successfully",
     "updated": "Project updated successfully",
-    "deleted": "Project deleted",
+    "deleted": "Project deleted — Undo restores it.",
     "imported": "Import complete — projects loaded: {{count}}",
     "importUndone": "Import undone — previous data restored",
     "restored": "Previous data restored",
-    "clearedAll": "All projects cleared",
-    "resetDemo": "Demo projects restored",
-    "saveFailed": "Could not save changes in this browser. Changes may be lost after reloading."
+    "clearedAll": "All projects cleared — Undo restores them.",
+    "resetDemo": "Demo projects restored — Undo brings back your previous list.",
+    "saveFailed": "Could not save changes in this browser. Changes may be lost after reloading.",
+    "undoFailed": "Could not restore the previous data. Your current projects were left unchanged."
   },
   "settings": {
     "kicker": "WORKSPACE PREFERENCES",
@@ -293,13 +294,14 @@
     "clear": {
       "kicker": "CLEAR PROJECT DATA",
       "title": "Clear all projects?",
-      "body": "Every project saved in this browser will be removed from your workspace. This cannot be undone.",
+      "body": "Every project saved in this browser will be removed from your workspace. A recovery snapshot is saved first so you can undo immediately; export JSON first if you want a file backup.",
+      "exportFirst": "Export JSON first",
       "submit": "Clear all projects"
     },
     "reset": {
       "kicker": "RESET PROJECT DATA",
       "title": "Reset to demo data?",
-      "body": "Your current project list will be replaced with the three demo projects.",
+      "body": "Your current project list will be replaced with the three demo projects. A recovery snapshot is saved first so you can undo immediately.",
       "submit": "Reset to demo data"
     },
     "import": {
@@ -346,7 +348,8 @@
       "clearTitleEnabled": "Remove every force, support, applied moment and distributed load from the workspace",
       "clearTitleDisabled": "Workspace is already empty",
       "toastLoadedExample": "Loaded example: {{name}}",
-      "toastCleared": "MechLab workspace cleared.",
+      "toastCleared": "MechLab workspace cleared — Undo restores it.",
+      "toastRestored": "MechLab workspace restored.",
       "footnoteTag": "COMPUTED LOCALLY",
       "footnoteBody": "MechLab evaluates forces in newtons ([[N]]), positions in metres ([[m]]) and moments in [[N·m]]. Supports are ideal rigid-body constraints; stability is first-order rank-based and excludes member self-weight, deformation, buckling and multi-body mechanisms. Unstable, singular or indeterminate systems never receive fabricated reactions."
     },

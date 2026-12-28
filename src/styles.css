@@ -883,7 +883,7 @@ html{scroll-padding-top:calc(var(--topbar-height) + 12px)}
 .main-area :is(a[href],button,input,select,textarea,summary,[tabindex]){scroll-margin-top:calc(var(--topbar-height) + 12px)}
 
 /* Shell focus treatment */
-.icon-btn:focus-visible,.row-action:focus-visible,.nav-item:focus-visible,.outline-btn:focus-visible,.primary-btn:focus-visible,.hero-btn:focus-visible,.text-btn:focus-visible,.help-card button:focus-visible,.toast button:focus-visible{outline:2px solid var(--color-focus-blue);outline-offset:1px}
+.icon-btn:focus-visible,.row-action:focus-visible,.nav-item:focus-visible,.outline-btn:focus-visible,.primary-btn:focus-visible,.hero-btn:focus-visible,.text-btn:focus-visible,.help-card button:focus-visible,.toast button:focus-visible,.danger-btn:focus-visible{outline:2px solid var(--color-focus-blue);outline-offset:1px}
 .nav-item:focus-visible,.row-action:focus-visible{outline-offset:-2px}
 
 /* T4.1 — >=44x44 touch targets on mobile and coarse pointers (desktop mouse stays dense) */
@@ -892,7 +892,7 @@ html{scroll-padding-top:calc(var(--topbar-height) + 12px)}
   .toast .toast-action{width:auto;min-width:var(--touch-target-min);min-height:var(--touch-target-min);padding:var(--space-2xs) 9px;display:inline-flex;align-items:center;justify-content:center}
   .lang-option,.ml-unit-option,.ml-moment-form .ml-unit-option{min-width:var(--touch-target-min);min-height:var(--touch-target-min);padding:0 7px;display:inline-flex;align-items:center;justify-content:center}
   .ml-type-option{min-height:var(--touch-target-min);padding-top:0;padding-bottom:0;display:inline-flex;align-items:center;justify-content:center}
-  .primary-btn,.outline-btn,.hero-btn,.text-btn,.help-card button,.ml-fit-btn,.ml-moment-add,.toast .toast-action{min-height:var(--touch-target-min)}
+  .primary-btn,.outline-btn,.danger-btn,.hero-btn,.text-btn,.help-card button,.ml-fit-btn,.ml-moment-add,.toast .toast-action{min-height:var(--touch-target-min)}
   .nav-item,.ml-force-main,.ml-tool-tab,.ml-method summary{min-height:var(--touch-target-min)}
   .ml-table tbody tr[tabindex="0"] td{padding-top:15px;padding-bottom:15px}
   .ml-input,.ml-input-affix input,.modal-input,.search-box input{min-height:var(--touch-target-min)}
@@ -940,3 +940,27 @@ html{scroll-padding-top:calc(var(--topbar-height) + 12px)}
   .sidebar{overflow-y:auto}
   .sidebar-nav{flex:0 0 auto;min-height:auto;overflow:visible}
 }
+
+/* ============================================================
+   M5 — Danger styling and contextual toast tones
+   ============================================================ */
+.danger-btn{border:1px solid var(--color-fault-border);background:var(--color-fault-bg);color:var(--color-fault-rose);border-radius:var(--radius-md);padding:var(--space-sm) 11px;display:inline-flex;align-items:center;gap:7px;font-size:12px;cursor:pointer}
+.danger-btn:hover{border-color:var(--color-fault-rose);color:#fff}
+.danger-btn:disabled{opacity:.45;cursor:not-allowed}
+.danger-btn:disabled:hover{border-color:var(--color-fault-border);color:var(--color-fault-rose)}
+.ml-clear-btn.danger-btn{padding:0 var(--space-md)}
+.toast.toast-info{background:var(--color-active-surface);border-color:var(--color-toggle-active-border);color:var(--color-active-blue)}
+.toast.toast-neutral{background:var(--color-raised-ink);border-color:var(--color-strong-border);color:var(--color-ink-200)}
+.toast.toast-success{background:var(--color-toast-bg);border-color:var(--color-toast-border);color:var(--color-toast-ink)}
+.toast.toast-danger{background:var(--color-fault-bg);border-color:var(--color-fault-border);color:var(--color-fault-rose)}
+.toast.toast-info button{color:var(--color-active-blue)}
+.toast.toast-neutral button{color:var(--color-ink-300)}
+.toast.toast-success button{color:#9acdb8}
+.toast.toast-danger button{color:var(--color-fault-rose)}
+.toast.toast-info .toast-action{background:var(--color-toggle-active);border-color:var(--color-toggle-active-border);color:var(--color-toggle-active-text)}
+.toast.toast-neutral .toast-action{background:var(--color-active-surface);border-color:var(--color-strong-border);color:var(--color-ink-100)}
+.toast.toast-success .toast-action{background:var(--color-toast-action-bg);border-color:var(--color-toast-action-border);color:var(--color-toast-action-ink)}
+.toast.toast-danger .toast-action{background:var(--color-fault-border);border-color:var(--color-fault-rose);color:var(--color-ink-100)}
+.toast.toast-info .toast-action:hover,.toast.toast-neutral .toast-action:hover{border-color:var(--color-focus-blue);color:#fff}
+.toast.toast-success .toast-action:hover{border-color:#4aa982;color:#fff}
+.toast.toast-danger .toast-action:hover{border-color:var(--color-fault-rose);color:#fff}

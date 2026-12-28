@@ -6,6 +6,7 @@ import {
   MAX_WORKSPACE_SNAPSHOT_BYTES,
   SNAPSHOT_VERSION,
   areWorkspaceSnapshotsEqual,
+  restoreWorkspaceSnapshot,
   sanitizeWorkspaceSnapshot,
   serializeWorkspaceSnapshot,
   validateWorkspaceSnapshot,
@@ -559,5 +560,117 @@ describe("validateWorkspaceSnapshot (strict)", () => {
       }),
     );
     expect(validateWorkspaceSnapshot(snapshot)).toEqual({ ok: true, snapshot });
+  });
+});
+
+describe("restoreWorkspaceSnapshot", () => {
+  it("returns a canonical copy of a captured snapshot", () => {
+    const snapshot = validSnapshot();
+    const restored = restoreWorkspaceSnapshot(snapshot);
+    expect(restored).toEqual(snapshot);
+    expect(restored).not.toBe(snapshot);
+    expect(restored?.forces).not.toBe(snapshot.forces);
+  });
+
+  it("accepts an empty snapshot", () => {
+    const empty: MechLabWorkspaceSnapshot = {
+      version: 1,
+      forces: [],
+      supports: [],
+      moments: [],
+      distributedLoads: [],
+    };
+    expect(restoreWorkspaceSnapshot(empty)).toEqual(empty);
+  });
+
+  it("keeps ids and order while normalising angles and dropping unknown fields", () => {
+    const raw = {
+      version: 1,
+      extra: "drop",
+      forces: [
+        { ...makeForce("f2"), extra: 1 },
+        makeForce("f1", { angleDeg: -90, unit: "N" }),
+      ],
+      supports: [makeSupport("s1", { type: "roller", surfaceAngleDeg: 390, extra: 1 })],
+      moments: [makeMoment("m1", -250)],
+      distributedLoads: [makeLoad("d1", { angleDeg: 450, extra: 1 })],
+    };
+    const restored = restoreWorkspaceSnapshot(raw);
+    expect(restored).toEqual({
+      version: 1,
+      forces: [
+        makeForce("f2"),
+        makeForce("f1", { angleDeg: 270, unit: "N" }),
+      ],
+      supports: [makeSupport("s1", { type: "roller", surfaceAngleDeg: 30 })],
+      moments: [makeMoment("m1", -250)],
+      distributedLoads: [makeLoad("d1", { angleDeg: 90 })],
+    });
+    expect(Object.keys(restored ?? {}).sort()).toEqual([
+      "distributedLoads",
+      "forces",
+      "moments",
+      "supports",
+      "version",
+    ]);
+  });
+
+  it("returns null for malformed snapshots", () => {
+    for (const raw of [
+      null,
+      undefined,
+      "snapshot",
+      42,
+      true,
+      [],
+      {},
+      { version: 2, forces: [], supports: [], moments: [], distributedLoads: [] },
+      { forces: [], supports: [], moments: [], distributedLoads: [] },
+    ]) {
+      expect(restoreWorkspaceSnapshot(raw)).toBeNull();
+    }
+    const base = validSnapshot();
+    for (const key of ["forces", "supports", "moments", "distributedLoads"] as const) {
+      const missing = { ...base } as Record<string, unknown>;
+      delete missing[key];
+      expect(restoreWorkspaceSnapshot(missing)).toBeNull();
+      expect(restoreWorkspaceSnapshot({ ...base, [key]: "nope" })).toBeNull();
+    }
+  });
+
+  it("rejects invalid entries, missing ids and duplicate ids", () => {
+    const base = validSnapshot();
+    const invalid: Array<Record<string, unknown>> = [
+      { forces: [null] },
+      { forces: [{ ...makeForce("f1"), magnitude: -1 }] },
+      { forces: [makeForce("")] },
+      { forces: [{ magnitude: 5, unit: "kN", angleDeg: 0, x: 0, y: 0 }] },
+      { forces: [makeForce("f1"), makeForce("f1")] },
+      { supports: [{ ...makeSupport("s1"), type: "spring" }] },
+      { supports: [makeSupport("s1"), makeSupport("s1")] },
+      { moments: [{ ...makeMoment("m1"), magnitudeNm: 1e13 }] },
+      { moments: [makeMoment("m1"), makeMoment("m1")] },
+      { distributedLoads: [{ ...makeLoad("d1"), w1: 0, w2: 0 }] },
+      { distributedLoads: [makeLoad("d1"), makeLoad("d1")] },
+    ];
+    for (const overrides of invalid) {
+      expect(restoreWorkspaceSnapshot({ ...base, ...overrides })).toBeNull();
+    }
+  });
+
+  it("restores captured snapshots that exceed the 64 KiB save limit", () => {
+    const longId = "f".repeat(80);
+    const forces = Array.from({ length: 600 }, (_, index) =>
+      makeForce(`${longId}${String(index).padStart(4, "0")}`, { x: index }),
+    );
+    const raw = { version: 1, forces, supports: [], moments: [], distributedLoads: [] };
+    expect(
+      workspaceSnapshotBytes(raw as unknown as MechLabWorkspaceSnapshot),
+    ).toBeGreaterThan(MAX_WORKSPACE_SNAPSHOT_BYTES);
+    expect(validateWorkspaceSnapshot(raw)).toEqual({ ok: false });
+    const restored = restoreWorkspaceSnapshot(raw);
+    expect(restored).not.toBeNull();
+    expect(restored?.forces).toHaveLength(600);
+    expect(restored?.forces[0].id).toBe(`${longId}0000`);
   });
 });

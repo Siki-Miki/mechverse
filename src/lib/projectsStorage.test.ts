@@ -3,20 +3,28 @@ import {
   MAX_IMPORT_BYTES,
   MAX_PROJECTS,
   PROJECTS_BACKUP_KEY,
+  PROJECTS_RECOVERY_KEY,
   PROJECTS_STORAGE_KEY,
   PROJECT_STATUSES,
   buildProjectsExport,
   clearBackup,
+  clearRecovery,
   formatBytes,
   loadBackup,
   loadProjects,
+  loadRecovery,
+  mergeDirtyWorkspaceIntoRecovery,
   parseImportedProjects,
+  persistRecovery,
   projectStorageBytes,
   saveBackup,
   saveProjects,
+  saveRecovery,
+  updateRecoveryProjectWorkspace,
   validateImportedProjects,
   type KeyValueStorage,
   type Project,
+  type ProjectRecovery,
 } from "./projectsStorage";
 import type { MechLabWorkspaceSnapshot } from "../features/mechlab/lib/workspaceSnapshot";
 
@@ -60,6 +68,25 @@ function memoryStorage(options: { failGet?: boolean; failSet?: boolean } = {}) {
     setItem(key, value) {
       if (options.failSet) throw new Error("quota exceeded");
       data.set(key, value);
+    },
+  };
+  return storage;
+}
+
+function removableMemoryStorage() {
+  const data = new Map<string, string>();
+  const storage = {
+    data,
+    failSet: false,
+    getItem(key: string) {
+      return data.has(key) ? data.get(key)! : null;
+    },
+    setItem(key: string, value: string) {
+      if (storage.failSet) throw new Error("quota exceeded");
+      data.set(key, value);
+    },
+    removeItem(key: string) {
+      data.delete(key);
     },
   };
   return storage;
@@ -469,6 +496,386 @@ describe("backup storage", () => {
   it("clearBackup is safe when there is nothing to clear or storage throws", () => {
     expect(() => clearBackup(memoryStorage())).not.toThrow();
     expect(() => clearBackup(memoryStorage({ failSet: true }))).not.toThrow();
+  });
+});
+
+describe("recovery storage", () => {
+  const sampleRecovery = (overrides: Partial<ProjectRecovery> = {}): ProjectRecovery => ({
+    version: 1,
+    reason: "delete",
+    projects: [makeProject({ id: "MV-001" }), makeProject({ id: "MV-002", name: "Second" })],
+    context: { activeProjectId: "MV-001", route: "MechLab", search: "beam" },
+    ...overrides,
+  });
+
+  it("saves and loads a recovery snapshot under its own key", () => {
+    const storage = memoryStorage();
+    saveProjects([makeProject({ id: "MV-NEW" })], storage);
+    const recovery = sampleRecovery();
+    expect(saveRecovery(recovery, storage)).toBe(true);
+    expect(storage.data.has(PROJECTS_RECOVERY_KEY)).toBe(true);
+    expect(loadRecovery(storage)).toEqual(recovery);
+    expect(loadProjects(storage)).toEqual([makeProject({ id: "MV-NEW" })]);
+    expect(loadBackup(storage)).toBeNull();
+  });
+
+  it("keeps an empty project list as a valid recovery snapshot", () => {
+    const storage = memoryStorage();
+    const recovery = sampleRecovery({
+      reason: "clear",
+      projects: [],
+      context: { activeProjectId: null, route: "My Projects", search: "" },
+    });
+    expect(saveRecovery(recovery, storage)).toBe(true);
+    expect(loadRecovery(storage)).toEqual(recovery);
+  });
+
+  it("round-trips saved workspaces inside recovery projects", () => {
+    const storage = memoryStorage();
+    const project = makeProject({ workspace: makeSnapshot() });
+    const recovery = sampleRecovery({ reason: "import", projects: [project] });
+    expect(saveRecovery(recovery, storage)).toBe(true);
+    expect(loadRecovery(storage)).toEqual(recovery);
+  });
+
+  it("trims project fields when saving the recovery snapshot", () => {
+    const storage = memoryStorage();
+    const recovery = sampleRecovery({ projects: [makeProject({ name: "  Padded  " })] });
+    expect(saveRecovery(recovery, storage)).toBe(true);
+    expect(loadRecovery(storage)?.projects).toEqual([makeProject({ name: "Padded" })]);
+  });
+
+  it("returns null when no recovery exists and false when saving throws", () => {
+    expect(loadRecovery(memoryStorage())).toBeNull();
+    expect(loadRecovery(memoryStorage({ failGet: true }))).toBeNull();
+    expect(saveRecovery(sampleRecovery(), memoryStorage({ failSet: true }))).toBe(false);
+  });
+
+  it("rejects corrupt, wrong-version, unknown-reason and malformed recovery payloads", () => {
+    const bad: unknown[] = [
+      "{oops",
+      "null",
+      JSON.stringify([]),
+      JSON.stringify({ ...sampleRecovery(), version: 2 }),
+      JSON.stringify({ ...sampleRecovery(), reason: "merge" }),
+      JSON.stringify({ ...sampleRecovery(), projects: "nope" }),
+      JSON.stringify({ ...sampleRecovery(), context: null }),
+      JSON.stringify({
+        ...sampleRecovery(),
+        context: { activeProjectId: 5, route: "MechLab", search: "" },
+      }),
+      JSON.stringify({
+        ...sampleRecovery(),
+        context: { activeProjectId: null, route: "MechLab" },
+      }),
+      JSON.stringify({
+        ...sampleRecovery(),
+        projects: [makeProject({ id: "MV-001" }), makeProject({ id: "MV-001" })],
+      }),
+      JSON.stringify({ ...sampleRecovery(), projects: [{ id: "MV-001" }] }),
+    ];
+    for (const raw of bad) {
+      const storage = memoryStorage();
+      storage.data.set(PROJECTS_RECOVERY_KEY, raw as string);
+      expect(loadRecovery(storage), String(raw).slice(0, 40)).toBeNull();
+    }
+  });
+
+  it("clears corrupt, wrong-version and invalid-row payloads from storage on load", () => {
+    const cases: Record<string, string> = {
+      corrupt: "{oops",
+      wrongVersion: JSON.stringify({ ...sampleRecovery(), version: 2 }),
+      unknownReason: JSON.stringify({ ...sampleRecovery(), reason: "merge" }),
+      invalidShape: JSON.stringify({ ...sampleRecovery(), context: null }),
+      invalidRow: JSON.stringify({ ...sampleRecovery(), projects: [{ id: "MV-001" }] }),
+      duplicateRows: JSON.stringify({
+        ...sampleRecovery(),
+        projects: [makeProject({ id: "MV-001" }), makeProject({ id: "MV-001" })],
+      }),
+    };
+    for (const [name, raw] of Object.entries(cases)) {
+      const storage = removableMemoryStorage();
+      storage.data.set(PROJECTS_RECOVERY_KEY, raw);
+      expect(loadRecovery(storage), name).toBeNull();
+      expect(storage.data.has(PROJECTS_RECOVERY_KEY), name).toBe(false);
+    }
+  });
+
+  it("does not attempt to clear storage when reading the key throws", () => {
+    let removeCalls = 0;
+    const storage: KeyValueStorage & { removeItem: (key: string) => void } = {
+      getItem() {
+        throw new Error("storage blocked");
+      },
+      setItem() {
+        throw new Error("storage blocked");
+      },
+      removeItem() {
+        removeCalls += 1;
+      },
+    };
+    expect(loadRecovery(storage)).toBeNull();
+    expect(removeCalls).toBe(0);
+  });
+
+  it("clears the recovery slot with storage that only supports getItem and setItem", () => {
+    const storage = memoryStorage();
+    saveRecovery(sampleRecovery(), storage);
+    clearRecovery(storage);
+    expect(loadRecovery(storage)).toBeNull();
+    expect(storage.data.get(PROJECTS_RECOVERY_KEY)).toBe("");
+  });
+
+  it("clears the recovery slot via removeItem when available", () => {
+    const data = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => (data.has(key) ? data.get(key)! : null),
+      setItem: (key: string, value: string) => {
+        data.set(key, value);
+      },
+      removeItem: (key: string) => {
+        data.delete(key);
+      },
+    };
+    saveRecovery(sampleRecovery(), storage);
+    expect(data.has(PROJECTS_RECOVERY_KEY)).toBe(true);
+    clearRecovery(storage);
+    expect(data.has(PROJECTS_RECOVERY_KEY)).toBe(false);
+    expect(loadRecovery(storage)).toBeNull();
+  });
+
+  it("clearRecovery is safe when there is nothing to clear or storage throws", () => {
+    expect(() => clearRecovery(memoryStorage())).not.toThrow();
+    expect(() => clearRecovery(memoryStorage({ failSet: true }))).not.toThrow();
+  });
+});
+
+describe("mergeDirtyWorkspaceIntoRecovery", () => {
+  const now = "2026-12-27T10:00:00.000Z";
+
+  const recoveredList = () => [
+    makeProject({
+      id: "MV-001",
+      name: "Beam",
+      workspace: makeSnapshot(),
+    }),
+    makeProject({
+      id: "MV-002",
+      name: "Truss",
+      updatedAt: "Dec 19, 2026",
+      status: "Draft",
+    }),
+    makeProject({
+      id: "MV-003",
+      name: "Frame",
+      module: "MaterialLab",
+      updatedAt: "Dec 20, 2026",
+    }),
+  ];
+
+  it("merges a dirty active project's workspace into the matching recovered project", () => {
+    const recovered = recoveredList();
+    const edited = makeSnapshot({
+      forces: [
+        { id: "f1", magnitude: 20, unit: "kN", angleDeg: 270, x: 2, y: 0 },
+        { id: "f2", magnitude: 5, unit: "kN", angleDeg: 0, x: 4, y: 0 },
+      ],
+    });
+
+    const result = mergeDirtyWorkspaceIntoRecovery(
+      recovered,
+      { projectId: "MV-002", dirty: true, snapshot: edited },
+      now,
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.merged).toBe(true);
+    expect(result.projects).toEqual([
+      recovered[0],
+      { ...recovered[1], workspace: edited, updatedAt: now },
+      recovered[2],
+    ]);
+    // Every other recovered row keeps identity, order and timestamps.
+    expect(result.projects[0]).toBe(recovered[0]);
+    expect(result.projects[2]).toBe(recovered[2]);
+    expect(result.projects[1]?.name).toBe("Truss");
+    expect(result.projects[1]?.module).toBe("MechLab");
+    expect(result.projects[1]?.status).toBe("Draft");
+    // The caller's recovered snapshot is not mutated.
+    expect(recovered[1]).toEqual(
+      makeProject({
+        id: "MV-002",
+        name: "Truss",
+        updatedAt: "Dec 19, 2026",
+        status: "Draft",
+      }),
+    );
+    expect("workspace" in recovered[1]).toBe(false);
+  });
+
+  it("preserves an emptied dirty workspace and id order in the recovered list", () => {
+    const recovered = recoveredList();
+    const emptied: MechLabWorkspaceSnapshot = {
+      version: 1,
+      forces: [],
+      supports: [],
+      moments: [],
+      distributedLoads: [],
+    };
+    const result = mergeDirtyWorkspaceIntoRecovery(
+      recovered,
+      { projectId: "MV-001", dirty: true, snapshot: emptied },
+      now,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.projects.map((p) => p.id)).toEqual(["MV-001", "MV-002", "MV-003"]);
+    expect(result.projects[0]?.workspace).toEqual(emptied);
+    expect(result.projects[0]?.updatedAt).toBe(now);
+  });
+
+  it("leaves the recovered list untouched when the active project is not in it", () => {
+    const recovered = recoveredList();
+    const result = mergeDirtyWorkspaceIntoRecovery(
+      recovered,
+      { projectId: "MV-999", dirty: true, snapshot: makeSnapshot({ forces: [] }) },
+      now,
+    );
+    expect(result).toEqual({ ok: true, projects: recovered, merged: false });
+    if (!result.ok) return;
+    expect(result.projects).toBe(recovered);
+  });
+
+  it("leaves the recovered list untouched for clean, empty or absent workspace state", () => {
+    const recovered = recoveredList();
+    const emptySnapshot: MechLabWorkspaceSnapshot = {
+      version: 1,
+      forces: [],
+      supports: [],
+      moments: [],
+      distributedLoads: [],
+    };
+    for (const workspace of [
+      null,
+      { projectId: null, dirty: true, snapshot: makeSnapshot() },
+      { projectId: "MV-001", dirty: false, snapshot: makeSnapshot() },
+      { projectId: "MV-001", dirty: false, snapshot: emptySnapshot },
+    ]) {
+      const result = mergeDirtyWorkspaceIntoRecovery(recovered, workspace, now);
+      expect(result).toEqual({ ok: true, projects: recovered, merged: false });
+      if (!result.ok) continue;
+      expect(result.projects).toBe(recovered);
+      expect(result.projects.map((p) => p.updatedAt)).toEqual(
+        recovered.map((p) => p.updatedAt),
+      );
+    }
+  });
+
+  it("rejects an oversized dirty snapshot without touching the recovered list", () => {
+    const recovered = recoveredList();
+    const before = JSON.stringify(recovered);
+    const result = mergeDirtyWorkspaceIntoRecovery(
+      recovered,
+      { projectId: "MV-001", dirty: true, snapshot: oversizedSnapshot() },
+      now,
+    );
+    expect(result).toEqual({ ok: false, reason: "tooLarge" });
+    expect(JSON.stringify(recovered)).toBe(before);
+  });
+});
+
+describe("updateRecoveryProjectWorkspace", () => {
+  const now = "2026-12-27T11:00:00.000Z";
+  const savedSnapshot = makeSnapshot({
+    forces: [
+      { id: "f1", magnitude: 12, unit: "kN", angleDeg: 270, x: 2, y: 0 },
+      { id: "f2", magnitude: 7, unit: "kN", angleDeg: 45, x: 1, y: 1 },
+    ],
+  });
+
+  const recovery = (): ProjectRecovery => ({
+    version: 1,
+    reason: "delete",
+    projects: [
+      makeProject({ id: "MV-001", name: "Beam", workspace: makeSnapshot() }),
+      makeProject({ id: "MV-002", name: "Truss", updatedAt: "Dec 19, 2026", status: "Draft" }),
+      makeProject({ id: "MV-003", name: "Frame", updatedAt: "Dec 20, 2026" }),
+    ],
+    context: { activeProjectId: "MV-001", route: "MechLab", search: "beam" },
+  });
+
+  it("reconciles an auto-saved workspace into the matching recovery project", () => {
+    const original = recovery();
+    const updated = updateRecoveryProjectWorkspace(
+      original,
+      "MV-001",
+      savedSnapshot,
+      now,
+    );
+
+    expect(updated).not.toBeNull();
+    if (!updated) return;
+    expect(updated.projects[0]).toEqual({
+      ...original.projects[0],
+      workspace: savedSnapshot,
+      updatedAt: now,
+    });
+    // Other rows keep their fields, timestamps and identity.
+    expect(updated.projects[1]).toBe(original.projects[1]);
+    expect(updated.projects[2]).toBe(original.projects[2]);
+    expect(updated.projects.map((p) => p.updatedAt)).toEqual([
+      now,
+      "Dec 19, 2026",
+      "Dec 20, 2026",
+    ]);
+    expect(updated.context).toEqual(original.context);
+    // The input snapshot is not mutated.
+    expect(original.projects[0]?.workspace).toEqual(makeSnapshot());
+    expect(original.projects[0]?.updatedAt).toBe("Dec 18, 2026");
+  });
+
+  it("round-trips the reconciled snapshot through storage for a later Undo", () => {
+    const storage = memoryStorage();
+    const original = recovery();
+    expect(saveRecovery(original, storage)).toBe(true);
+    const updated = updateRecoveryProjectWorkspace(original, "MV-001", savedSnapshot, now);
+    expect(updated).not.toBeNull();
+    if (!updated) return;
+    expect(saveRecovery(updated, storage)).toBe(true);
+    expect(loadRecovery(storage)).toEqual(updated);
+    expect(loadRecovery(storage)?.projects[0]?.workspace).toEqual(savedSnapshot);
+  });
+
+  it("returns null when the project is absent from the recovery list", () => {
+    const original = recovery();
+    const before = JSON.stringify(original);
+    expect(
+      updateRecoveryProjectWorkspace(original, "MV-999", savedSnapshot, now),
+    ).toBeNull();
+    expect(JSON.stringify(original)).toBe(before);
+  });
+
+  it("returns null when there is no recovery snapshot", () => {
+    expect(updateRecoveryProjectWorkspace(null, "MV-001", savedSnapshot, now)).toBeNull();
+  });
+
+  it("persists a reconciled snapshot or clears a stale one when writing fails", () => {
+    const storage = removableMemoryStorage();
+    const original = recovery();
+    expect(saveRecovery(original, storage)).toBe(true);
+    const updated = updateRecoveryProjectWorkspace(original, "MV-001", savedSnapshot, now);
+    expect(updated).not.toBeNull();
+    if (!updated) return;
+
+    expect(persistRecovery(updated, storage)).toBe(true);
+    expect(loadRecovery(storage)).toEqual(updated);
+
+    // Simulate quota failure while writing the reconciled snapshot: the older
+    // persisted recovery must be removed instead of surviving for a reload.
+    storage.failSet = true;
+    expect(persistRecovery(updated, storage)).toBe(false);
+    expect(storage.data.has(PROJECTS_RECOVERY_KEY)).toBe(false);
   });
 });
 

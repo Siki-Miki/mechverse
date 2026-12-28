@@ -367,6 +367,58 @@ describe("M4 shell invariants", () => {
   });
 });
 
+describe("M5 danger and toast tone invariants", () => {
+  const ruleBody = (selector: string): string =>
+    rules
+      .filter((rule) => rule.selector === selector)
+      .map((rule) => rule.body)
+      .join(";");
+
+  it("styles destructive controls with fault tokens instead of the blue primary", () => {
+    const danger = ruleBody(".danger-btn");
+    expect(danger).toContain("var(--color-fault-border)");
+    expect(danger).toContain("var(--color-fault-bg)");
+    expect(danger).toContain("var(--color-fault-rose)");
+    expect(danger).not.toContain("--color-action-blue");
+    expect(danger).not.toContain("gradient");
+  });
+
+  it("keeps danger controls on the shared focus and touch-target treatment", () => {
+    const focusRule = rules.find((rule) =>
+      rule.selector.split(",").includes(".danger-btn:focus-visible"),
+    );
+    expect(focusRule).toBeDefined();
+    expect(declarations(focusRule?.body ?? "", "outline")).toEqual([
+      "2px solid var(--color-focus-blue)",
+    ]);
+
+    const touchBlock = balancedBlock(cssNoComments, "@media (max-width:760px), (pointer:coarse)");
+    const touchRules = parseRules(touchBlock);
+    const touchRule = touchRules.find((rule) => rule.selector.split(",").includes(".danger-btn"));
+    expect(touchRule).toBeDefined();
+    expect(declarations(touchRule?.body ?? "", "min-height")).toEqual(["var(--touch-target-min)"]);
+  });
+
+  it("defines every toast tone and matching action buttons with token colours", () => {
+    const tones = {
+      info: ["--color-active-surface", "--color-toggle-active-border", "--color-active-blue"],
+      neutral: ["--color-raised-ink", "--color-strong-border", "--color-ink-200"],
+      success: ["--color-toast-bg", "--color-toast-border", "--color-toast-ink"],
+      danger: ["--color-fault-bg", "--color-fault-border", "--color-fault-rose"],
+    } as const;
+    for (const [tone, tokenList] of Object.entries(tones)) {
+      const body = ruleBody(`.toast.toast-${tone}`);
+      expect(body, tone).not.toBe("");
+      for (const token of tokenList) {
+        expect(body, `${tone} ${token}`).toContain(`var(${token})`);
+      }
+      expect(ruleBody(`.toast.toast-${tone} .toast-action`), tone).not.toBe("");
+    }
+    expect(ruleBody(".toast.toast-danger .toast-action")).toContain("var(--color-fault-rose)");
+    expect(ruleBody(".toast.toast-info .toast-action")).toContain("var(--color-toggle-active)");
+  });
+});
+
 describe("DESIGN.md front matter", () => {
   const normalizedDesign = design.replace(/\r\n/g, "\n");
   const frontMatter = normalizedDesign.slice(

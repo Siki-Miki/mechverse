@@ -430,6 +430,38 @@ export function sanitizeWorkspaceSnapshot(raw: unknown): MechLabWorkspaceSnapsho
 }
 
 /**
+ * Strict shape validation without the persisted-size limit: exact version, all
+ * four arrays, every entry valid with non-empty unique ids, count caps enforced.
+ * Unknown fields are dropped.
+ */
+function parseStrictWorkspaceSnapshot(raw: unknown): MechLabWorkspaceSnapshot | null {
+  if (!isRecord(raw)) return null;
+  if (raw.version !== SNAPSHOT_VERSION) return null;
+
+  // Forces have no count cap in the existing validators; the byte limit bounds them.
+  const forces = collectStrict(raw.forces, strictForce, null);
+  if (!forces) return null;
+  const supports = collectStrict(raw.supports, strictSupport, MAX_SUPPORTS);
+  if (!supports) return null;
+  const moments = collectStrict(raw.moments, strictMoment, MAX_APPLIED_MOMENTS);
+  if (!moments) return null;
+  const distributedLoads = collectStrict(
+    raw.distributedLoads,
+    strictDistributedLoad,
+    MAX_DISTRIBUTED_LOADS,
+  );
+  if (!distributedLoads) return null;
+
+  return {
+    version: SNAPSHOT_VERSION,
+    forces,
+    supports,
+    moments,
+    distributedLoads,
+  };
+}
+
+/**
  * Strict validation for imported snapshots: exact version, all four arrays,
  * every entry valid with non-empty unique ids, count caps enforced and the
  * serialized JSON within the byte limit. Unknown fields are dropped.
@@ -437,32 +469,21 @@ export function sanitizeWorkspaceSnapshot(raw: unknown): MechLabWorkspaceSnapsho
 export function validateWorkspaceSnapshot(
   raw: unknown,
 ): { ok: true; snapshot: MechLabWorkspaceSnapshot } | { ok: false } {
-  if (!isRecord(raw)) return { ok: false };
-  if (raw.version !== SNAPSHOT_VERSION) return { ok: false };
-
-  // Forces have no count cap in the existing validators; the byte limit bounds them.
-  const forces = collectStrict(raw.forces, strictForce, null);
-  if (!forces) return { ok: false };
-  const supports = collectStrict(raw.supports, strictSupport, MAX_SUPPORTS);
-  if (!supports) return { ok: false };
-  const moments = collectStrict(raw.moments, strictMoment, MAX_APPLIED_MOMENTS);
-  if (!moments) return { ok: false };
-  const distributedLoads = collectStrict(
-    raw.distributedLoads,
-    strictDistributedLoad,
-    MAX_DISTRIBUTED_LOADS,
-  );
-  if (!distributedLoads) return { ok: false };
-
-  const snapshot: MechLabWorkspaceSnapshot = {
-    version: SNAPSHOT_VERSION,
-    forces,
-    supports,
-    moments,
-    distributedLoads,
-  };
+  const snapshot = parseStrictWorkspaceSnapshot(raw);
+  if (!snapshot) return { ok: false };
   if (workspaceSnapshotBytes(snapshot) > MAX_WORKSPACE_SNAPSHOT_BYTES) return { ok: false };
   return { ok: true, snapshot };
+}
+
+/**
+ * Canonical copy of a previously captured workspace snapshot for in-session
+ * Undo/restore. Preserves ids and order, accepts empty snapshots and rejects
+ * malformed input. The 64 KB save limit is enforced on save, not on restore.
+ */
+export function restoreWorkspaceSnapshot(raw: unknown): MechLabWorkspaceSnapshot | null {
+  const snapshot = parseStrictWorkspaceSnapshot(raw);
+  if (!snapshot) return null;
+  return serializeWorkspaceSnapshot(snapshot);
 }
 
 /** Deep equality of canonical snapshots: order-sensitive, ids included. */
