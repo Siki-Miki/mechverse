@@ -30,6 +30,7 @@ export function distributedKindLabel(kind: DistributedLoadKind, t: Translate): s
 const VALIDATION_ERROR_KEYS: Record<string, TranslationKey> = {
   "Enter a magnitude.": "mechlab.errors.enterMagnitude",
   "Magnitude must be a number.": "mechlab.errors.magnitudeNumber",
+  "Magnitude must be greater than 0.": "mechlab.errors.magnitudeNotPositive",
   "Enter an angle.": "mechlab.errors.enterAngle",
   "Angle must be a number.": "mechlab.errors.angleNumber",
   "Enter an x coordinate.": "mechlab.errors.enterX",

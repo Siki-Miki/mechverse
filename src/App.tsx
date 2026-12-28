@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Activity, ArrowUpRight, Atom, BookOpen, Boxes, Check,
-  CircleHelp, Command, Cpu, Download, FolderOpen, Gauge, Info, LayoutDashboard,
+  CircleHelp, Command, Cpu, Download, FileText, FolderOpen, Gauge, Info, LayoutDashboard,
   Menu, Pencil, Plus, RotateCcw, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles,
   Trash2, TriangleAlert, Upload, Workflow, X, Zap
 } from "lucide-react";
@@ -91,6 +91,7 @@ const modules = [
 ] as const;
 
 const labPlans: Record<string, readonly TranslationKey[]> = {
+  materiallab: ["placeholder.labs.materiallab.cap1", "placeholder.labs.materiallab.cap2", "placeholder.labs.materiallab.cap3"],
   designlab: ["placeholder.labs.designlab.cap1", "placeholder.labs.designlab.cap2", "placeholder.labs.designlab.cap3"],
   circuitlab: ["placeholder.labs.circuitlab.cap1", "placeholder.labs.circuitlab.cap2", "placeholder.labs.circuitlab.cap3"],
   mathlab: ["placeholder.labs.mathlab.cap1", "placeholder.labs.mathlab.cap2", "placeholder.labs.mathlab.cap3"],
@@ -129,6 +130,7 @@ export default function App() {
   const [editStatus, setEditStatus] = useState<ProjectStatus>("Draft");
   const [deleting, setDeleting] = useState<Project | null>(null);
   const [search, setSearch] = useState("");
+  const [justCreatedId, setJustCreatedId] = useState<string | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -198,6 +200,13 @@ export default function App() {
       { keepRecovery: true },
     );
   }, []);
+
+  // Briefly highlight a freshly created project row, then drop the marker.
+  useEffect(() => {
+    if (!justCreatedId) return;
+    const timer = window.setTimeout(() => setJustCreatedId(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [justCreatedId]);
 
   // Toasts with an action (Undo) stay until dismissed so keyboard users can
   // reach them. Plain toasts auto-dismiss after 3.2s, paused while hovered or
@@ -563,8 +572,11 @@ export default function App() {
   function createProject() {
     const name = projectName.trim().slice(0, MAX_NAME_LENGTH);
     if (!name) return;
-    const next = [{ id: `MV-${String(Date.now()).slice(-5)}`, name, module: "MechLab", updatedAt: new Date().toISOString(), status: "Draft" as const }, ...projects];
+    const id = `MV-${String(Date.now()).slice(-5)}`;
+    const next = [{ id, name, module: "MechLab", updatedAt: new Date().toISOString(), status: "Draft" as const }, ...projects];
     const saved = persist(next);
+    setSearch("");
+    setJustCreatedId(id);
     setProjectName("");
     setShowCreate(false);
     showNotice(
@@ -837,13 +849,27 @@ export default function App() {
   function projectTable(list: Project[], emptyMessage: string, emptyAction?: ReactNode) {
     return (
       <div className="project-table"><div className="table-head"><span>{t("projects.columns.name")}</span><span>{t("projects.columns.module")}</span><span>{t("projects.columns.updated")}</span><span>{t("projects.columns.status")}</span><span/></div>
-        {list.length ? list.map(p => <div className="project-row" key={p.id}><div className="project-name"><div className="file-icon"><Workflow size={16}/></div><div><strong>{p.name}</strong><div className="project-meta"><small>{p.id}</small>{p.workspace && <span className="project-workspace-badge">{t("projects.workspaceBadge")}</span>}</div></div></div><span className="project-module">{p.module}</span><span className="project-date">{formatProjectDate(p.updatedAt, language, t)}</span><span><i className={`status-pill ${p.status === "Draft" ? "draft" : ""}`}>{projectStatusLabel(p.status, t)}</i></span><div className="row-actions">{p.module === "MechLab" && <button className="row-action" aria-label={t("projects.openInMechLabAria", { name: p.name })} title={t("projects.openInMechLab")} onClick={() => openInMechLab(p)}><Workflow size={15}/></button>}<button className="row-action" aria-label={t("projects.editAria", { name: p.name })} onClick={() => openEdit(p)}><Pencil size={15}/></button></div></div>) : <div className="empty-state"><div>{emptyMessage}</div>{emptyAction}</div>}
+        {list.length ? list.map(p => <div className={`project-row ${p.id === justCreatedId ? "is-new" : ""}`} key={p.id}><div className="project-name"><div className="file-icon"><FileText size={16}/></div><div><strong>{p.name}</strong><div className="project-meta"><small>{p.id}</small>{p.workspace && <span className="project-workspace-badge">{t("projects.workspaceBadge")}</span>}</div></div></div><span className="project-module">{p.module}</span><span className="project-date">{formatProjectDate(p.updatedAt, language, t)}</span><span><i className={`status-pill ${p.status === "Draft" ? "draft" : ""}`}>{projectStatusLabel(p.status, t)}</i></span><div className="row-actions">{p.module === "MechLab" && <button type="button" className="row-action" aria-label={t("projects.openInMechLabAria", { name: p.name })} data-tooltip={t("projects.openInMechLab")} onClick={() => openInMechLab(p)}><Workflow size={15}/></button>}<button type="button" className="row-action" aria-label={t("projects.editAria", { name: p.name })} data-tooltip={t("projects.edit")} onClick={() => openEdit(p)}><Pencil size={15}/></button></div></div>) : <div className="empty-state"><div>{emptyMessage}</div>{emptyAction}</div>}
       </div>
     );
   }
 
   const activeModule = modules.find(m => m.name === active);
   const labCapabilities = activeModule ? labPlans[activeModule.key] : undefined;
+  const soonCount = modules.filter(m => m.state === "soon").length;
+
+  function renderModuleCard(m: (typeof modules)[number], i: number) {
+    const available = m.state === "available";
+    return (
+      <button key={m.name} className={`module-card ${available ? "" : "module-disabled"}`} onClick={() => available ? goTo(m.name) : notify(t("laboratories.modulePlanned", { name: m.name }))}>
+        <div className={`module-icon ${m.accent}`}><m.icon size={20}/></div>
+        <div className="module-index">{twoDigit(i+1)}</div>
+        <h4>{m.name}</h4>
+        <p>{t(`laboratories.items.${m.key}.description`)}</p>
+        <div className="module-bottom"><span className={available ? "available" : ""}>{available && <span className="tiny-live"/>}{available ? t("laboratories.available") : t("laboratories.comingSoon")}</span><ArrowUpRight size={15}/></div>
+      </button>
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -909,14 +935,13 @@ export default function App() {
                     <li className="onboarding-step"><span className="onboarding-step-num">3</span><div><strong>{t("onboarding.steps.three.title")}</strong><p>{t("onboarding.steps.three.body")}</p></div></li>
                   </ol>
                   <div className="onboarding-actions">
-                    <button className="primary-btn" onClick={() => setShowCreate(true)}><Plus size={17}/> {t("dashboard.newProject")}</button>
                     <button className="outline-btn" onClick={() => setHelpOpen(true)}>{t("sidebar.helpCta")}</button>
                   </div>
                 </section>
               )}
               <section className="hero-panel">
                 <div className="hero-grid"/>
-                <div className="hero-content"><div className="hero-tag"><span className="pulse"/> {t("hero.platform")} <span className="tag-divider"/> {t("hero.version")}</div><h2>{t("hero.titleLead")}<br/><span>{t("hero.titleHighlight")}</span> {t("hero.titleTail")}</h2><p>{t("hero.description")}</p><button className="hero-btn" onClick={() => goTo("MechLab")}>{t("hero.cta")} <ArrowUpRight size={16}/></button></div>
+                <div className="hero-content"><div className="hero-tag"><span className="pulse"/> {t("hero.platform")} <span className="tag-divider"/> {t("hero.version")}</div><h2>{t("hero.titleLead")}<br/><span>{t("hero.titleHighlight")}</span> {t("hero.titleTail")}</h2><p>{t("hero.description")}</p><button className="outline-btn" onClick={() => goTo("MechLab")}>{t("hero.cta")} <ArrowUpRight size={16}/></button></div>
                 <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><Activity size={46}/></div><div className="orbit-node node-a"/><div className="orbit-node node-b"/><div className="orbit-node node-c"/><div className="coordinate coord-x">X <span>04.82</span></div><div className="coordinate coord-y">Y <span>12.06</span></div></div>
                 <div className="hero-footer"><span><ShieldCheck size={14}/> {t("hero.builtForPrecision")}</span><span>{t("hero.toolkit")}</span></div>
               </section>
@@ -929,18 +954,16 @@ export default function App() {
 
               <section className="section-block">
                 <div className="section-heading"><div><div className="section-kicker">{t("laboratories.kicker")}</div><h3>{t("laboratories.title")}</h3></div><span className="section-meta">{t("laboratories.count", { count: twoDigit(modules.length) })}</span></div>
-                <div className="module-grid">{modules.map((m, i) => {
-                  const available = m.state === "available";
-                  return (
-                    <button key={m.name} className={`module-card ${available ? "" : "module-disabled"}`} onClick={() => available ? goTo(m.name) : notify(t("laboratories.modulePlanned", { name: m.name }))}>
-                      <div className={`module-icon ${m.accent}`}><m.icon size={20}/></div>
-                      <div className="module-index">{twoDigit(i+1)}</div>
-                      <h4>{m.name}</h4>
-                      <p>{t(`laboratories.items.${m.key}.description`)}</p>
-                      <div className="module-bottom"><span className={available ? "available" : ""}>{available && <span className="tiny-live"/>}{available ? t("laboratories.available") : t("laboratories.comingSoon")}</span><ArrowUpRight size={15}/></div>
-                    </button>
-                  );
-                })}</div>
+                <div className="module-grid labs-desktop">{modules.map(renderModuleCard)}</div>
+                <div className="labs-mobile">
+                  {modules.map((m, i) => (m.state === "available" ? renderModuleCard(m, i) : null))}
+                  <details className="labs-more">
+                    <summary>{t("laboratories.moreComingSoon", { count: soonCount })}</summary>
+                    <div className="module-grid labs-more-grid">
+                      {modules.map((m, i) => (m.state === "soon" ? renderModuleCard(m, i) : null))}
+                    </div>
+                  </details>
+                </div>
               </section>
 
               <section className="section-block projects-section">
@@ -949,10 +972,9 @@ export default function App() {
               </section>
             </> : (
               <section className="projects-section">
-                <div className="section-heading"><div><div className="section-kicker">{t("projects.allKicker")}</div><h3>{t("projects.allTitle")}</h3></div></div>
                 {projects.length > 0 && <div className="project-toolbar"><div className="search-box"><Search size={16}/><input aria-label={t("projects.searchLabel")} value={search} onChange={e => setSearch(e.target.value)} placeholder={t("projects.searchPlaceholder")}/></div><button className="outline-btn" onClick={exportProjects}><Download size={15}/> {t("projects.exportJson")}</button></div>}
                 {projects.length === 0
-                  ? projectTable(projects, t("projects.emptyNone"), <button className="primary-btn" onClick={() => setShowCreate(true)}><Plus size={16}/> {t("dashboard.newProject")}</button>)
+                  ? projectTable(projects, t("projects.emptyNone"))
                   : projectTable(visibleProjects, t("projects.empty"), visibleProjects.length === 0 ? <button className="outline-btn" onClick={() => setSearch("")}>{t("projects.clearSearch")}</button> : undefined)}
               </section>
             )}
@@ -981,7 +1003,7 @@ export default function App() {
             <section className="module-placeholder">
               <div className="eyebrow"><Command size={13}/> {t("placeholder.kicker")}</div>
               <div className={`placeholder-icon ${activeModule.accent}`}><activeModule.icon size={30}/></div>
-              <h1>{activeModule.name}</h1>
+              <div className="placeholder-title-row"><h1>{activeModule.name}</h1><span className="ml-badge">{t("laboratories.comingSoon")}</span></div>
               <p>{t(`laboratories.items.${activeModule.key}.description`)}</p>
               <div className="section-kicker placeholder-capabilities">{t("placeholder.capabilitiesTitle")}</div>
               <div className="placeholder-list">{labCapabilities.map(k => <span key={k}><i/>{t(k)}</span>)}</div>
@@ -998,7 +1020,7 @@ export default function App() {
       {editing && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setEditing(null);}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-project-title"><div className="modal-head"><div><div className="section-kicker">{t("editProject.kicker")}</div><h3 id="edit-project-title">{t("editProject.title")}</h3></div><button className="icon-btn" aria-label={t("common.close")} onClick={() => setEditing(null)}><X size={18}/></button></div>
         <div className="modal-fields">
           <div><label htmlFor="edit-project-name">{t("editProject.nameLabel")}</label><input id="edit-project-name" className="modal-input" autoFocus maxLength={MAX_NAME_LENGTH} value={editName} onChange={e => setEditName(e.target.value)} onKeyDown={e => e.key === "Enter" && saveEdit()} placeholder={t("editProject.namePlaceholder")}/></div>
-          <div><label htmlFor="edit-project-module">{t("editProject.moduleLabel")}</label><select id="edit-project-module" className="modal-input" value={editModule} onChange={e => setEditModule(e.target.value)}>{modules.map(m => <option key={m.key} value={m.name}>{m.name}</option>)}{!modules.some(m => m.name === editModule) && <option value={editModule}>{editModule}</option>}</select></div>
+          <div><label htmlFor="edit-project-module">{t("editProject.moduleLabel")}</label><select id="edit-project-module" className="modal-input" value={editModule} onChange={e => setEditModule(e.target.value)}>{modules.map(m => <option key={m.key} value={m.name}>{m.state === "soon" ? `${m.name} · ${t("laboratories.comingSoon")}` : m.name}</option>)}{!modules.some(m => m.name === editModule) && <option value={editModule}>{editModule}</option>}</select></div>
           <div><label htmlFor="edit-project-status">{t("editProject.statusLabel")}</label><select id="edit-project-status" className="modal-input" value={editStatus} onChange={e => setEditStatus(e.target.value as ProjectStatus)}>{PROJECT_STATUSES.map(s => <option key={s} value={s}>{projectStatusLabel(s, t)}</option>)}</select></div>
         </div>
         <div className="modal-note">{t("editProject.note")}</div>

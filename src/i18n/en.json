@@ -47,7 +47,7 @@
     "steps": {
       "one": {
         "title": "Create a project",
-        "body": "Name it and choose a module; it is saved in this browser straight away."
+        "body": "Name it; it starts in MechLab as a Draft and is saved in this browser straight away."
       },
       "two": {
         "title": "Try MechLab",
@@ -66,7 +66,7 @@
     "steps": {
       "one": {
         "title": "Create a project",
-        "body": "Use New project, name it and pick a module. It is stored locally."
+        "body": "Use New project and give it a name. It starts in MechLab as a Draft; change the module or status in Edit."
       },
       "two": {
         "title": "Explore MechLab",
@@ -114,6 +114,7 @@
     "count": "{{count}} MODULES",
     "available": "Available",
     "comingSoon": "Coming soon",
+    "moreComingSoon": "{{count}} more labs coming soon",
     "modulePlanned": "{{name}} is planned for a future release.",
     "items": {
       "mechlab": {
@@ -139,8 +140,6 @@
   "projects": {
     "kicker": "RECENT ACTIVITY",
     "title": "Recent projects",
-    "allKicker": "ALL PROJECTS",
-    "allTitle": "All projects",
     "viewAll": "View all",
     "searchPlaceholder": "Search projects...",
     "searchLabel": "Search projects",
@@ -163,6 +162,7 @@
     "empty": "No projects match your search.",
     "emptyNone": "No projects yet.",
     "clearSearch": "Clear search",
+    "edit": "Edit",
     "editAria": "Edit {{name}}",
     "openInMechLab": "Open in MechLab",
     "openInMechLabAria": "Open {{name}} in MechLab",
@@ -175,6 +175,11 @@
     "back": "Back to overview",
     "capabilitiesTitle": "PLANNED CAPABILITIES",
     "labs": {
+      "materiallab": {
+        "cap1": "Stress, strain & elastic constants",
+        "cap2": "Stress–strain curves & material data",
+        "cap3": "Yield, fatigue & failure criteria"
+      },
       "designlab": {
         "cap1": "Parametric sketches & constraints",
         "cap2": "Orthographic & section views",
@@ -215,7 +220,7 @@
     "title": "Create project",
     "nameLabel": "Project name",
     "namePlaceholder": "e.g. Cantilever beam analysis",
-    "note": "A new project will be saved locally in this browser.",
+    "note": "Saved locally in this browser as a MechLab project with status Draft. Change the module or status later in Edit.",
     "cancel": "Cancel",
     "submit": "Create project"
   },
@@ -226,7 +231,7 @@
     "namePlaceholder": "e.g. Cantilever beam analysis",
     "moduleLabel": "Module",
     "statusLabel": "Status",
-    "note": "Changes are saved locally in this browser.",
+    "note": "Changes are saved locally in this browser. Only MechLab projects can be opened in the workspace; other labs are coming soon.",
     "cancel": "Cancel",
     "submit": "Save changes",
     "delete": "Delete project"
@@ -641,49 +646,49 @@
         "noSolution": "No solution",
         "noSupports": "No supports",
         "uniqueSolution": "Unique solution",
-        "rankDeficient": "Rank deficient"
+        "rankDeficient": "Not unique"
       },
       "classificationLabel": "Structural classification",
       "classification": {
         "unsolvableNoSupports": {
           "label": "Unsolvable · no supports",
           "badge": "No solution",
-          "note": "Loads are applied but there are no supports to react against them, so equilibrium cannot be satisfied."
+          "note": "Loads are applied, but there are no supports to react against them."
         },
         "unstableNoSupports": {
           "label": "Unstable · no supports",
           "badge": "No constraints",
-          "note": "The applied loads happen to balance each other, but no supports are defined. The body is unconstrained and unstable, and no reaction forces exist."
+          "note": "The applied loads cancel out, but nothing holds the body in place."
         },
         "awaitingSupports": {
           "label": "Awaiting supports",
           "badge": "No supports",
-          "note": "Add a pin, roller or fixed support to formulate the equilibrium equations and solve reactions."
+          "note": "Nothing to solve yet — add a force and a support."
         },
         "determinate": {
           "label": "Statically determinate",
           "badge": "Reactions solved",
-          "note": "[[{{unknowns}}]] unknowns, [[rank(A) = {{rank}}]]. The equilibrium equations give one unique reaction set, verified below."
+          "note": "One unique set of reactions satisfies equilibrium, verified below."
         },
         "indeterminate": {
           "label": "Statically indeterminate",
           "badge": "No unique solution",
-          "note": "[[rank(A) = {{rank}}]] with [[{{unknowns}}]] unknowns — [[{{redundancy}}]] redundant reactions. Infinitely many reaction distributions satisfy equilibrium; statics alone cannot select one."
+          "note": "Statics alone cannot choose between several valid reaction sets."
         },
         "unsolvable": {
           "label": "Unsolvable / singular",
           "badge": "No solution",
-          "note": "[[rank(A) = {{rank}}]], [[rank([A|b]) = {{augmentedRank}}]]. The applied loads lie outside the loads these supports can balance, so no reaction set exists."
+          "note": "The applied loads cannot be balanced by these supports."
         },
         "unstableWithReactions": {
           "label": "Unstable structure",
           "badge": "Reactions solved · unstable",
-          "note": "[[rank(A) = {{rank}} < 3]]: [[{{freeDegrees}}]] rigid-body degrees of freedom remain unconstrained. The reactions shown balance these particular loads, but they do not make the structure stable."
+          "note": "The reactions shown balance the current loads, but the structure itself is unstable."
         },
         "unstableNoReactions": {
           "label": "Unstable structure",
           "badge": "No unique solution",
-          "note": "[[rank(A) = {{rank}} < 3]]: the structure is unstable, and the equilibrium equations have infinitely many reaction solutions for these loads. No unique reactions are shown."
+          "note": "The structure is unstable, and no unique reactions exist for these loads."
         }
       },
       "statsAria": "System rank and determinacy",
@@ -692,11 +697,31 @@
       "augmentedRank": "[[rank([A|b])]]",
       "redundant": "Redundant",
       "freeDof": "Free rigid-body DOF ([[3 − rank A]])",
-      "callout": {
-        "noSolutionTitle": "No reaction solution exists",
-        "noUniqueTitle": "No unique reaction solution",
-        "inconsistentNote": "The equilibrium equations are inconsistent ([[rank([A|b]) > rank(A)]]). Reactions are not fabricated; verification is unavailable.",
-        "nonUniqueNote": "The equilibrium equations are consistent but rank-deficient or over-constrained. Infinitely many reaction sets exist, so no reaction values are reported or verified."
+      "diagnosis": {
+        "nextLabel": "Next step",
+        "next": {
+          "addSupport": "Add a pin, roller or fixed support in the Tools panel.",
+          "addLoadOrSupport": "Add a force and a support in the Tools panel, or load an example system.",
+          "review": "Check the reactions and the equilibrium verification below.",
+          "removeSupport": "Remove a support, or load a statically determinate example.",
+          "checkSupports": "Check the support types and positions, then reduce or redirect the loads.",
+          "addConstraint": "Add a support that restrains the remaining motion, or load an example system."
+        },
+        "reason": {
+          "noSupports": "No supports are defined.",
+          "loadsUnbalanced": "The applied loads do not balance on their own.",
+          "loadsBalanced": "The loads cancel out, but the body is still free to move.",
+          "tooManyUnknowns": "There are more unknown reactions than equilibrium equations.",
+          "infinitelyMany": "Infinitely many reaction sets satisfy equilibrium, so none is reported.",
+          "loadsOutsideSupports": "The supports cannot balance the applied loads as arranged.",
+          "noReactionSet": "No reaction set satisfies all three equilibrium equations.",
+          "freeMotion": "The supports do not restrain every rigid-body motion.",
+          "reactionsCurrentOnly": "The reactions shown balance these loads only, and do not make the structure stable.",
+          "noUniqueForLoads": "For these loads there is no single reaction set, so none is shown."
+        }
+      },
+      "working": {
+        "summary": "Show working"
       },
       "verification": {
         "title": "Equilibrium verification",
@@ -819,6 +844,7 @@
     "errors": {
       "enterMagnitude": "Enter a magnitude.",
       "magnitudeNumber": "Magnitude must be a number.",
+      "magnitudeNotPositive": "Magnitude must be greater than 0.",
       "enterAngle": "Enter an angle.",
       "angleNumber": "Angle must be a number.",
       "enterX": "Enter an x coordinate.",

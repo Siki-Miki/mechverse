@@ -6,7 +6,7 @@ import {
   Sigma,
   TriangleAlert,
 } from "lucide-react";
-import { useI18n, type Translate } from "../../../i18n/I18nContext";
+import { useI18n, type Translate, type TranslationKey } from "../../../i18n/I18nContext";
 import {
   type AppliedMoment,
   type EquilibriumResult,
@@ -36,6 +36,8 @@ interface ClassificationCopy {
   badge: string;
   badgeTone: Tone;
   note: string;
+  reasons: string[];
+  next: string;
 }
 
 function classificationCopy(
@@ -43,8 +45,9 @@ function classificationCopy(
   supports: readonly SupportInput[],
   t: Translate,
 ): ClassificationCopy {
-  const { classification, status, reactions, rank, augmentedRank, redundancy, freeDegrees, unknowns } =
-    equilibrium;
+  const { classification, status, reactions } = equilibrium;
+  const reason = (key: string) => t(`mechlab.equilibrium.diagnosis.reason.${key}` as TranslationKey);
+  const next = (key: string) => t(`mechlab.equilibrium.diagnosis.next.${key}` as TranslationKey);
 
   if (supports.length === 0) {
     if (status === "inconsistent") {
@@ -54,6 +57,8 @@ function classificationCopy(
         badge: t("mechlab.equilibrium.classification.unsolvableNoSupports.badge"),
         badgeTone: "danger",
         note: t("mechlab.equilibrium.classification.unsolvableNoSupports.note"),
+        reasons: [reason("noSupports"), reason("loadsUnbalanced")],
+        next: next("addSupport"),
       };
     }
     const hasLoads =
@@ -67,6 +72,8 @@ function classificationCopy(
         badge: t("mechlab.equilibrium.classification.unstableNoSupports.badge"),
         badgeTone: "danger",
         note: t("mechlab.equilibrium.classification.unstableNoSupports.note"),
+        reasons: [reason("noSupports"), reason("loadsBalanced")],
+        next: next("addSupport"),
       };
     }
     return {
@@ -75,6 +82,8 @@ function classificationCopy(
       badge: t("mechlab.equilibrium.classification.awaitingSupports.badge"),
       badgeTone: "idle",
       note: t("mechlab.equilibrium.classification.awaitingSupports.note"),
+      reasons: [],
+      next: next("addLoadOrSupport"),
     };
   }
 
@@ -84,10 +93,9 @@ function classificationCopy(
       tone: "good",
       badge: t("mechlab.equilibrium.classification.determinate.badge"),
       badgeTone: "good",
-      note: t("mechlab.equilibrium.classification.determinate.note", {
-        unknowns: unknowns.length,
-        rank,
-      }),
+      note: t("mechlab.equilibrium.classification.determinate.note"),
+      reasons: [],
+      next: next("review"),
     };
   }
 
@@ -97,11 +105,9 @@ function classificationCopy(
       tone: "warn",
       badge: t("mechlab.equilibrium.classification.indeterminate.badge"),
       badgeTone: "warn",
-      note: t("mechlab.equilibrium.classification.indeterminate.note", {
-        rank,
-        unknowns: unknowns.length,
-        redundancy,
-      }),
+      note: t("mechlab.equilibrium.classification.indeterminate.note"),
+      reasons: [reason("tooManyUnknowns"), reason("infinitelyMany")],
+      next: next("removeSupport"),
     };
   }
 
@@ -111,10 +117,9 @@ function classificationCopy(
       tone: "danger",
       badge: t("mechlab.equilibrium.classification.unsolvable.badge"),
       badgeTone: "danger",
-      note: t("mechlab.equilibrium.classification.unsolvable.note", {
-        rank,
-        augmentedRank,
-      }),
+      note: t("mechlab.equilibrium.classification.unsolvable.note"),
+      reasons: [reason("loadsOutsideSupports"), reason("noReactionSet")],
+      next: next("checkSupports"),
     };
   }
 
@@ -125,10 +130,9 @@ function classificationCopy(
       tone: "danger",
       badge: t("mechlab.equilibrium.classification.unstableWithReactions.badge"),
       badgeTone: "warn",
-      note: t("mechlab.equilibrium.classification.unstableWithReactions.note", {
-        rank,
-        freeDegrees,
-      }),
+      note: t("mechlab.equilibrium.classification.unstableWithReactions.note"),
+      reasons: [reason("freeMotion"), reason("reactionsCurrentOnly")],
+      next: next("addConstraint"),
     };
   }
   return {
@@ -136,7 +140,9 @@ function classificationCopy(
     tone: "danger",
     badge: t("mechlab.equilibrium.classification.unstableNoReactions.badge"),
     badgeTone: "warn",
-    note: t("mechlab.equilibrium.classification.unstableNoReactions.note", { rank }),
+    note: t("mechlab.equilibrium.classification.unstableNoReactions.note"),
+    reasons: [reason("freeMotion"), reason("noUniqueForLoads")],
+    next: next("addConstraint"),
   };
 }
 
@@ -292,10 +298,18 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
   const { t } = useI18n();
   const copy = classificationCopy(equilibrium, supports, t);
   const { reactions, verification, equations } = equilibrium;
-  const localizedWarnings = localizeWarnings(equilibrium.warnings, equilibrium, t);
+  const rollerWarnings = localizeWarnings(
+    equilibrium.warnings.filter((warning) => /^Roller /.test(warning)),
+    equilibrium,
+    t,
+  );
+  const detailWarnings = localizeWarnings(
+    equilibrium.warnings.filter((warning) => !/^Roller /.test(warning)),
+    equilibrium,
+    t,
+  );
   const localizedSteps = localizeSolutionSteps(equilibrium, t);
   const hasReactions = reactions !== null && reactions.length > 0;
-  const noSolution = reactions === null;
   const hasAppliedLoads =
     equilibrium.forces.length > 0 ||
     equilibrium.appliedMoments.length > 0 ||
@@ -332,32 +346,20 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
         <p className="ml-eq-hero-note">
           <IsolatedText text={copy.note} />
         </p>
+        {copy.reasons.length > 0 && (
+          <ul className="ml-eq-reasons">
+            {copy.reasons.map((reasonText) => (
+              <li key={reasonText}>
+                <IsolatedText text={reasonText} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="ml-eq-next">
+          <span className="ml-eq-next-label">{t("mechlab.equilibrium.diagnosis.nextLabel")}</span>
+          <IsolatedText text={copy.next} />
+        </p>
       </div>
-
-      {noSolution && (
-        <div
-          className={`ml-eq-callout ${equilibrium.status === "inconsistent" ? "is-danger" : "is-warn"}`}
-          role="status"
-        >
-          <TriangleAlert size={15} aria-hidden="true" />
-          <div>
-            <strong>
-              {equilibrium.status === "inconsistent"
-                ? t("mechlab.equilibrium.callout.noSolutionTitle")
-                : t("mechlab.equilibrium.callout.noUniqueTitle")}
-            </strong>
-            <p>
-              <IsolatedText
-                text={
-                  equilibrium.status === "inconsistent"
-                    ? t("mechlab.equilibrium.callout.inconsistentNote")
-                    : t("mechlab.equilibrium.callout.nonUniqueNote")
-                }
-              />
-            </p>
-          </div>
-        </div>
-      )}
 
       <div className="ml-eq-reactions">
         <div className="ml-eq-section-head">
@@ -439,35 +441,6 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
         </div>
       )}
 
-      <div className="ml-eq-stats" aria-label={t("mechlab.equilibrium.statsAria")}>
-        <div className="ml-eq-stat">
-          <span>{t("mechlab.equilibrium.unknowns")}</span>
-          <strong>{equilibrium.unknowns.length}</strong>
-        </div>
-        <div className="ml-eq-stat">
-          <span>
-            <IsolatedText text={t("mechlab.equilibrium.rank")} />
-          </span>
-          <strong>{equilibrium.rank}</strong>
-        </div>
-        <div className="ml-eq-stat">
-          <span>
-            <IsolatedText text={t("mechlab.equilibrium.augmentedRank")} />
-          </span>
-          <strong>{equilibrium.augmentedRank}</strong>
-        </div>
-        <div className="ml-eq-stat">
-          <span>{t("mechlab.equilibrium.redundant")}</span>
-          <strong>{equilibrium.redundancy}</strong>
-        </div>
-        <div className="ml-eq-stat is-wide">
-          <span>
-            <IsolatedText text={t("mechlab.equilibrium.freeDof")} />
-          </span>
-          <strong>{equilibrium.freeDegrees}</strong>
-        </div>
-      </div>
-
       {moments.length > 0 && (
         <div className="ml-eq-moment-summary">
           <span className="ml-eq-moment-title">
@@ -514,9 +487,9 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
         </div>
       )}
 
-      {localizedWarnings.length > 0 && (
+      {rollerWarnings.length > 0 && (
         <ul className="ml-eq-warnings" aria-label={t("mechlab.equilibrium.warningsAria")}>
-          {localizedWarnings.map((warning, index) => (
+          {rollerWarnings.map((warning, index) => (
             <li key={index}>
               <TriangleAlert size={13} aria-hidden="true" />
               <span>
@@ -527,28 +500,75 @@ export function EquilibriumPanel({ supports, moments, equilibrium }: Equilibrium
         </ul>
       )}
 
-      <div className="ml-eq-breakdown">
-        <div className="ml-eq-section-head">
-          <span>{t("mechlab.equilibrium.breakdown.title")}</span>
-          <span className="ml-loa-formula">
-            <IsolatedText text={t("mechlab.equilibrium.breakdown.formula")} />
-          </span>
+      <details className="ml-method ml-eq-working">
+        <summary>{t("mechlab.equilibrium.working.summary")}</summary>
+        <div className="ml-eq-working-body">
+          <div className="ml-eq-stats" aria-label={t("mechlab.equilibrium.statsAria")}>
+            <div className="ml-eq-stat">
+              <span>{t("mechlab.equilibrium.unknowns")}</span>
+              <strong>{equilibrium.unknowns.length}</strong>
+            </div>
+            <div className="ml-eq-stat">
+              <span>
+                <IsolatedText text={t("mechlab.equilibrium.rank")} />
+              </span>
+              <strong>{equilibrium.rank}</strong>
+            </div>
+            <div className="ml-eq-stat">
+              <span>
+                <IsolatedText text={t("mechlab.equilibrium.augmentedRank")} />
+              </span>
+              <strong>{equilibrium.augmentedRank}</strong>
+            </div>
+            <div className="ml-eq-stat">
+              <span>{t("mechlab.equilibrium.redundant")}</span>
+              <strong>{equilibrium.redundancy}</strong>
+            </div>
+            <div className="ml-eq-stat is-wide">
+              <span>
+                <IsolatedText text={t("mechlab.equilibrium.freeDof")} />
+              </span>
+              <strong>{equilibrium.freeDegrees}</strong>
+            </div>
+          </div>
+
+          {detailWarnings.length > 0 && (
+            <ul className="ml-eq-warnings ml-eq-working-warnings">
+              {detailWarnings.map((warning, index) => (
+                <li key={index}>
+                  <TriangleAlert size={13} aria-hidden="true" />
+                  <span>
+                    <IsolatedText text={warning} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="ml-eq-breakdown">
+            <div className="ml-eq-section-head">
+              <span>{t("mechlab.equilibrium.breakdown.title")}</span>
+              <span className="ml-loa-formula">
+                <IsolatedText text={t("mechlab.equilibrium.breakdown.formula")} />
+              </span>
+            </div>
+            <div className="ml-eq-equations">
+              {equations.map((equation) => (
+                <code key={equation.id} dir="ltr">
+                  {equation.text}
+                </code>
+              ))}
+            </div>
+            <ol className="ml-eq-steps">
+              {localizedSteps.map((step, index) => (
+                <li key={index}>
+                  <IsolatedText text={step} />
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
-        <div className="ml-eq-equations">
-          {equations.map((equation) => (
-            <code key={equation.id} dir="ltr">
-              {equation.text}
-            </code>
-          ))}
-        </div>
-        <ol className="ml-eq-steps">
-          {localizedSteps.map((step, index) => (
-            <li key={index}>
-              <IsolatedText text={step} />
-            </li>
-          ))}
-        </ol>
-      </div>
+      </details>
 
       <details className="ml-method ml-eq-assumptions">
         <summary>{t("mechlab.equilibrium.assumptions.summary")}</summary>

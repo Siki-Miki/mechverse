@@ -121,7 +121,6 @@ describe("type floor", () => {
   it("keeps every functional CSS font-size at 12px or larger", () => {
     const allowlist = new Map<string, number>([
       [".coordinate", 8],
-      [".project-toolbar .outline-btn", 0],
     ]);
     const violations: string[] = [];
     for (const rule of rules) {
