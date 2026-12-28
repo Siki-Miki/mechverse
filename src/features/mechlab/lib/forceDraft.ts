@@ -77,13 +77,15 @@ export function validateDraft(draft: ForceDraft): DraftValidation {
     return { valid: false, values: null, errors };
   }
 
+  if (magnitude <= 0) errors.magnitude = "Magnitude must be greater than 0.";
+
   const spec: ForceSpec = { magnitude, unit: draft.unit, angleDeg, x, y };
   const domainErrors = validateForceInput(spec);
-  if (domainErrors.magnitude) errors.magnitude = domainErrors.magnitude;
+  if (domainErrors.magnitude && !errors.magnitude) errors.magnitude = domainErrors.magnitude;
   if (domainErrors.angleDeg) errors.angleDeg = domainErrors.angleDeg;
   if (domainErrors.x) errors.x = domainErrors.x;
   if (domainErrors.y) errors.y = domainErrors.y;
-  if (domainErrors.unit) errors.magnitude = domainErrors.unit;
+  if (domainErrors.unit && !errors.magnitude) errors.magnitude = domainErrors.unit;
 
   if (Object.keys(errors).length > 0) {
     return { valid: false, values: null, errors };

@@ -5,7 +5,11 @@ import type {
 } from "../engine/equilibrium";
 import { supportLetter } from "../engine/equilibrium";
 import type { DistributedLoadKind } from "../engine/distributedLoads";
-import type { Translate, TranslationKey } from "../../../i18n/I18nContext";
+import {
+  selectCountKey,
+  type Translate,
+  type TranslationKey,
+} from "../../../i18n/I18nContext";
 
 const SUPPORT_TYPE_KEYS: Record<SupportType, TranslationKey> = {
   pin: "mechlab.supportTypes.pin",
@@ -30,6 +34,7 @@ export function distributedKindLabel(kind: DistributedLoadKind, t: Translate): s
 const VALIDATION_ERROR_KEYS: Record<string, TranslationKey> = {
   "Enter a magnitude.": "mechlab.errors.enterMagnitude",
   "Magnitude must be a number.": "mechlab.errors.magnitudeNumber",
+  "Magnitude must be greater than 0.": "mechlab.errors.magnitudeNotPositive",
   "Enter an angle.": "mechlab.errors.enterAngle",
   "Angle must be a number.": "mechlab.errors.angleNumber",
   "Enter an x coordinate.": "mechlab.errors.enterX",
@@ -116,7 +121,14 @@ export function localizeWarnings(warnings: readonly string[], equilibrium: Equil
       return t("mechlab.equilibrium.warning.rank", { rank: equilibrium.rank });
     }
     if (warning.includes("redundant reaction") && warning.includes("statics alone")) {
-      return t("mechlab.equilibrium.warning.indeterminate", { redundancy: equilibrium.redundancy });
+      return t(
+        selectCountKey(
+          equilibrium.redundancy,
+          "mechlab.equilibrium.warning.indeterminateOne",
+          "mechlab.equilibrium.warning.indeterminateOther",
+        ),
+        { redundancy: equilibrium.redundancy },
+      );
     }
     if (warning.startsWith("The applied loads lie outside the space of loads")) {
       return t("mechlab.equilibrium.warning.inconsistent");

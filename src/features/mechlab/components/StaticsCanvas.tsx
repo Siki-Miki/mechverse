@@ -1,12 +1,18 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Crosshair, Scan, ZoomIn, ZoomOut } from "lucide-react";
-import { useI18n, type Translate, type TranslationKey } from "../../../i18n/I18nContext";
+import {
+  selectCountKey,
+  useI18n,
+  type Translate,
+  type TranslationKey,
+} from "../../../i18n/I18nContext";
 import {
   degreesToRadians,
   normalizeDegrees,
@@ -32,16 +38,23 @@ import {
   forceColorAt,
 } from "../lib/palette";
 import { CanvasGrid } from "../canvas/CanvasGrid";
+import { CanvasLabels } from "../canvas/CanvasLabels";
 import { DistributedLoadLayer } from "../canvas/DistributedLoadLayer";
 import { ForceVector, type DragHandleKind } from "../canvas/ForceVector";
 import { ResultantMarker } from "../canvas/ResultantMarker";
 import { ReactionLayer, SupportSymbols } from "../canvas/SupportLayer";
 import {
+  buildLabelRequests,
+  layoutLabels,
+  overlayObstacleBoxes,
+  type LabelBox,
+} from "../canvas/labelLayout";
+import {
   chooseForceScale,
-  clamp,
   computeFitView,
   formatForceScale,
   screenToWorld,
+  wheelZoomFactor,
   zoomViewAt,
   type CanvasView,
   type Point,
@@ -86,7 +99,7 @@ const SUMMARY_CLASSIFICATION_KEYS: Record<
   unsolvable: "mechlab.equilibrium.classification.unsolvable.label",
 };
 
-function buildSummary(
+export function buildSummary(
   analysis: StaticsResult,
   forceCount: number,
   distributedCount: number,
@@ -100,16 +113,30 @@ function buildSummary(
     loadCount === 0
       ? t("mechlab.canvas.summary.noForces")
       : analysis.isZeroResultant
-        ? t("mechlab.canvas.summary.zeroResultant", {
-            count: loadCount,
-            moment: formatNumber(analysis.momentAboutOrigin, 2),
-          })
-        : t("mechlab.canvas.summary.general", {
-            count: loadCount,
-            force: formatForceAuto(analysis.resultantMagnitude),
-            angle: formatNumber(analysis.resultantDirectionDeg ?? 0, 1),
-            moment: formatNumber(analysis.momentAboutOrigin, 2),
-          });
+        ? t(
+            selectCountKey(
+              loadCount,
+              "mechlab.canvas.summary.zeroResultantOne",
+              "mechlab.canvas.summary.zeroResultantOther",
+            ),
+            {
+              count: loadCount,
+              moment: formatNumber(analysis.momentAboutOrigin, 2),
+            },
+          )
+        : t(
+            selectCountKey(
+              loadCount,
+              "mechlab.canvas.summary.generalOne",
+              "mechlab.canvas.summary.generalOther",
+            ),
+            {
+              count: loadCount,
+              force: formatForceAuto(analysis.resultantMagnitude),
+              angle: formatNumber(analysis.resultantDirectionDeg ?? 0, 1),
+              moment: formatNumber(analysis.momentAboutOrigin, 2),
+            },
+          );
   const momentNote =
     momentCount > 0
       ? ` ${
@@ -163,7 +190,7 @@ export function StaticsCanvas({
   onDragForce,
   onDragSupport,
 }: StaticsCanvasProps) {
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
   const { ref: stageRef, size } = useElementSize<HTMLDivElement>();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const cursorRef = useRef<HTMLSpanElement | null>(null);
@@ -245,18 +272,18 @@ export function StaticsCanvas({
 
   const svgReady = view !== null && size.width > 0 && size.height > 0;
 
-  // Native, non-passive wheel listener so zooming does not scroll the page.
+  // Native, non-passive wheel listener; plain wheel scrolls the page, Ctrl/⌘ + wheel zooms.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
 
     const handleWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
       const current = viewRef.current;
       if (!current) return;
       event.preventDefault();
       const rect = svg.getBoundingClientRect();
-      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-      const factor = clamp(Math.exp(-delta * 0.0012), 0.5, 2);
+      const factor = wheelZoomFactor(event.deltaY, event.deltaMode);
       const next = zoomViewAt(current, event.clientX - rect.left, event.clientY - rect.top, factor);
       viewRef.current = next;
       setView(next);
@@ -520,6 +547,51 @@ export function StaticsCanvas({
   const hasCanvasContent =
     forces.length > 0 || supports.length > 0 || distributedLoads.length > 0;
 
+  const labelRequests = useMemo(
+    () =>
+      view && size.width > 0 && size.height > 0
+        ? buildLabelRequests({
+            forces,
+            analysis,
+            equilibrium,
+            view,
+            size,
+            selectedId,
+            selectedSupportId,
+            selectedDistributedId,
+            senseCcw: t("mechlab.canvas.senseCcw"),
+            senseCw: t("mechlab.canvas.senseCw"),
+          })
+        : [],
+    [
+      analysis,
+      equilibrium,
+      forces,
+      selectedDistributedId,
+      selectedId,
+      selectedSupportId,
+      size,
+      t,
+      view,
+    ],
+  );
+
+  const overlayObstacles = useMemo<LabelBox[]>(
+    () => overlayObstacleBoxes(size, statusText, isRtl),
+    [isRtl, size, statusText],
+  );
+
+  // Dynamic labels place against overlays only, then grid labels yield to them.
+  const placedLabels = useMemo(
+    () => layoutLabels(labelRequests, size, overlayObstacles),
+    [labelRequests, overlayObstacles, size],
+  );
+
+  const gridAvoidBoxes = useMemo<LabelBox[]>(
+    () => [...overlayObstacles, ...placedLabels.map((label) => label.box)],
+    [overlayObstacles, placedLabels],
+  );
+
   return (
     <section className="ml-panel ml-canvas-panel" aria-labelledby="ml-canvas-heading">
       <header className="ml-canvas-head">
@@ -529,11 +601,11 @@ export function StaticsCanvas({
           </span>
           <div>
             <div className="section-kicker">{t("mechlab.canvas.kicker")}</div>
-            <h3 id="ml-canvas-heading">
+            <h2 id="ml-canvas-heading">
               {supports.length > 0
                 ? t("mechlab.canvas.headingWithSupports")
                 : t("mechlab.canvas.headingForces")}
-            </h3>
+            </h2>
           </div>
         </div>
         <div className="ml-canvas-controls">
@@ -593,36 +665,33 @@ export function StaticsCanvas({
             onPointerCancel={endDrag}
             onPointerLeave={handlePointerLeave}
           >
-            <CanvasGrid view={view} size={size} />
+            <CanvasGrid view={view} size={size} avoidBoxes={gridAvoidBoxes} />
             <DistributedLoadLayer
               loads={distributedLoads}
               selectedId={selectedDistributedId}
               view={view}
               onSelect={onSelectDistributed}
             />
-            <ResultantMarker analysis={analysis} view={view} size={size} />
+            <ResultantMarker analysis={analysis} view={view} />
             <SupportSymbols
               supports={equilibrium.supports}
               selectedSupportId={selectedSupportId}
               view={view}
               onSupportPointerDown={beginSupportDrag}
             />
-            <ReactionLayer reactions={reactions} view={view} size={size} />
+            <ReactionLayer reactions={reactions} view={view} />
             {orderedForces.map(({ input, resolved, index }) => (
               <ForceVector
                 key={input.id}
                 force={resolved}
-                label={`F${index + 1}`}
-                magnitude={input.magnitude}
-                unit={input.unit}
                 color={forceColorAt(index)}
                 view={view}
-                size={size}
                 selected={input.id === selectedId}
                 onSelect={onSelect}
                 onHandleDown={beginHandleDrag}
               />
             ))}
+            <CanvasLabels placed={placedLabels} />
           </svg>
         )}
 
@@ -701,8 +770,11 @@ export function StaticsCanvas({
             </span>
           )}
         </div>
-        <span className="ml-canvas-hint">
+        <span className="ml-canvas-hint ml-canvas-hint-desktop">
           <IsolatedText text={t("mechlab.canvas.hint")} />
+        </span>
+        <span className="ml-canvas-hint ml-canvas-hint-mobile">
+          <IsolatedText text={t("mechlab.canvas.hintMobile")} />
         </span>
       </footer>
     </section>

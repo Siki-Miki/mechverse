@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   formatAngle,
   formatForceAuto,
+  formatMomentAuto,
   formatNumber,
+  formatReactionForce,
   formatSigned,
   roundsToZero,
   trimTrailingZeros,
@@ -72,6 +74,30 @@ describe("formatForceAuto", () => {
     expect(formatForceAuto(1000)).toBe("1.00 kN");
     expect(formatForceAuto(3466.88)).toBe("3.47 kN");
     expect(formatForceAuto(-1500)).toBe("−1.50 kN");
+  });
+});
+
+describe("formatReactionForce", () => {
+  it("matches the equilibrium panel: signed kN with 3 decimals from 1 kN, N with 2 below", () => {
+    expect(formatReactionForce(14000)).toBe("+14.000 kN");
+    expect(formatReactionForce(5773.5)).toBe("+5.774 kN");
+    expect(formatReactionForce(250)).toBe("+250.00 N");
+    expect(formatReactionForce(999.99)).toBe("+999.99 N");
+    expect(formatReactionForce(1000)).toBe("+1.000 kN");
+    expect(formatReactionForce(-1500)).toBe("−1.500 kN");
+    expect(formatReactionForce(-250)).toBe("−250.00 N");
+    expect(formatReactionForce(0)).toBe("0.00 N");
+  });
+});
+
+describe("formatMomentAuto", () => {
+  it("uses N·m below 1 kN·m and kN·m from 1 kN·m, matching the panel style", () => {
+    expect(formatMomentAuto(0)).toBe("0.00 N·m");
+    expect(formatMomentAuto(250.5)).toBe("+250.50 N·m");
+    expect(formatMomentAuto(999.99)).toBe("+999.99 N·m");
+    expect(formatMomentAuto(1000)).toBe("+1.000 kN·m");
+    expect(formatMomentAuto(52000)).toBe("+52.000 kN·m");
+    expect(formatMomentAuto(-2400)).toBe("−2.400 kN·m");
   });
 });
 

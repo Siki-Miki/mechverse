@@ -95,7 +95,7 @@ describe("validateDraft", () => {
   it("surfaces engine range and sign rules as field errors", () => {
     const negative = validateDraft(draft({ magnitude: "-5" }));
     expect(negative.valid).toBe(false);
-    expect(negative.errors.magnitude).toMatch(/negative/i);
+    expect(negative.errors.magnitude).toBe("Magnitude must be greater than 0.");
 
     const tooLarge = validateDraft(draft({ magnitude: "2000000000", unit: "kN" }));
     expect(tooLarge.valid).toBe(false);
@@ -106,10 +106,10 @@ describe("validateDraft", () => {
     expect(farAway.errors.x).toMatch(/range/i);
   });
 
-  it("allows a zero magnitude (a point load with no direction yet)", () => {
+  it("rejects a zero magnitude with a field error", () => {
     const result = validateDraft(draft({ magnitude: "0" }));
-    expect(result.valid).toBe(true);
-    if (result.valid) expect(result.values.magnitude).toBe(0);
+    expect(result.valid).toBe(false);
+    expect(result.errors.magnitude).toBe("Magnitude must be greater than 0.");
   });
 });
 

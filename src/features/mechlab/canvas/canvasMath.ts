@@ -208,6 +208,25 @@ export function zoomViewAt(
   };
 }
 
+export const WHEEL_LINE_DELTA_PX = 16;
+export const WHEEL_PAGE_DELTA_PX = 800;
+export const WHEEL_ZOOM_MIN_FACTOR = 0.5;
+export const WHEEL_ZOOM_MAX_FACTOR = 2;
+
+/** Normalises a wheel delta into pixels for pixel, line or page delta modes. */
+export function normalizeWheelDelta(delta: number, deltaMode = 0): number {
+  if (!Number.isFinite(delta)) return 0;
+  if (deltaMode === 1) return delta * WHEEL_LINE_DELTA_PX;
+  if (deltaMode === 2) return delta * WHEEL_PAGE_DELTA_PX;
+  return delta;
+}
+
+/** Converts a wheel event delta into a clamped zoom factor (negative delta zooms in). */
+export function wheelZoomFactor(deltaY: number, deltaMode = 0): number {
+  const delta = normalizeWheelDelta(deltaY, deltaMode);
+  return clamp(Math.exp(-delta * 0.0012), WHEEL_ZOOM_MIN_FACTOR, WHEEL_ZOOM_MAX_FACTOR);
+}
+
 export interface GridLine {
   /** Screen position along the perpendicular axis (px). */
   position: number;

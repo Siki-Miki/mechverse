@@ -4,6 +4,7 @@ import en from "./en.json";
 import {
   LANGUAGE_DIRECTIONS,
   isLanguage,
+  selectCountKey,
   translate,
   type Language,
   type TranslationKey,
@@ -27,6 +28,13 @@ function placeholders(text: string) {
   return (text.match(/\{\{\w+\}\}/g) ?? []).sort();
 }
 
+function markerCount(text: string) {
+  return {
+    open: (text.match(/\[\[/g) ?? []).length,
+    close: (text.match(/\]\]/g) ?? []).length,
+  };
+}
+
 describe("i18n dictionaries", () => {
   it("keeps the same keys in English and Arabic", () => {
     expect(Object.keys(arEntries).sort()).toEqual(Object.keys(enEntries).sort());
@@ -41,6 +49,15 @@ describe("i18n dictionaries", () => {
   it("keeps interpolation placeholders identical across languages", () => {
     for (const key of Object.keys(enEntries)) {
       expect(placeholders(arEntries[key]), key).toEqual(placeholders(enEntries[key]));
+    }
+  });
+
+  it("keeps [[...]] isolation markers balanced in both languages", () => {
+    for (const key of Object.keys(enEntries)) {
+      const english = markerCount(enEntries[key]);
+      const arabic = markerCount(arEntries[key]);
+      expect(english.open, `${key} en open`).toBe(english.close);
+      expect(arabic.open, `${key} ar open`).toBe(arabic.close);
     }
   });
 });
@@ -63,6 +80,43 @@ describe("translate", () => {
 
   it("returns the key when no translation exists", () => {
     expect(translate("en", "missing.key" as TranslationKey)).toBe("missing.key");
+  });
+});
+
+describe("selectCountKey", () => {
+  it("uses the singular key only for one", () => {
+    expect(selectCountKey(0, "one", "other")).toBe("other");
+    expect(selectCountKey(1, "one", "other")).toBe("one");
+    expect(selectCountKey(2, "one", "other")).toBe("other");
+  });
+});
+
+describe("count pluralization", () => {
+  it("uses singular English for one redundant reaction", () => {
+    const text = translate("en", "mechlab.equilibrium.warning.indeterminateOne");
+    expect(text).toContain("redundant reaction");
+    expect(text).not.toContain("reactions");
+  });
+
+  it("uses plural English for zero and multiple redundant reactions", () => {
+    expect(
+      translate("en", "mechlab.equilibrium.warning.indeterminateOther", { redundancy: 0 }),
+    ).toContain("0]] redundant reactions");
+    expect(
+      translate("en", "mechlab.equilibrium.warning.indeterminateOther", { redundancy: 2 }),
+    ).toContain("2]] redundant reactions");
+  });
+
+  it("uses natural Arabic singular and plural forms", () => {
+    expect(translate("ar", "mechlab.equilibrium.warning.indeterminateOne")).toContain(
+      "رد فعل زائد واحد",
+    );
+    expect(
+      translate("ar", "mechlab.equilibrium.warning.indeterminateOther", { redundancy: 0 }),
+    ).toContain("عدد ردود الفعل الزائدة");
+    expect(
+      translate("ar", "mechlab.equilibrium.warning.indeterminateOther", { redundancy: 2 }),
+    ).toContain("عدد ردود الفعل الزائدة");
   });
 });
 

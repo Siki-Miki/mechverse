@@ -6,6 +6,10 @@ import {
   MAX_FIT_PX_PER_METER,
   MAX_ZOOM_PX_PER_METER,
   MIN_ZOOM_PX_PER_METER,
+  WHEEL_LINE_DELTA_PX,
+  WHEEL_PAGE_DELTA_PX,
+  WHEEL_ZOOM_MAX_FACTOR,
+  WHEEL_ZOOM_MIN_FACTOR,
   arrowGeometry,
   chooseForceScale,
   computeFitView,
@@ -13,7 +17,9 @@ import {
   formatForceScale,
   formatTick,
   momentArcGeometry,
+  normalizeWheelDelta,
   screenToWorld,
+  wheelZoomFactor,
   worldToScreen,
   zoomViewAt,
   type CanvasSize,
@@ -201,6 +207,28 @@ describe("zoomViewAt", () => {
   it("clamps zoom to the supported range", () => {
     expect(zoomViewAt(view, 100, 100, 1e9).pxPerMeter).toBe(MAX_ZOOM_PX_PER_METER);
     expect(zoomViewAt(view, 100, 100, 1e-9).pxPerMeter).toBe(MIN_ZOOM_PX_PER_METER);
+  });
+});
+
+describe("wheel zoom", () => {
+  it("normalises pixel, line and page wheel deltas", () => {
+    expect(normalizeWheelDelta(100, 0)).toBe(100);
+    expect(normalizeWheelDelta(2, 1)).toBe(2 * WHEEL_LINE_DELTA_PX);
+    expect(normalizeWheelDelta(1, 2)).toBe(WHEEL_PAGE_DELTA_PX);
+    expect(normalizeWheelDelta(Number.NaN)).toBe(0);
+    expect(normalizeWheelDelta(Number.POSITIVE_INFINITY, 1)).toBe(0);
+  });
+
+  it("zooms in on negative deltas, zooms out on positive deltas and clamps extremes", () => {
+    expect(wheelZoomFactor(0)).toBe(1);
+    expect(wheelZoomFactor(-100)).toBeGreaterThan(1);
+    expect(wheelZoomFactor(100)).toBeLessThan(1);
+    expect(wheelZoomFactor(-100, 0)).toBeCloseTo(
+      wheelZoomFactor(-100 / WHEEL_LINE_DELTA_PX, 1),
+      10,
+    );
+    expect(wheelZoomFactor(-1e9)).toBe(WHEEL_ZOOM_MAX_FACTOR);
+    expect(wheelZoomFactor(1e9)).toBe(WHEEL_ZOOM_MIN_FACTOR);
   });
 });
 

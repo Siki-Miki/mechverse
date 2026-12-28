@@ -1,6 +1,8 @@
 import {
+  MAX_WORKSPACE_SNAPSHOT_BYTES,
   sanitizeWorkspaceSnapshot,
   validateWorkspaceSnapshot,
+  workspaceSnapshotBytes,
   type MechLabWorkspaceSnapshot,
 } from "../features/mechlab/lib/workspaceSnapshot";
 
@@ -20,6 +22,7 @@ export type Project = {
 
 export const PROJECTS_STORAGE_KEY = "mechverse.projects";
 export const PROJECTS_BACKUP_KEY = "mechverse.projects.backup";
+export const PROJECTS_RECOVERY_KEY = "mechverse.projects.recovery";
 export const MAX_PROJECTS = 500;
 export const MAX_IMPORT_BYTES = 1_000_000;
 
@@ -57,6 +60,84 @@ export type ProjectsExport = {
   exportedAt: string;
   projects: Project[];
 };
+
+export type ProjectRecoveryReason = "delete" | "clear" | "reset" | "import";
+
+export type ProjectRecoveryContext = {
+  activeProjectId: string | null;
+  route: string;
+  search: string;
+};
+
+export type ProjectRecovery = {
+  version: 1;
+  reason: ProjectRecoveryReason;
+  projects: Project[];
+  context: ProjectRecoveryContext;
+};
+
+/** Live MechLab workspace state considered before undoing a shell action. */
+export type RecoveryWorkspaceState = {
+  projectId: string | null;
+  dirty: boolean;
+  snapshot: MechLabWorkspaceSnapshot;
+} | null;
+
+export type RecoveryWorkspaceMergeResult =
+  | { ok: true; projects: Project[]; merged: boolean }
+  | { ok: false; reason: "tooLarge" };
+
+/**
+ * Pure decision for restoring a shell recovery snapshot while a project-linked
+ * MechLab workspace has unsaved edits. When the workspace is dirty and its
+ * project exists in the recovered list, the live snapshot is written into that
+ * project (with a fresh `updatedAt`, as a normal save would) and every other
+ * recovered project is left untouched. Clean/empty state, missing project
+ * matches and non-MechLab contexts return the recovered list unchanged; an
+ * oversized snapshot is rejected so the caller can block the undo.
+ */
+export function mergeDirtyWorkspaceIntoRecovery(
+  recovered: Project[],
+  workspace: RecoveryWorkspaceState,
+  updatedAt: string,
+): RecoveryWorkspaceMergeResult {
+  if (!workspace || !workspace.dirty || !workspace.projectId) {
+    return { ok: true, projects: recovered, merged: false };
+  }
+  const index = recovered.findIndex((project) => project.id === workspace.projectId);
+  if (index < 0) return { ok: true, projects: recovered, merged: false };
+  if (workspaceSnapshotBytes(workspace.snapshot) > MAX_WORKSPACE_SNAPSHOT_BYTES) {
+    return { ok: false, reason: "tooLarge" };
+  }
+  const projects = recovered.slice();
+  projects[index] = {
+    ...projects[index],
+    workspace: workspace.snapshot,
+    updatedAt,
+  };
+  return { ok: true, projects, merged: true };
+}
+
+/**
+ * Reconcile a successful workspace auto-save with a pending recovery snapshot
+ * so a later shell Undo does not revert the project to its older workspace.
+ * Returns a new recovery snapshot when the project is present, leaving every
+ * other project's fields/timestamps untouched; returns null when there is no
+ * recovery or the project is not part of it.
+ */
+export function updateRecoveryProjectWorkspace(
+  recovery: ProjectRecovery | null,
+  projectId: string,
+  snapshot: MechLabWorkspaceSnapshot,
+  updatedAt: string,
+): ProjectRecovery | null {
+  if (!recovery) return null;
+  const index = recovery.projects.findIndex((project) => project.id === projectId);
+  if (index < 0) return null;
+  const projects = recovery.projects.slice();
+  projects[index] = { ...projects[index], workspace: snapshot, updatedAt };
+  return { ...recovery, projects };
+}
 
 function browserStorage(): KeyValueStorage | null {
   try {
@@ -163,17 +244,19 @@ function normalizeImportedProject(value: unknown): Project | null {
  * be read back by `loadProjects` (the UI also caps name input at the limit).
  * A saved workspace is written canonically as-is (never clamped).
  */
+function serializeProjectList(projects: readonly Project[]) {
+  return projects.map((p) => ({
+    id: p.id.trim().slice(0, MAX_ID_LENGTH),
+    name: p.name.trim().slice(0, MAX_NAME_LENGTH),
+    module: p.module.trim().slice(0, MAX_MODULE_LENGTH),
+    updatedAt: p.updatedAt.trim().slice(0, MAX_UPDATED_AT_LENGTH),
+    status: p.status,
+    ...(p.workspace ? { workspace: p.workspace } : {}),
+  }));
+}
+
 function serializeProjects(projects: readonly Project[]): string {
-  return JSON.stringify(
-    projects.map((p) => ({
-      id: p.id.trim().slice(0, MAX_ID_LENGTH),
-      name: p.name.trim().slice(0, MAX_NAME_LENGTH),
-      module: p.module.trim().slice(0, MAX_MODULE_LENGTH),
-      updatedAt: p.updatedAt.trim().slice(0, MAX_UPDATED_AT_LENGTH),
-      status: p.status,
-      ...(p.workspace ? { workspace: p.workspace } : {}),
-    })),
-  );
+  return JSON.stringify(serializeProjectList(projects));
 }
 
 function readProjects(key: string, storage?: KeyValueStorage): Project[] | null {
@@ -255,6 +338,126 @@ export function clearBackup(storage?: KeyValueStorage): void {
     } else {
       // Fakes without removeItem: an unparseable value reads back as "no backup".
       store.setItem(PROJECTS_BACKUP_KEY, "");
+    }
+  } catch {
+    // Storage may be blocked; there is nothing else to clear.
+  }
+}
+
+function isRecoveryReason(value: unknown): value is ProjectRecoveryReason {
+  return value === "delete" || value === "clear" || value === "reset" || value === "import";
+}
+
+function serializeRecovery(recovery: ProjectRecovery): string {
+  return JSON.stringify({
+    version: 1,
+    reason: recovery.reason,
+    projects: serializeProjectList(recovery.projects),
+    context: {
+      activeProjectId: recovery.context.activeProjectId,
+      route: recovery.context.route,
+      search: recovery.context.search,
+    },
+  });
+}
+
+/** Persist a recovery snapshot for shell destructive actions. Best effort. */
+export function saveRecovery(
+  recovery: ProjectRecovery,
+  storage?: KeyValueStorage,
+): boolean {
+  const store = storage ?? browserStorage();
+  if (!store) return false;
+  try {
+    store.setItem(PROJECTS_RECOVERY_KEY, serializeRecovery(recovery));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Persist a reconciled recovery snapshot. If the write fails, drop any older
+ * persisted snapshot so a reload cannot rehydrate a stale workspace and report
+ * whether the updated snapshot is persisted.
+ */
+export function persistRecovery(
+  recovery: ProjectRecovery,
+  storage?: KeyValueStorage,
+): boolean {
+  if (saveRecovery(recovery, storage)) return true;
+  clearRecovery(storage);
+  return false;
+}
+
+/**
+ * Load a recovery snapshot. Returns `null` when missing, malformed, wrong-version
+ * or containing invalid project rows; an empty `projects` list is valid.
+ */
+export function loadRecovery(storage?: KeyValueStorage): ProjectRecovery | null {
+  const store = storage ?? browserStorage();
+  if (!store) return null;
+
+  let raw: string | null;
+  try {
+    raw = store.getItem(PROJECTS_RECOVERY_KEY);
+  } catch {
+    return null;
+  }
+  if (raw === null || raw === "") return null;
+
+  // Parse/shape/row failures are discarded from storage so a corrupt key cannot
+  // keep re-surfacing on every reload; a storage read failure is left alone.
+  const invalid = (): null => {
+    clearRecovery(store);
+    return null;
+  };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return invalid();
+  }
+  if (!isRecord(parsed)) return invalid();
+  if (parsed.version !== 1) return invalid();
+  if (!isRecoveryReason(parsed.reason)) return invalid();
+  if (!Array.isArray(parsed.projects)) return invalid();
+  if (parsed.projects.length > MAX_PROJECTS) return invalid();
+
+  const context = parsed.context;
+  if (!isRecord(context)) return invalid();
+  const { activeProjectId, route, search } = context;
+  if (activeProjectId !== null && typeof activeProjectId !== "string") return invalid();
+  if (typeof route !== "string" || typeof search !== "string") return invalid();
+
+  const projects: Project[] = [];
+  const seen = new Set<string>();
+  for (const row of parsed.projects) {
+    const project = normalizeStoredProject(row);
+    if (!project || seen.has(project.id)) return invalid();
+    seen.add(project.id);
+    projects.push(project);
+  }
+
+  return {
+    version: 1,
+    reason: parsed.reason,
+    projects,
+    context: { activeProjectId, route, search },
+  };
+}
+
+export function clearRecovery(storage?: KeyValueStorage): void {
+  const store = storage ?? browserStorage();
+  if (!store) return;
+  try {
+    const removable = store as KeyValueStorage & { removeItem?: (key: string) => void };
+    if (typeof removable.removeItem === "function") {
+      removable.removeItem(PROJECTS_RECOVERY_KEY);
+    } else {
+      // Fakes without removeItem: an unparseable value reads back as "no recovery".
+      store.setItem(PROJECTS_RECOVERY_KEY, "");
     }
   } catch {
     // Storage may be blocked; there is nothing else to clear.

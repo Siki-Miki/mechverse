@@ -1,0 +1,960 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-26T07:20:35.268Z",
+  "title": "Design System: MECHVERSE",
+  "extensions": {
+    "colorMeta": {
+      "action-blue": {
+        "role": "primary",
+        "displayName": "Action Blue",
+        "canonical": "#218de0",
+        "description": "Filled primary and hero button gradient start (#218de0 to #1766ba).",
+        "tonalRamp": [
+          "oklch(15% 0.039 247.7)",
+          "oklch(28% 0.078 247.7)",
+          "oklch(40% 0.116 247.7)",
+          "oklch(52% 0.143 247.7)",
+          "oklch(64% 0.147 247.7)",
+          "oklch(76% 0.132 247.7)",
+          "oklch(87% 0.093 247.7)",
+          "oklch(95% 0.047 247.7)"
+        ]
+      },
+      "action-blue-deep": {
+        "role": "primary",
+        "displayName": "Action Blue Deep",
+        "canonical": "#1766ba",
+        "description": "End stop of the primary button gradient.",
+        "tonalRamp": [
+          "oklch(15% 0.038 254.3)",
+          "oklch(28% 0.075 254.3)",
+          "oklch(40% 0.113 254.3)",
+          "oklch(52% 0.139 254.3)",
+          "oklch(64% 0.143 254.3)",
+          "oklch(76% 0.128 254.3)",
+          "oklch(87% 0.091 254.3)",
+          "oklch(95% 0.045 254.3)"
+        ]
+      },
+      "signal-blue": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "#36a5ff",
+        "description": "Active navigation rail and selected/live interface signal.",
+        "tonalRamp": [
+          "oklch(15% 0.041 247.7)",
+          "oklch(28% 0.082 247.7)",
+          "oklch(40% 0.123 247.7)",
+          "oklch(52% 0.151 247.7)",
+          "oklch(64% 0.156 247.7)",
+          "oklch(76% 0.139 247.7)",
+          "oklch(87% 0.098 247.7)",
+          "oklch(95% 0.049 247.7)"
+        ]
+      },
+      "arc-blue": {
+        "role": "primary",
+        "displayName": "Arc Blue",
+        "canonical": "#5bb8ff",
+        "description": "Default force vector color and light-blue readout accent.",
+        "tonalRamp": [
+          "oklch(15% 0.034 244.1)",
+          "oklch(28% 0.068 244.1)",
+          "oklch(40% 0.102 244.1)",
+          "oklch(52% 0.125 244.1)",
+          "oklch(64% 0.129 244.1)",
+          "oklch(76% 0.115 244.1)",
+          "oklch(87% 0.081 244.1)",
+          "oklch(95% 0.041 244.1)"
+        ]
+      },
+      "sky-blue": {
+        "role": "primary",
+        "displayName": "Sky Blue",
+        "canonical": "#59b5ff",
+        "description": "Eyebrows, section kickers and callout accents.",
+        "tonalRamp": [
+          "oklch(15% 0.035 245.5)",
+          "oklch(28% 0.069 245.5)",
+          "oklch(40% 0.104 245.5)",
+          "oklch(52% 0.127 245.5)",
+          "oklch(64% 0.132 245.5)",
+          "oklch(76% 0.118 245.5)",
+          "oklch(87% 0.083 245.5)",
+          "oklch(95% 0.042 245.5)"
+        ]
+      },
+      "focus-blue": {
+        "role": "primary",
+        "displayName": "Focus Blue",
+        "canonical": "#4aa6ee",
+        "description": "2px focus-visible outline on declared controls.",
+        "tonalRamp": [
+          "oklch(15% 0.034 245.3)",
+          "oklch(28% 0.069 245.3)",
+          "oklch(40% 0.103 245.3)",
+          "oklch(52% 0.126 245.3)",
+          "oklch(64% 0.130 245.3)",
+          "oklch(76% 0.117 245.3)",
+          "oklch(87% 0.082 245.3)",
+          "oklch(95% 0.041 245.3)"
+        ]
+      },
+      "active-surface": {
+        "role": "primary",
+        "displayName": "Active Surface",
+        "canonical": "#142c46",
+        "description": "Background of the active navigation item.",
+        "tonalRamp": [
+          "oklch(15% 0.014 252.0)",
+          "oklch(28% 0.028 252.0)",
+          "oklch(40% 0.042 252.0)",
+          "oklch(52% 0.052 252.0)",
+          "oklch(64% 0.054 252.0)",
+          "oklch(76% 0.048 252.0)",
+          "oklch(87% 0.034 252.0)",
+          "oklch(95% 0.017 252.0)"
+        ]
+      },
+      "active-blue": {
+        "role": "primary",
+        "displayName": "Active Blue",
+        "canonical": "#72bdff",
+        "description": "Text color of the active navigation item.",
+        "tonalRamp": [
+          "oklch(15% 0.030 246.7)",
+          "oklch(28% 0.061 246.7)",
+          "oklch(40% 0.091 246.7)",
+          "oklch(52% 0.111 246.7)",
+          "oklch(64% 0.115 246.7)",
+          "oklch(76% 0.103 246.7)",
+          "oklch(87% 0.073 246.7)",
+          "oklch(95% 0.036 246.7)"
+        ]
+      },
+      "toggle-active": {
+        "role": "primary",
+        "displayName": "Toggle Active",
+        "canonical": "#1b3a57",
+        "description": "Background of the selected segmented option.",
+        "tonalRamp": [
+          "oklch(15% 0.016 248.8)",
+          "oklch(28% 0.032 248.8)",
+          "oklch(40% 0.047 248.8)",
+          "oklch(52% 0.058 248.8)",
+          "oklch(64% 0.060 248.8)",
+          "oklch(76% 0.054 248.8)",
+          "oklch(87% 0.038 248.8)",
+          "oklch(95% 0.019 248.8)"
+        ]
+      },
+      "toggle-active-border": {
+        "role": "primary",
+        "displayName": "Toggle Active Border",
+        "canonical": "#2c5c86",
+        "description": "Inset 1px ring on the selected segmented option.",
+        "tonalRamp": [
+          "oklch(15% 0.022 247.4)",
+          "oklch(28% 0.043 247.4)",
+          "oklch(40% 0.065 247.4)",
+          "oklch(52% 0.079 247.4)",
+          "oklch(64% 0.082 247.4)",
+          "oklch(76% 0.073 247.4)",
+          "oklch(87% 0.052 247.4)",
+          "oklch(95% 0.026 247.4)"
+        ]
+      },
+      "toggle-active-text": {
+        "role": "primary",
+        "displayName": "Toggle Active Text",
+        "canonical": "#8fd0ff",
+        "description": "Text color of the selected segmented option.",
+        "tonalRamp": [
+          "oklch(15% 0.023 240.7)",
+          "oklch(28% 0.047 240.7)",
+          "oklch(40% 0.070 240.7)",
+          "oklch(52% 0.086 240.7)",
+          "oklch(64% 0.089 240.7)",
+          "oklch(76% 0.080 240.7)",
+          "oklch(87% 0.056 240.7)",
+          "oklch(95% 0.028 240.7)"
+        ]
+      },
+      "lab-ink": {
+        "role": "neutral",
+        "displayName": "Lab Ink",
+        "canonical": "#090d14",
+        "description": "Root and app-shell ground, and the browser theme-color.",
+        "tonalRamp": [
+          "oklch(15% 0.004 261.3)",
+          "oklch(28% 0.008 261.3)",
+          "oklch(40% 0.012 261.3)",
+          "oklch(52% 0.015 261.3)",
+          "oklch(64% 0.016 261.3)",
+          "oklch(76% 0.014 261.3)",
+          "oklch(87% 0.010 261.3)",
+          "oklch(95% 0.005 261.3)"
+        ]
+      },
+      "sidebar-ink": {
+        "role": "neutral",
+        "displayName": "Sidebar Slate",
+        "canonical": "#0d131d",
+        "description": "Fixed sidebar background.",
+        "tonalRamp": [
+          "oklch(15% 0.006 260.4)",
+          "oklch(28% 0.011 260.4)",
+          "oklch(40% 0.017 260.4)",
+          "oklch(52% 0.021 260.4)",
+          "oklch(64% 0.021 260.4)",
+          "oklch(76% 0.019 260.4)",
+          "oklch(87% 0.014 260.4)",
+          "oklch(95% 0.007 260.4)"
+        ]
+      },
+      "topbar-ink": {
+        "role": "neutral",
+        "displayName": "Topbar Ink",
+        "canonical": "#0b111a",
+        "description": "Fixed topbar background.",
+        "tonalRamp": [
+          "oklch(15% 0.005 258.3)",
+          "oklch(28% 0.011 258.3)",
+          "oklch(40% 0.016 258.3)",
+          "oklch(52% 0.019 258.3)",
+          "oklch(64% 0.020 258.3)",
+          "oklch(76% 0.018 258.3)",
+          "oklch(87% 0.013 258.3)",
+          "oklch(95% 0.006 258.3)"
+        ]
+      },
+      "panel-ink": {
+        "role": "neutral",
+        "displayName": "Night Panel",
+        "canonical": "#0e1621",
+        "description": "Shell cards, tables, settings cards and onboarding cards.",
+        "tonalRamp": [
+          "oklch(15% 0.006 256.5)",
+          "oklch(28% 0.013 256.5)",
+          "oklch(40% 0.019 256.5)",
+          "oklch(52% 0.023 256.5)",
+          "oklch(64% 0.024 256.5)",
+          "oklch(76% 0.022 256.5)",
+          "oklch(87% 0.015 256.5)",
+          "oklch(95% 0.008 256.5)"
+        ]
+      },
+      "raised-ink": {
+        "role": "neutral",
+        "displayName": "Raised Ink",
+        "canonical": "#111b28",
+        "description": "Outline buttons, select fields, table headers and method blocks.",
+        "tonalRamp": [
+          "oklch(15% 0.007 255.3)",
+          "oklch(28% 0.015 255.3)",
+          "oklch(40% 0.022 255.3)",
+          "oklch(52% 0.027 255.3)",
+          "oklch(64% 0.028 255.3)",
+          "oklch(76% 0.025 255.3)",
+          "oklch(87% 0.018 255.3)",
+          "oklch(95% 0.009 255.3)"
+        ]
+      },
+      "panel-top": {
+        "role": "neutral",
+        "displayName": "Panel Gradient",
+        "canonical": "#0f1925",
+        "description": "Top stop of the MechLab panel gradient (#0f1925 to #0d151f).",
+        "tonalRamp": [
+          "oklch(15% 0.007 253.5)",
+          "oklch(28% 0.014 253.5)",
+          "oklch(40% 0.021 253.5)",
+          "oklch(52% 0.026 253.5)",
+          "oklch(64% 0.027 253.5)",
+          "oklch(76% 0.024 253.5)",
+          "oklch(87% 0.017 253.5)",
+          "oklch(95% 0.008 253.5)"
+        ]
+      },
+      "panel-head-top": {
+        "role": "neutral",
+        "displayName": "Panel Head Gradient",
+        "canonical": "#121d2c",
+        "description": "Top stop of the MechLab panel head gradient (#121d2c to #0f1824).",
+        "tonalRamp": [
+          "oklch(15% 0.008 256.3)",
+          "oklch(28% 0.017 256.3)",
+          "oklch(40% 0.025 256.3)",
+          "oklch(52% 0.031 256.3)",
+          "oklch(64% 0.032 256.3)",
+          "oklch(76% 0.028 256.3)",
+          "oklch(87% 0.020 256.3)",
+          "oklch(95% 0.010 256.3)"
+        ]
+      },
+      "well-ink": {
+        "role": "neutral",
+        "displayName": "Well Ink",
+        "canonical": "#0a121c",
+        "description": "Recessed inputs, segmented tracks, code blocks and stage base.",
+        "tonalRamp": [
+          "oklch(15% 0.006 254.4)",
+          "oklch(28% 0.012 254.4)",
+          "oklch(40% 0.018 254.4)",
+          "oklch(52% 0.022 254.4)",
+          "oklch(64% 0.023 254.4)",
+          "oklch(76% 0.020 254.4)",
+          "oklch(87% 0.014 254.4)",
+          "oklch(95% 0.007 254.4)"
+        ]
+      },
+      "stage-core": {
+        "role": "neutral",
+        "displayName": "Stage Core",
+        "canonical": "#0d1a29",
+        "description": "Top stop of the canvas stage radial gradient (#0d1a29 to #0a121c to #080e16).",
+        "tonalRamp": [
+          "oklch(15% 0.009 252.9)",
+          "oklch(28% 0.018 252.9)",
+          "oklch(40% 0.026 252.9)",
+          "oklch(52% 0.032 252.9)",
+          "oklch(64% 0.033 252.9)",
+          "oklch(76% 0.030 252.9)",
+          "oklch(87% 0.021 252.9)",
+          "oklch(95% 0.011 252.9)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline Border",
+        "canonical": "#202d3d",
+        "description": "1px borders on shell cards, tables and settings.",
+        "tonalRamp": [
+          "oklch(15% 0.009 254.0)",
+          "oklch(28% 0.017 254.0)",
+          "oklch(40% 0.026 254.0)",
+          "oklch(52% 0.032 254.0)",
+          "oklch(64% 0.033 254.0)",
+          "oklch(76% 0.029 254.0)",
+          "oklch(87% 0.021 254.0)",
+          "oklch(95% 0.010 254.0)"
+        ]
+      },
+      "panel-border": {
+        "role": "neutral",
+        "displayName": "Panel Border",
+        "canonical": "#202e3f",
+        "description": "1px border on MechLab instrument panels.",
+        "tonalRamp": [
+          "oklch(15% 0.009 253.7)",
+          "oklch(28% 0.018 253.7)",
+          "oklch(40% 0.027 253.7)",
+          "oklch(52% 0.034 253.7)",
+          "oklch(64% 0.035 253.7)",
+          "oklch(76% 0.031 253.7)",
+          "oklch(87% 0.022 253.7)",
+          "oklch(95% 0.011 253.7)"
+        ]
+      },
+      "input-border": {
+        "role": "neutral",
+        "displayName": "Input Border",
+        "canonical": "#27374b",
+        "description": "Resting 1px border on numeric inputs.",
+        "tonalRamp": [
+          "oklch(15% 0.010 254.4)",
+          "oklch(28% 0.021 254.4)",
+          "oklch(40% 0.031 254.4)",
+          "oklch(52% 0.038 254.4)",
+          "oklch(64% 0.039 254.4)",
+          "oklch(76% 0.035 254.4)",
+          "oklch(87% 0.025 254.4)",
+          "oklch(95% 0.012 254.4)"
+        ]
+      },
+      "strong-border": {
+        "role": "neutral",
+        "displayName": "Strong Border",
+        "canonical": "#2a394d",
+        "description": "Border on outline buttons and select fields.",
+        "tonalRamp": [
+          "oklch(15% 0.010 255.8)",
+          "oklch(28% 0.020 255.8)",
+          "oklch(40% 0.030 255.8)",
+          "oklch(52% 0.037 255.8)",
+          "oklch(64% 0.039 255.8)",
+          "oklch(76% 0.034 255.8)",
+          "oklch(87% 0.024 255.8)",
+          "oklch(95% 0.012 255.8)"
+        ]
+      },
+      "ink-50": {
+        "role": "neutral",
+        "displayName": "Ink 50",
+        "canonical": "#edf3fa",
+        "description": "Panel and card titles.",
+        "tonalRamp": [
+          "oklch(15% 0.003 252.1)",
+          "oklch(28% 0.006 252.1)",
+          "oklch(40% 0.009 252.1)",
+          "oklch(52% 0.010 252.1)",
+          "oklch(64% 0.011 252.1)",
+          "oklch(76% 0.010 252.1)",
+          "oklch(87% 0.007 252.1)",
+          "oklch(95% 0.003 252.1)"
+        ]
+      },
+      "ink-100": {
+        "role": "neutral",
+        "displayName": "Ink 100",
+        "canonical": "#e8edf5",
+        "description": "Primary body text.",
+        "tonalRamp": [
+          "oklch(15% 0.003 259.8)",
+          "oklch(28% 0.006 259.8)",
+          "oklch(40% 0.009 259.8)",
+          "oklch(52% 0.011 259.8)",
+          "oklch(64% 0.011 259.8)",
+          "oklch(76% 0.010 259.8)",
+          "oklch(87% 0.007 259.8)",
+          "oklch(95% 0.004 259.8)"
+        ]
+      },
+      "ink-200": {
+        "role": "neutral",
+        "displayName": "Ink 200",
+        "canonical": "#cfdbe9",
+        "description": "Select values and list rows.",
+        "tonalRamp": [
+          "oklch(15% 0.006 252.2)",
+          "oklch(28% 0.012 252.2)",
+          "oklch(40% 0.017 252.2)",
+          "oklch(52% 0.021 252.2)",
+          "oklch(64% 0.022 252.2)",
+          "oklch(76% 0.020 252.2)",
+          "oklch(87% 0.014 252.2)",
+          "oklch(95% 0.007 252.2)"
+        ]
+      },
+      "ink-300": {
+        "role": "neutral",
+        "displayName": "Ink 300",
+        "canonical": "#aab8ca",
+        "description": "Outline button text and settings rows.",
+        "tonalRamp": [
+          "oklch(15% 0.008 254.7)",
+          "oklch(28% 0.015 254.7)",
+          "oklch(40% 0.023 254.7)",
+          "oklch(52% 0.028 254.7)",
+          "oklch(64% 0.029 254.7)",
+          "oklch(76% 0.026 254.7)",
+          "oklch(87% 0.018 254.7)",
+          "oklch(95% 0.009 254.7)"
+        ]
+      },
+      "ink-400": {
+        "role": "neutral",
+        "displayName": "Ink 400",
+        "canonical": "#8998ab",
+        "description": "Muted copy and secondary metadata.",
+        "tonalRamp": [
+          "oklch(15% 0.008 254.4)",
+          "oklch(28% 0.017 254.4)",
+          "oklch(40% 0.025 254.4)",
+          "oklch(52% 0.030 254.4)",
+          "oklch(64% 0.031 254.4)",
+          "oklch(76% 0.028 254.4)",
+          "oklch(87% 0.020 254.4)",
+          "oklch(95% 0.010 254.4)"
+        ]
+      },
+      "ink-500": {
+        "role": "neutral",
+        "displayName": "Ink 500",
+        "canonical": "#66758a",
+        "description": "Tracked labels, hints and secondary metadata.",
+        "tonalRamp": [
+          "oklch(15% 0.009 256.8)",
+          "oklch(28% 0.019 256.8)",
+          "oklch(40% 0.028 256.8)",
+          "oklch(52% 0.034 256.8)",
+          "oklch(64% 0.035 256.8)",
+          "oklch(76% 0.032 256.8)",
+          "oklch(87% 0.022 256.8)",
+          "oklch(95% 0.011 256.8)"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "On Accent",
+        "canonical": "#ffffff",
+        "description": "Text on filled Action Blue buttons.",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(28% 0 0)",
+          "oklch(40% 0 0)",
+          "oklch(52% 0 0)",
+          "oklch(64% 0 0)",
+          "oklch(76% 0 0)",
+          "oklch(87% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "glass-ink": {
+        "role": "neutral",
+        "displayName": "Glass Ink",
+        "canonical": "#0a131ecc",
+        "description": "Translucent fill for canvas glass chips.",
+        "tonalRamp": [
+          "oklch(15% 0.007 254.0)",
+          "oklch(28% 0.013 254.0)",
+          "oklch(40% 0.020 254.0)",
+          "oklch(52% 0.024 254.0)",
+          "oklch(64% 0.025 254.0)",
+          "oklch(76% 0.022 254.0)",
+          "oklch(87% 0.016 254.0)",
+          "oklch(95% 0.008 254.0)"
+        ]
+      },
+      "glass-text": {
+        "role": "neutral",
+        "displayName": "Glass Text",
+        "canonical": "#d5e3f1",
+        "description": "Text color on glass canvas chips.",
+        "tonalRamp": [
+          "oklch(15% 0.006 248.1)",
+          "oklch(28% 0.012 248.1)",
+          "oklch(40% 0.018 248.1)",
+          "oklch(52% 0.022 248.1)",
+          "oklch(64% 0.023 248.1)",
+          "oklch(76% 0.021 248.1)",
+          "oklch(87% 0.015 248.1)",
+          "oklch(95% 0.007 248.1)"
+        ]
+      },
+      "verified-mint": {
+        "role": "status",
+        "displayName": "Verified Mint",
+        "canonical": "#8be7bb",
+        "description": "Good/pass text with #102e25 fill and #225a45 border.",
+        "tonalRamp": [
+          "oklch(15% 0.027 162.2)",
+          "oklch(28% 0.054 162.2)",
+          "oklch(40% 0.081 162.2)",
+          "oklch(52% 0.100 162.2)",
+          "oklch(64% 0.103 162.2)",
+          "oklch(76% 0.092 162.2)",
+          "oklch(87% 0.065 162.2)",
+          "oklch(95% 0.033 162.2)"
+        ]
+      },
+      "verified-dot": {
+        "role": "status",
+        "displayName": "Verified Live Dot",
+        "canonical": "#36d69a",
+        "description": "Solid live dot with a soft state glow.",
+        "tonalRamp": [
+          "oklch(15% 0.039 162.7)",
+          "oklch(28% 0.078 162.7)",
+          "oklch(40% 0.117 162.7)",
+          "oklch(52% 0.143 162.7)",
+          "oklch(64% 0.148 162.7)",
+          "oklch(76% 0.132 162.7)",
+          "oklch(87% 0.093 162.7)",
+          "oklch(95% 0.047 162.7)"
+        ]
+      },
+      "caution-amber": {
+        "role": "status",
+        "displayName": "Caution Amber",
+        "canonical": "#ffd48a",
+        "description": "Warning and indeterminate text with #32260f fill and #5c451d border.",
+        "tonalRamp": [
+          "oklch(15% 0.026 80.4)",
+          "oklch(28% 0.052 80.4)",
+          "oklch(40% 0.078 80.4)",
+          "oklch(52% 0.096 80.4)",
+          "oklch(64% 0.099 80.4)",
+          "oklch(76% 0.088 80.4)",
+          "oklch(87% 0.062 80.4)",
+          "oklch(95% 0.031 80.4)"
+        ]
+      },
+      "fault-rose": {
+        "role": "status",
+        "displayName": "Fault Rose",
+        "canonical": "#ff9eab",
+        "description": "Danger and fail text with #2c161b fill and #5a2a32 border.",
+        "tonalRamp": [
+          "oklch(15% 0.029 11.3)",
+          "oklch(28% 0.058 11.3)",
+          "oklch(40% 0.087 11.3)",
+          "oklch(52% 0.107 11.3)",
+          "oklch(64% 0.110 11.3)",
+          "oklch(76% 0.099 11.3)",
+          "oklch(87% 0.070 11.3)",
+          "oklch(95% 0.035 11.3)"
+        ]
+      },
+      "resultant-rose": {
+        "role": "use-color",
+        "displayName": "Resultant Rose",
+        "canonical": "#ff7f96",
+        "description": "Canvas resultants: dashed vectors, labels and the default chip dot.",
+        "tonalRamp": [
+          "oklch(15% 0.039 10.3)",
+          "oklch(28% 0.078 10.3)",
+          "oklch(40% 0.117 10.3)",
+          "oklch(52% 0.144 10.3)",
+          "oklch(64% 0.149 10.3)",
+          "oklch(76% 0.133 10.3)",
+          "oklch(87% 0.094 10.3)",
+          "oklch(95% 0.047 10.3)"
+        ]
+      },
+      "reaction-orange": {
+        "role": "use-color",
+        "displayName": "Reaction Orange",
+        "canonical": "#ff9f43",
+        "description": "Calculated support reactions: dashed arrows and labels.",
+        "tonalRamp": [
+          "oklch(15% 0.038 60.7)",
+          "oklch(28% 0.077 60.7)",
+          "oklch(40% 0.115 60.7)",
+          "oklch(52% 0.142 60.7)",
+          "oklch(64% 0.146 60.7)",
+          "oklch(76% 0.131 60.7)",
+          "oklch(87% 0.092 60.7)",
+          "oklch(95% 0.046 60.7)"
+        ]
+      },
+      "moment-gold": {
+        "role": "use-color",
+        "displayName": "Moment Gold",
+        "canonical": "#f6c453",
+        "description": "Applied free moments: arcs, labels and equilibrium moment chips.",
+        "tonalRamp": [
+          "oklch(15% 0.035 84.8)",
+          "oklch(28% 0.070 84.8)",
+          "oklch(40% 0.105 84.8)",
+          "oklch(52% 0.129 84.8)",
+          "oklch(64% 0.133 84.8)",
+          "oklch(76% 0.119 84.8)",
+          "oklch(87% 0.084 84.8)",
+          "oklch(95% 0.042 84.8)"
+        ]
+      },
+      "load-lime": {
+        "role": "use-color",
+        "displayName": "Load Lime",
+        "canonical": "#b7e36b",
+        "description": "Distributed loads and their equivalent-resultant cards.",
+        "tonalRamp": [
+          "oklch(15% 0.039 126.2)",
+          "oklch(28% 0.078 126.2)",
+          "oklch(40% 0.117 126.2)",
+          "oklch(52% 0.144 126.2)",
+          "oklch(64% 0.148 126.2)",
+          "oklch(76% 0.133 126.2)",
+          "oklch(87% 0.094 126.2)",
+          "oklch(95% 0.047 126.2)"
+        ]
+      },
+      "support-steel": {
+        "role": "use-color",
+        "displayName": "Support Steel",
+        "canonical": "#9db9d6",
+        "description": "Ideal-support symbols and labels.",
+        "tonalRamp": [
+          "oklch(15% 0.013 249.4)",
+          "oklch(28% 0.026 249.4)",
+          "oklch(40% 0.039 249.4)",
+          "oklch(52% 0.048 249.4)",
+          "oklch(64% 0.049 249.4)",
+          "oklch(76% 0.044 249.4)",
+          "oklch(87% 0.031 249.4)",
+          "oklch(95% 0.016 249.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Overview hero headline (33px, 700, line-height 1.12, tracking -1px); Result values echo it at 31px/730."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles: 30px/720/-0.8px on Overview, Projects and Settings; 25px in MechLab."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings 18px, modal and equilibrium hero titles 20px, panel headings 14px/660."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Muted paragraphs, hero copy, settings and project rows at 12-14px; dense MechLab copy at 9.5-11.5px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tracked uppercase eyebrows, section kickers, nav labels and brand subtitle (10.5-11px, tracking 1.5-1.55px)."
+      },
+      "micro-label": {
+        "displayName": "Micro-label",
+        "purpose": "MechLab instrument labels: badges, subheads, stat labels, table headers and chips (8-10px, tracking 0.4-1.3px)."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Formulas, equations (A·u = b) and method code at 8.5-9px on #0a121b."
+      }
+    },
+    "shadows": [
+      {
+        "name": "brand-mark",
+        "value": "0 5px 22px #147bd533",
+        "purpose": "Brand-mark tile in the sidebar."
+      },
+      {
+        "name": "primary-button",
+        "value": "0 5px 18px #147bd522",
+        "purpose": "Primary and hero buttons."
+      },
+      {
+        "name": "orbit-core",
+        "value": "0 0 45px #2c9be955, inset 0 0 20px #58baff22",
+        "purpose": "Hero illustration core."
+      },
+      {
+        "name": "modal",
+        "value": "0 20px 80px #0009",
+        "purpose": "Dialogs on the dimmed backdrop."
+      },
+      {
+        "name": "toast",
+        "value": "0 10px 30px #0006",
+        "purpose": "Bottom-corner status toast."
+      },
+      {
+        "name": "state-glow",
+        "value": "0 0 10px #36d69a88",
+        "purpose": "Live/verified dots; other states use their own color at 0 0 8-10px."
+      },
+      {
+        "name": "selected-vector",
+        "value": "drop-shadow(0 0 5px var(--force-color))",
+        "purpose": "Selected force shaft on the canvas."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fast",
+        "value": "0.12s",
+        "purpose": "Table row hover and small state changes."
+      },
+      {
+        "name": "base",
+        "value": "0.15s",
+        "purpose": "Inputs, icon actions and segmented toggles."
+      },
+      {
+        "name": "comfortable",
+        "value": "0.18s",
+        "purpose": "Navigation items and module cards."
+      },
+      {
+        "name": "drawer",
+        "value": "0.22s ease",
+        "purpose": "Mobile sidebar slide-in."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Disables all MechLab transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xl",
+        "value": "1340px"
+      },
+      {
+        "name": "lg",
+        "value": "1050px"
+      },
+      {
+        "name": "md",
+        "value": "900px"
+      },
+      {
+        "name": "sm",
+        "value": "760px"
+      },
+      {
+        "name": "xs",
+        "value": "520px"
+      },
+      {
+        "name": "2xs",
+        "value": "390px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action with the Action Blue 135° gradient, 7px radius and ambient shadow.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>New project</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #3199ed; background: linear-gradient(135deg, #218de0, #1766ba); color: #ffffff; border-radius: 7px; padding: 10px 14px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 13px; font-weight: 650; line-height: 1.2; box-shadow: 0 5px 18px #147bd522; cursor: pointer; transition: filter 0.15s ease; } .ds-btn-primary:hover { filter: brightness(1.12); } .ds-btn-primary:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-btn-primary:active { filter: brightness(0.96); } .ds-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action on Raised Ink with a Strong Border and 7px radius.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/></svg>Export JSON</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #2a394d; background: #111b28; color: #aab8ca; border-radius: 7px; padding: 8px 11px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 12px; font-weight: 400; line-height: 1.2; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; } .ds-btn-outline:hover { border-color: #4b83ad; color: #e4edf7; } .ds-btn-outline:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-btn-outline:active { background: #0c141e; border-color: #3d6d94; } .ds-btn-outline:disabled { opacity: 0.45; cursor: not-allowed; } .ds-btn-outline:disabled:hover { border-color: #2a394d; color: #aab8ca; }"
+    },
+    {
+      "name": "Numeric Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Recessed numeric field with tabular figures, an absolute affix and a 2px focus ring.",
+      "html": "<div class=\"ds-field\"><div class=\"ds-field-row\"><label class=\"ds-label\" for=\"ds-magnitude\">Magnitude</label><span class=\"ds-hint\">N or kN</span></div><div class=\"ds-input-affix\"><input id=\"ds-magnitude\" class=\"ds-input\" type=\"text\" inputmode=\"decimal\" value=\"120.5\" aria-describedby=\"ds-hint-line\" /><span class=\"ds-affix\">N</span></div><p id=\"ds-hint-line\" class=\"ds-hint-line\">Direction is measured counter-clockwise from +x.</p></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; width: 240px; max-width: 100%; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-label { font-size: 10px; font-weight: 600; color: #bccbdb; letter-spacing: 0.1px; } .ds-hint { font-size: 8.5px; color: #6c7f96; letter-spacing: 0.2px; white-space: nowrap; } .ds-input-affix { position: relative; display: flex; align-items: center; } .ds-input { width: 100%; box-sizing: border-box; background: #0a121c; border: 1px solid #27374b; border-radius: 7px; color: #eef4fa; font-family: inherit; font-size: 12px; font-weight: 550; padding: 8px 30px 8px 10px; outline: none; line-height: 1.35; transition: border-color 0.15s, box-shadow 0.15s; font-variant-numeric: tabular-nums; unicode-bidi: plaintext; } .ds-input::placeholder { color: #53667c; font-weight: 450; } .ds-input:hover { border-color: #35516d; } .ds-input:focus { border-color: #3e9ee4; box-shadow: 0 0 0 2px #3e9ee42e; } .ds-input:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-input:active { border-color: #3e9ee4; } .ds-input[aria-invalid=\"true\"] { border-color: #b4545f; box-shadow: 0 0 0 2px #b4545f22; } .ds-affix { position: absolute; right: 11px; font-size: 11px; color: #7b8fa6; pointer-events: none; } .ds-hint-line { margin: 0; font-size: 8.5px; line-height: 1.5; color: #6c7f96; }"
+    },
+    {
+      "name": "Select Field",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Example-system picker: 34px tall, Raised Ink fill, left icon and right chevron.",
+      "html": "<div class=\"ds-select-wrap\"><svg class=\"ds-select-icon\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg><select class=\"ds-select\" aria-label=\"Example system\"><option>Simply supported beam</option><option>Cantilever beam</option><option>Unstable beam</option></select><svg class=\"ds-select-chevron\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></div>",
+      "css": ".ds-select-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-select-icon { position: absolute; left: 10px; color: #6ea9d8; pointer-events: none; } .ds-select-chevron { position: absolute; right: 9px; color: #7c8da3; pointer-events: none; } .ds-select { appearance: none; -webkit-appearance: none; background: #111b28; border: 1px solid #2a394d; color: #cfdbe9; border-radius: 7px; padding: 0 30px 0 31px; height: 34px; font-family: inherit; font-size: 10.5px; font-weight: 550; cursor: pointer; outline: none; min-width: 200px; max-width: 100%; transition: border-color 0.15s; } .ds-select:hover { border-color: #3d6d94; } .ds-select:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-select:active { border-color: #3e9ee4; }"
+    },
+    {
+      "name": "Segmented Toggle",
+      "kind": "custom",
+      "description": "Unit, type and language toggle: recessed track with Signal Toggle active state.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Force magnitude unit\"><button class=\"ds-seg-option is-active\" type=\"button\" aria-pressed=\"true\">N</button><button class=\"ds-seg-option\" type=\"button\" aria-pressed=\"false\">kN</button></div>",
+      "css": ".ds-segmented { display: inline-flex; gap: 2px; padding: 2px; background: #0a121c; border: 1px solid #263549; border-radius: 6px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; direction: ltr; } .ds-seg-option { border: 0; background: transparent; color: #7f92a8; font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: 0.4px; padding: 3px 9px; border-radius: 4px; line-height: 1.2; cursor: pointer; transition: background 0.15s, color 0.15s; } .ds-seg-option:hover { color: #dbe7f3; } .ds-seg-option:active { background: #142c46; color: #dbe7f3; } .ds-seg-option:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-seg-option.is-active { background: #1b3a57; color: #8fd0ff; box-shadow: inset 0 0 0 1px #2c5c86; }"
+    },
+    {
+      "name": "Instrument Panel",
+      "kind": "card",
+      "refersTo": "instrument-panel",
+      "description": "MechLab instrument panel: 11px radius, hairline border, gradient head, LIVE and unit badges.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><div><div class=\"ds-panel-kicker\">FORCE SYSTEM</div><h3>Inputs</h3></div><div class=\"ds-panel-badges\"><span class=\"ds-badge is-live\"><span class=\"ds-badge-dot\"></span>LIVE</span><span class=\"ds-badge\">SI UNITS</span></div></header><div class=\"ds-panel-body\"><div class=\"ds-panel-row\"><span>F1 · 120.5 N · 36.87°</span><span class=\"ds-panel-swatch\"></span></div><div class=\"ds-panel-row is-selected\"><span>F2 · 80.0 N · 180.00°</span><span class=\"ds-panel-swatch is-mint\"></span></div></div></section>",
+      "css": ".ds-panel { background: linear-gradient(180deg, #0f1925 0%, #0d151f 100%); border: 1px solid #202e3f; border-radius: 11px; overflow: hidden; min-width: 0; width: 320px; max-width: 100%; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; color: #e8edf5; } .ds-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 15px 12px; border-bottom: 1px solid #1b2837; background: linear-gradient(180deg, #121d2c, #0f1824); } .ds-panel-kicker { color: #5cb4fb; font-size: 10.5px; font-weight: 800; letter-spacing: 1.55px; } .ds-panel-head h3 { margin: 5px 0 0; font-size: 14px; font-weight: 660; letter-spacing: -0.2px; color: #edf3fa; } .ds-panel-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; flex-shrink: 0; } .ds-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 8px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #8fa3ba; background: #131f2d; border: 1px solid #26374b; padding: 4px 7px; border-radius: 5px; white-space: nowrap; } .ds-badge.is-live { color: #82e2ff; border-color: #255272; background: #102435; } .ds-badge-dot { width: 5px; height: 5px; border-radius: 50%; background: #56d6a2; box-shadow: 0 0 8px #56d6a2; } .ds-panel-body { display: flex; flex-direction: column; gap: 5px; padding: 12px 13px; } .ds-panel-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #1e2c3d; background: #0c141e; border-radius: 8px; padding: 7px 9px; font-size: 10.5px; color: #cfdcea; font-variant-numeric: tabular-nums; transition: border-color 0.15s, background 0.15s; } .ds-panel-row:hover { border-color: #2c425b; background: #0f1925; } .ds-panel-row.is-selected { border-color: #31577a; background: linear-gradient(90deg, #132538, #0d1722 78%); box-shadow: inset 2px 0 0 #5bb8ff; } .ds-panel-swatch { width: 8px; height: 8px; border-radius: 2px; background: #5bb8ff; flex-shrink: 0; } .ds-panel-swatch.is-mint { background: #5ce0bd; }"
+    },
+    {
+      "name": "Result Readout Hero",
+      "kind": "card",
+      "description": "Result hero: radial navy gradient, 31px tabular value and status pill.",
+      "html": "<div class=\"ds-readout\"><div class=\"ds-readout-top\"><span class=\"ds-readout-label\">RESULTANT</span><span class=\"ds-readout-status\">RESULTANT</span></div><div class=\"ds-readout-value\">248.6<small>N</small></div><div class=\"ds-readout-sub\">at 36.87° from +x · M<sub>O</sub> = −112.4 N·m</div><p class=\"ds-readout-note\">Line of action passes 0.452 m from the origin.</p></div>",
+      "css": ".ds-readout { width: 320px; max-width: 100%; box-sizing: border-box; padding: 13px 14px 12px; border-radius: 10px; border: 1px solid #22364d; background: radial-gradient(120% 150% at 100% 0%, #173451 0%, #101d2d 52%, #0d1622 100%); color: #f4f9ff; overflow: hidden; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-readout-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .ds-readout-label { font-size: 8.5px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; color: #7fa5c8; } .ds-readout-status { display: inline-flex; align-items: center; gap: 5px; font-size: 8.5px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; padding: 3px 7px; border-radius: 999px; border: 1px solid #255a82; color: #8fd0ff; background: #11304a; white-space: nowrap; } .ds-readout-value { display: flex; align-items: baseline; gap: 6px; margin-top: 11px; font-size: 31px; font-weight: 730; letter-spacing: -1px; line-height: 1.05; color: #f4f9ff; font-variant-numeric: tabular-nums; } .ds-readout-value small { font-size: 12px; font-weight: 600; letter-spacing: 0.2px; color: #9eb9d4; } .ds-readout-sub { margin-top: 4px; font-size: 10px; color: #93aac2; font-variant-numeric: tabular-nums; } .ds-readout-note { margin: 9px 0 0; padding-top: 9px; border-top: 1px solid #ffffff12; font-size: 9.5px; line-height: 1.55; color: #8fa7c0; }"
+    },
+    {
+      "name": "Glass Canvas Chip",
+      "kind": "chip",
+      "refersTo": "canvas-chip-glass",
+      "description": "Canvas status chip: translucent ink over the stage with 7px backdrop blur and a glowing state dot.",
+      "html": "<div class=\"ds-glass-stage\"><div class=\"ds-glass-chip\" role=\"status\"><span class=\"ds-glass-dot\"></span><span class=\"ds-glass-text\">ΣF = 248.6 N · ΣM<sub>O</sub> = −112.4 N·m</span></div></div>",
+      "css": ".ds-glass-stage { box-sizing: border-box; display: flex; align-items: center; min-height: 92px; padding: 14px; border: 1px solid #202e3f; border-radius: 11px; background: radial-gradient(120% 90% at 50% 40%, #0d1a29 0%, #0a121c 62%, #080e16 100%); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-glass-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 6px 10px; border-radius: 7px; background: #0a131ecc; border: 1px solid #24374d; color: #d5e3f1; font-size: 10px; font-weight: 600; letter-spacing: 0.1px; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; overflow: hidden; } .ds-glass-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-glass-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff7f96; box-shadow: 0 0 8px #ff7f96; flex-shrink: 0; } .ds-glass-chip.is-zero .ds-glass-dot { background: #56d6a2; box-shadow: 0 0 8px #56d6a2; } .ds-glass-chip.is-warn .ds-glass-dot { background: #f6c453; box-shadow: 0 0 8px #f6c453; }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Sidebar navigation: 8px radius, 12px icon gap and the Signal Blue active inset bar.",
+      "html": "<nav class=\"ds-sidebar\" aria-label=\"Workspace\"><div class=\"ds-nav-label\">WORKSPACE</div><button class=\"ds-nav-item is-active\" type=\"button\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>Overview</button><button class=\"ds-nav-item\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/></svg>My Projects<span class=\"ds-nav-count\">3</span></button></nav>",
+      "css": ".ds-sidebar { box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; width: 254px; max-width: 100%; padding: 16px; background: #0d131d; border: 1px solid #1c2736; border-radius: 11px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-nav-label { font-size: 10.5px; font-weight: 750; letter-spacing: 1.5px; color: #66758a; padding: 0 10px 10px; } .ds-nav-item { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; color: #91a0b4; padding: 10px; border-radius: 8px; text-align: left; font-family: inherit; font-size: 14px; font-weight: 400; cursor: pointer; transition: background 0.18s, color 0.18s; } .ds-nav-item:hover { background: #152235; color: #e5edf8; } .ds-nav-item:active { background: #102338; color: #e5edf8; } .ds-nav-item:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-nav-item.is-active { background: #142c46; color: #72bdff; box-shadow: inset 2px 0 #36a5ff; } .ds-nav-count { margin-left: auto; background: #24374d; padding: 2px 7px; border-radius: 5px; font-size: 11px; line-height: 1.3; }"
+    },
+    {
+      "name": "Modal Dialog",
+      "kind": "custom",
+      "description": "Dialog on #101a27 with a 13px radius, blurred scrim backdrop and 0 20px 80px ambient shadow.",
+      "html": "<div class=\"ds-modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ds-modal-title\"><div class=\"ds-modal-head\"><div><div class=\"ds-modal-kicker\">NEW PROJECT</div><h3 id=\"ds-modal-title\">Create project</h3></div><button class=\"ds-modal-close\" type=\"button\" aria-label=\"Close\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div><label class=\"ds-modal-label\" for=\"ds-modal-name\">Project name</label><input id=\"ds-modal-name\" class=\"ds-modal-input\" type=\"text\" value=\"Simply Supported Beam\" /><p class=\"ds-modal-note\">Projects are stored locally in this browser.</p><div class=\"ds-modal-actions\"><button class=\"ds-modal-cancel\" type=\"button\">Cancel</button><button class=\"ds-modal-submit\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Create project</button></div></div>",
+      "css": ".ds-modal { box-sizing: border-box; width: min(440px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; border: 1px solid #2b3c52; background: #101a27; border-radius: 13px; padding: 22px; box-shadow: 0 20px 80px #0009; color: #e8edf5; color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 22px; } .ds-modal-kicker { color: #59b5ff; font-size: 11px; font-weight: 800; letter-spacing: 1.55px; } .ds-modal-head h3 { margin: 6px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; color: #edf3fa; } .ds-modal-close { border: 0; background: transparent; color: #8998ab; padding: 7px; border-radius: 7px; display: grid; place-items: center; cursor: pointer; transition: background 0.15s, color 0.15s; } .ds-modal-close:hover { background: #1b2939; color: #e6edf7; } .ds-modal-close:active { background: #142c46; color: #e6edf7; } .ds-modal-close:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-modal-label { display: block; font-size: 12px; color: #a8b7c9; margin-bottom: 8px; } .ds-modal-input { width: 100%; box-sizing: border-box; background: #0b121c; border: 1px solid #2b3b50; border-radius: 7px; padding: 11px; color: #eaf1f8; outline: none; font-family: inherit; font-size: 14px; transition: border-color 0.15s, box-shadow 0.15s; } .ds-modal-input:hover { border-color: #35516d; } .ds-modal-input:focus { border-color: #3e9ee4; box-shadow: 0 0 0 2px #3e9ee42e; } .ds-modal-input:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-modal-input:active { border-color: #3e9ee4; } .ds-modal-note { font-size: 11.5px; color: #74869c; margin: 8px 0 0; line-height: 1.5; } .ds-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 23px; } .ds-modal-cancel { border: 1px solid #2a394d; background: #111b28; color: #aab8ca; border-radius: 7px; padding: 8px 11px; font-family: inherit; font-size: 12px; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; } .ds-modal-cancel:hover { border-color: #4b83ad; color: #e4edf7; } .ds-modal-cancel:active { background: #0c141e; border-color: #3d6d94; } .ds-modal-cancel:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; } .ds-modal-submit { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #3199ed; background: linear-gradient(135deg, #218de0, #1766ba); color: #ffffff; border-radius: 7px; padding: 10px 14px; font-family: inherit; font-size: 13px; font-weight: 650; box-shadow: 0 5px 18px #147bd522; cursor: pointer; transition: filter 0.15s ease; } .ds-modal-submit:hover { filter: brightness(1.12); } .ds-modal-submit:active { filter: brightness(0.96); } .ds-modal-submit:focus-visible { outline: 2px solid #4aa6ee; outline-offset: 1px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night-Lab Workbench",
+    "overview": "MECHVERSE is a night-lab workbench run with mission-control clarity: a deep-ink drafting surface where forces, supports and reactions sit on an annotated grid, flanked by luminous instrument readouts that report the state of the system without decoration. The mood is sharp, kinetic and technical — glowing status lights, high-contrast numbers and live verification checks make the workspace feel like working instrumentation rather than a textbook exercise or a marketing page.\n\nThe visual philosophy is legible first: confidence comes from exact numbers, honest states and visible verification, not ornament. Depth is layered with ambient shadows, and the chrome reads like a glass cockpit — translucent ink overlays float over the canvas while the instrument panels around it stay crisp, bordered and compact. Confirmed rejections: flat textbook blandness and soft pastel SaaS styling; no light-mode dashboards, pastel gradients or glossy consumer-app gloss.",
+    "keyCharacteristics": [
+      "Deep ink and navy surfaces (`#090d14`, `#0d131d`, `#0e1621`) separated by hairline borders (`#202d3d`, `#202e3f`) and thin top-to-bottom panel gradients.",
+      "One signal-blue action family (`#218de0` → `#1766ba`, `#36a5ff`) for action, selection, focus and live state; status tones and canvas use-colors carry meaning only.",
+      "Dual-scale typography: 25–33px tight-tracked page headings over 8–10.5px tracked uppercase instrument micro-labels.",
+      "Glass-cockpit overlays: translucent ink chips over the canvas (`#0a131ecc`, `backdrop-filter: blur(7px)`) and blurred modal scrims.",
+      "Ambient shadows and luminous glow reserved for floating layers, live/verified dots and selected vectors.",
+      "Bilingual by construction: Arabic (RTL) mirrors the shell and resets all positive tracking to 0; the canvas stays LTR and numeric."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Blue Rule",
+        "body": "Blue is the interface's own voice — action, selection, focus, live state — while status tones and canvas use-colors are never used as decoration; if a surface is blue, the user can click it, focus it or read it as live.",
+        "section": "colors"
+      },
+      {
+        "name": "The Use-Color Rule",
+        "body": "Every mechanical quantity owns one fixed color family everywhere it appears (canvas, list, table, readout): forces from the 8-slot palette, distributed loads lime, resultants rose, reactions orange, applied moments gold, supports steel. Never assign these colors to generic UI accents.",
+        "section": "colors"
+      },
+      {
+        "name": "The Honest State Rule",
+        "body": "Mint, amber and rose appear only to report an actual verification state (verified/pass, warning/indeterminate, fault/unphysical); idle or unknown states stay neutral slate, and no state is signalled by color alone — every colored state carries a label or icon.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-Scale Rule",
+        "body": "Typography lives on two poles — expressive page headings at 25–33px with tight negative tracking, and dense instrument micro-type at 8–10.5px; MechLab panel content stays in the 8–14px band, and only hero readouts may rise to 20–31px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Cursive Tracking Rule",
+        "body": "Positive letter-spacing belongs to Latin uppercase micro-labels only. Under `html[dir=\"rtl\"]` every tracked label, heading and data string resets `letter-spacing` to `0`, because tracking breaks Arabic cursive joining; Latin and numeric technical strings keep LTR isolation.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number that can change — inputs, readout values, table cells, ticks, coordinates and chips — sets `font-variant-numeric: tabular-nums` so digits do not jitter as the canvas updates.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glow-Means-State Rule",
+        "body": "Luminous glow is never decorative: it appears only on live/verified dots, selected vectors and the brand mark. If an element glows, it is live, selected or the brand.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ambient-First Rule",
+        "body": "Elevation uses soft ambient shadows and tonal layering, never hard structural drop shadows or bevels; the deepest shadow in the system belongs to the modal (`0 20px 80px #0009`) and the toast (`0 10px 30px #0006`).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** anchor every screen on Lab Ink (`#090d14`) with Night Panel (`#0e1621`) or the Panel Gradient (`#0f1925 → #0d151f`) and a 1px hairline border (`#202d3d` / `#202e3f`).",
+      "**Do** keep one filled primary action per view using the Action Blue gradient (`#218de0 → #1766ba`, border `#3199ed`, radius `7px`); everything secondary is an outline button (`#111b28`, border `#2a394d`, text `#aab8ca`).",
+      "**Do** use the exact entity colors for mechanical quantities — forces from `FORCE_COLORS` starting at `#5bb8ff`, distributed loads `#b7e36b`, resultants `#ff7f96`, reactions `#ff9f43`, applied moments `#f6c453`, supports `#9db9d6`.",
+      "**Do** pair every state color with a label or icon (`is-good`, `is-warn`, `is-danger`, `is-idle`) and render numbers with `font-variant-numeric: tabular-nums`.",
+      "**Do** keep MechLab type dense (`8–14px`) with uppercase, tracked micro-labels (`0.4–1.55px`) in Latin, and reset `letter-spacing` to `0` under `html[dir=\"rtl\"]`.",
+      "**Do** use glass overlays only where something floats over the canvas or the page: `#0a131ecc` + `blur(7px)` for canvas chips, `#0a131eb3` + `blur(6px)` for the coordinate readout, `#02060bc9` + `blur(5px)` for modal scrims.",
+      "**Do** keep elevation ambient and layered: tonal steps and hairline borders first, soft ambient shadows (`0 5px 18px #147bd522`, `0 20px 80px #0009`, `0 10px 30px #0006`) for lifted and floating elements, and luminous glow only on live dots, selected vectors and the brand mark.",
+      "**Do** mirror RTL layout deliberately: sidebar on the right (`inset: 0 0 0 auto`), flipped borders and margins, swapped icon sides, mirrored inset bars, and keep the SVG canvas `direction: ltr`.",
+      "**Do** keep transitions short (`0.12–0.22s`) and honour `prefers-reduced-motion: reduce` (MechLab transitions off) and coarse-pointer sizing (`16px` inputs, `34px` icon actions)."
+    ],
+    "donts": [
+      "**Don't** introduce light grounds, pastel gradients or soft pastel SaaS styling — the confirmed anti-reference — and avoid flat textbook blandness by keeping the instrument readouts and verification states visible.",
+      "**Don't** use signal, status or entity colors as decoration: no rose, orange, lime or mint accents on neutral chrome, and no blue text that is not action, selection, focus or live state.",
+      "**Don't** put glow on static or unverified elements; idle and unknown states stay neutral slate (`#9aacc0` on `#141f2c`).",
+      "**Don't** use hard structural drop shadows, bevels, or `backdrop-filter` on opaque panels — glass is only for floating canvas overlays and the modal scrim.",
+      "**Don't** use radii outside `4–13px` on cards, panels and controls (only status pills and dots `999px`, the orbit core `22px` and the placeholder icon `17px`), and never use 0px square corners.",
+      "**Don't** apply positive `letter-spacing` to Arabic text or rely on tracking to separate Arabic labels; Latin and numeric technical strings keep their `dir=\"ltr\"` isolation.",
+      "**Don't** invent reactions or success styling for unstable, singular or indeterminate systems — neutral or danger styling holds, and verified mint appears only when verification passes.",
+      "**Don't** mix Tailwind utility classes, inline style tokens or a second token layer into the UI; visual rules stay as plain CSS classes in `src/styles.css` with per-entity CSS variables (`--force-color`, `--dl-color`, `--support-color`) fed from `src/features/mechlab/lib/palette.ts`."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "7748c0316537c4422de6e795d0e096e53ebbec28c644b1d9afc57d70f00d3e8b"
+  }
+}

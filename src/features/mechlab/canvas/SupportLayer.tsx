@@ -17,12 +17,13 @@ import {
   momentArcGeometry,
   worldToScreen,
   type ArrowGeometry,
-  type CanvasSize,
   type CanvasView,
+  type MomentArcGeometry,
   type Point,
 } from "./canvasMath";
 
 const RAD = Math.PI / 180;
+export const REACTION_MOMENT_ARC_RADIUS = 19;
 
 /** World-space direction (degrees CCW from +x) as a screen-space unit vector. */
 function screenUnit(angleDeg: number): Point {
@@ -70,7 +71,7 @@ interface SupportSymbolsProps {
   onSupportPointerDown: (event: ReactPointerEvent<SVGGElement>, supportId: string) => void;
 }
 
-interface SymbolGeometry {
+export interface SymbolGeometry {
   /** Ground hatch segments as "x1,y1 x2,y2" strings. */
   hatch: string[];
   triangle: string | null;
@@ -80,7 +81,7 @@ interface SymbolGeometry {
   label: { x: number; y: number; anchor: "start" | "middle" | "end" };
 }
 
-function supportGeometry(support: ResolvedSupport, point: Point): SymbolGeometry {
+export function supportGeometry(support: ResolvedSupport, point: Point): SymbolGeometry {
   if (support.type === "fixed") {
     const wallX = point.x - 1;
     const top = point.y - 22;
@@ -236,15 +237,6 @@ export function SupportSymbols({
               ))}
 
               <circle cx={geometry.hinge.x} cy={geometry.hinge.y} r={3.2} className="ml-support-hinge" />
-
-              <text
-                x={geometry.label.x}
-                y={geometry.label.y}
-                textAnchor={geometry.label.anchor}
-                className="ml-support-label"
-              >
-                {support.letter}
-              </text>
             </g>
 
             <circle
@@ -261,50 +253,56 @@ export function SupportSymbols({
   );
 }
 
-interface ReactionLabelLayout {
-  x: number;
-  y: number;
-  anchor: "start" | "end";
+export interface ReactionForceGeometry {
+  start: Point;
+  end: Point;
+  arrow: ArrowGeometry;
 }
 
-function reactionLabelPosition(
-  end: Point,
-  arrow: ArrowGeometry,
-  size: CanvasSize,
-): ReactionLabelLayout {
-  const { ux, uy } = arrow;
-  const margin = 66;
+/** Shared reaction-arrow geometry and skip rules for drawing and labels. */
+export function reactionForceGeometry(
+  origin: { x: number; y: number },
+  fx: number,
+  fy: number,
+  view: CanvasView,
+): ReactionForceGeometry | null {
+  if (!Number.isFinite(fx) || !Number.isFinite(fy)) return null;
+  if (Math.hypot(fx, fy) < 1e-6) return null;
+  const start = worldToScreen(view, origin.x, origin.y);
+  const end = worldToScreen(
+    view,
+    origin.x + fx / view.forceScale,
+    origin.y + fy / view.forceScale,
+  );
+  const arrow = arrowGeometry(start, end);
+  if (!arrow) return null;
+  return { start, end, arrow };
+}
 
-  if (Math.abs(ux) < 0.38) {
-    const flip = end.x > size.width - margin;
-    return {
-      x: end.x + (flip ? -8 : 8),
-      y: end.y + (uy < 0 ? -2 : 11),
-      anchor: flip ? "end" : "start",
-    };
+/** Shared fixed-support reaction moment arc and skip rules for drawing and labels. */
+export function reactionMomentArcGeometry(
+  reaction: SupportReaction,
+  view: CanvasView,
+): MomentArcGeometry | null {
+  if (
+    reaction.type !== "fixed" ||
+    reaction.momentZ === null ||
+    Math.abs(reaction.momentZ) <= 1e-6
+  ) {
+    return null;
   }
-
-  if (ux > 0) {
-    const flip = end.x > size.width - margin;
-    return {
-      x: end.x + (flip ? -8 : 8),
-      y: end.y + (uy < 0 ? -5 : -6),
-      anchor: flip ? "end" : "start",
-    };
-  }
-
-  const flip = end.x < margin;
-  return {
-    x: end.x + (flip ? 8 : -8),
-    y: end.y + (uy < 0 ? -5 : -6),
-    anchor: flip ? "start" : "end",
-  };
+  const point = worldToScreen(view, reaction.x, reaction.y);
+  return momentArcGeometry(
+    point.x,
+    point.y,
+    REACTION_MOMENT_ARC_RADIUS,
+    reaction.momentZ > 0,
+  );
 }
 
 interface ReactionLayerProps {
   reactions: readonly SupportReaction[] | null;
   view: CanvasView;
-  size: CanvasSize;
 }
 
 /**
@@ -312,27 +310,18 @@ interface ReactionLayerProps {
  * Drawn in a distinct orange/amber palette with dashed shafts and marked as
  * non-interactive so they never block load/support selection.
  */
-export function ReactionLayer({ reactions, view, size }: ReactionLayerProps) {
+export function ReactionLayer({ reactions, view }: ReactionLayerProps) {
   if (!reactions || reactions.length === 0) return null;
 
   const renderForceArrow = (
     key: string,
-    support: SupportReaction,
+    reaction: SupportReaction,
     fx: number,
     fy: number,
-    label: string,
   ) => {
-    if (!Number.isFinite(fx) || !Number.isFinite(fy)) return null;
-    if (Math.hypot(fx, fy) < 1e-6) return null;
-    const start = worldToScreen(view, support.x, support.y);
-    const end = worldToScreen(
-      view,
-      support.x + fx / view.forceScale,
-      support.y + fy / view.forceScale,
-    );
-    const arrow = arrowGeometry(start, end);
-    if (!arrow) return null;
-    const layout = reactionLabelPosition(end, arrow, size);
+    const geometry = reactionForceGeometry(reaction, fx, fy, view);
+    if (!geometry) return null;
+    const { start, arrow } = geometry;
     return (
       <g key={key} className="ml-reaction-arrow">
         <line
@@ -343,14 +332,6 @@ export function ReactionLayer({ reactions, view, size }: ReactionLayerProps) {
           className="ml-reaction-shaft"
         />
         <polygon points={arrow.headPoints} className="ml-reaction-head" />
-        <text
-          x={layout.x}
-          y={layout.y}
-          textAnchor={layout.anchor}
-          className="ml-reaction-label"
-        >
-          {label}
-        </text>
       </g>
     );
   };
@@ -359,14 +340,11 @@ export function ReactionLayer({ reactions, view, size }: ReactionLayerProps) {
     <g className="ml-reactions-layer" aria-hidden="true" pointerEvents="none">
       {reactions.flatMap((reaction) => {
         const items: ReactNode[] = [];
-        const prefix = reaction.letter;
 
         if (reaction.type === "roller") {
           const rx = reaction.rx ?? 0;
           const ry = reaction.ry ?? 0;
-          items.push(
-            renderForceArrow(`${reaction.supportId}:rn`, reaction, rx, ry, `${prefix}·Rn`),
-          );
+          items.push(renderForceArrow(`${reaction.supportId}:rn`, reaction, rx, ry));
         } else {
           items.push(
             renderForceArrow(
@@ -374,37 +352,22 @@ export function ReactionLayer({ reactions, view, size }: ReactionLayerProps) {
               reaction,
               reaction.rx ?? 0,
               0,
-              `${prefix}·Rx`,
             ),
             renderForceArrow(
               `${reaction.supportId}:ry`,
               reaction,
               0,
               reaction.ry ?? 0,
-              `${prefix}·Ry`,
             ),
           );
         }
 
-        if (
-          reaction.type === "fixed" &&
-          reaction.momentZ !== null &&
-          Math.abs(reaction.momentZ) > 1e-6
-        ) {
-          const point = worldToScreen(view, reaction.x, reaction.y);
-          const arc = momentArcGeometry(point.x, point.y, 19, reaction.momentZ > 0);
+        const arc = reactionMomentArcGeometry(reaction, view);
+        if (arc) {
           items.push(
             <g key={`${reaction.supportId}:mz`} className="ml-reaction-moment">
               <path d={arc.path} className="ml-reaction-moment-arc" />
               <polygon points={arc.headPoints} className="ml-reaction-moment-head" />
-              <text
-                x={arc.label.x}
-                y={arc.label.y}
-                textAnchor="middle"
-                className="ml-reaction-label"
-              >
-                {prefix}·Mz
-              </text>
             </g>,
           );
         }

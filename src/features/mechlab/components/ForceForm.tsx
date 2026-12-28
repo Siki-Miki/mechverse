@@ -81,8 +81,11 @@ export function ForceForm({
     pointLabel: `${formId}-point-label`,
   } as const;
 
-  const errorFor = (field: DraftField): string | undefined =>
-    touched[field] || attempted ? validation.errors[field] : undefined;
+  const errorFor = (field: DraftField): string | undefined => {
+    if (touched[field] || attempted) return validation.errors[field];
+    if (draft[field].trim() === "") return undefined;
+    return validation.errors[field];
+  };
 
   const handleChange = (field: DraftField, value: string) => {
     setDraft((previous) => ({ ...previous, [field]: value }));

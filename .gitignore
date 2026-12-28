@@ -12,6 +12,7 @@ build/
 
 # Local overrides
 *.local
+tasks.md
 
 # Logs
 *.log

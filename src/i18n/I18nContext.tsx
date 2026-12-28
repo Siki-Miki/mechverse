@@ -73,6 +73,11 @@ export function translate(language: Language, key: TranslationKey, vars?: Transl
   );
 }
 
+/** Picks a singular key only for exactly one item; every other count uses the plural key. */
+export function selectCountKey<T extends string>(count: number, one: T, other: T): T {
+  return count === 1 ? one : other;
+}
+
 export interface I18nContextValue {
   language: Language;
   direction: Direction;

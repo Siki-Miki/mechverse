@@ -34,6 +34,7 @@ import {
   sanitizeStoredMoments,
   sanitizeStoredSupports,
   sanitizeWorkspaceSnapshot,
+  restoreWorkspaceSnapshot,
   type MechLabWorkspaceSnapshot,
 } from "../lib/workspaceSnapshot";
 import { getEquilibriumPreset } from "../model/equilibriumPresets";
@@ -189,6 +190,8 @@ export interface MechLabWorkspaceState {
   cancelDistributedEdit: () => void;
   clearAll: () => void;
   loadPreset: (presetId: string) => LoadedPreset | null;
+  /** Replace the workspace content with a captured snapshot (Undo). */
+  restoreSnapshot: (snapshot: MechLabWorkspaceSnapshot) => boolean;
 }
 
 export function useMechLabWorkspace(
@@ -620,22 +623,31 @@ export function useMechLabWorkspace(
     endDistributedEdit();
   }, [endDistributedEdit, requestFit]);
 
+  // Shared bulk replacement: clear transient selection/editing state and refit
+  // whenever the whole workspace content is swapped (clear, example, restore).
+  const applyWorkspace = useCallback(
+    (next: InitialWorkspace) => {
+      editSnapshotRef.current = null;
+      supportSnapshotRef.current = null;
+      distributedSnapshotRef.current = null;
+      setForces(next.forces);
+      setSupports(next.supports);
+      setMoments(next.moments);
+      setDistributedLoads(next.distributedLoads);
+      setSelectedId(null);
+      setSelectedSupportId(null);
+      setSelectedDistributedId(null);
+      setEditingId(null);
+      setEditingSupportId(null);
+      setEditingDistributedId(null);
+      requestFit();
+    },
+    [requestFit],
+  );
+
   const clearAll = useCallback(() => {
-    editSnapshotRef.current = null;
-    supportSnapshotRef.current = null;
-    distributedSnapshotRef.current = null;
-    setForces([]);
-    setSupports([]);
-    setMoments([]);
-    setDistributedLoads([]);
-    setSelectedId(null);
-    setSelectedSupportId(null);
-    setSelectedDistributedId(null);
-    setEditingId(null);
-    setEditingSupportId(null);
-    setEditingDistributedId(null);
-    requestFit();
-  }, [requestFit]);
+    applyWorkspace({ forces: [], supports: [], moments: [], distributedLoads: [] });
+  }, [applyWorkspace]);
 
   const loadPreset = useCallback(
     (presetId: string): LoadedPreset | null => {
@@ -643,39 +655,46 @@ export function useMechLabWorkspace(
       const forcePreset = equilibriumPreset ? undefined : getPreset(presetId);
       if (!equilibriumPreset && !forcePreset) return null;
 
-      editSnapshotRef.current = null;
-      supportSnapshotRef.current = null;
-      distributedSnapshotRef.current = null;
-      setSelectedId(null);
-      setSelectedSupportId(null);
-      setSelectedDistributedId(null);
-      setEditingId(null);
-      setEditingSupportId(null);
-      setEditingDistributedId(null);
-
       if (equilibriumPreset) {
-        setForces(forcesFromSpecs(equilibriumPreset.forces));
-        setSupports(supportsFromSpecs(equilibriumPreset.supports));
-        setMoments(momentsFromSpecs(equilibriumPreset.moments));
-        setDistributedLoads([]);
-        requestFit();
+        applyWorkspace({
+          forces: forcesFromSpecs(equilibriumPreset.forces),
+          supports: supportsFromSpecs(equilibriumPreset.supports),
+          moments: momentsFromSpecs(equilibriumPreset.moments),
+          distributedLoads: [],
+        });
         return { id: equilibriumPreset.id, name: equilibriumPreset.name, kind: "equilibrium" };
       }
 
       if (forcePreset) {
         // Force-only examples reproduce the original MechLab behaviour and
         // therefore clear supports and applied moments.
-        setForces(forcesFromSpecs(forcePreset.forces));
-        setSupports([]);
-        setMoments([]);
-        setDistributedLoads([]);
-        requestFit();
+        applyWorkspace({
+          forces: forcesFromSpecs(forcePreset.forces),
+          supports: [],
+          moments: [],
+          distributedLoads: [],
+        });
         return { id: forcePreset.id, name: forcePreset.name, kind: "force" };
       }
 
       return null;
     },
-    [requestFit],
+    [applyWorkspace],
+  );
+
+  const restoreSnapshot = useCallback(
+    (snapshot: MechLabWorkspaceSnapshot): boolean => {
+      const restored = restoreWorkspaceSnapshot(snapshot);
+      if (!restored) return false;
+      applyWorkspace({
+        forces: restored.forces,
+        supports: restored.supports,
+        moments: restored.moments,
+        distributedLoads: restored.distributedLoads,
+      });
+      return true;
+    },
+    [applyWorkspace],
   );
 
   return {
@@ -719,5 +738,6 @@ export function useMechLabWorkspace(
     cancelDistributedEdit,
     clearAll,
     loadPreset,
+    restoreSnapshot,
   };
 }

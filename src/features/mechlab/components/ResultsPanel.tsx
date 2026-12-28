@@ -1,11 +1,7 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import { RotateCcw, RotateCw, Sigma } from "lucide-react";
 import { useI18n, type Translate } from "../../../i18n/I18nContext";
-import type {
-  AppliedMoment,
-  EquilibriumResult,
-  SupportInput,
-} from "../engine/equilibrium";
+import type { EquilibriumResult } from "../engine/equilibrium";
 import {
   fromNewtons,
   type ForceInput,
@@ -20,13 +16,10 @@ import {
 } from "../lib/format";
 import { distributedColorAt, forceColorAt } from "../lib/palette";
 import { DistributedResultsSection } from "./DistributedResultsSection";
-import { EquilibriumPanel } from "./EquilibriumPanel";
 import { bidiIsolate, IsolatedText, Ltr } from "./Ltr";
 
 interface ResultsPanelProps {
   forces: readonly ForceInput[];
-  supports: readonly SupportInput[];
-  moments: readonly AppliedMoment[];
   analysis: StaticsResult;
   equilibrium: EquilibriumResult;
   selectedId: string | null;
@@ -85,11 +78,9 @@ function formatCoupleMagnitude(coupleNm: number): string {
     : `${formatNumber(magnitude, 2)} N·m`;
 }
 
-/** Right workspace column: resultant summary, component tiles, per-force table, method and equilibrium results. */
+/** Resultant view: resultant summary, component tiles, per-force table and method. */
 export function ResultsPanel({
   forces,
-  supports,
-  moments,
   analysis,
   equilibrium,
   selectedId,
@@ -147,15 +138,14 @@ export function ResultsPanel({
   };
 
   return (
-    <div className="ml-results ml-results-stack">
-      <section className="ml-panel ml-results" aria-labelledby="ml-results-heading">
+    <section className="ml-panel ml-results" aria-labelledby="ml-results-heading">
         <header className="ml-panel-head">
           <div>
             <div className="section-kicker">
               <Sigma size={12} />
               {t("mechlab.results.kicker")}
             </div>
-            <h3 id="ml-results-heading">{t("mechlab.results.heading")}</h3>
+            <h2 id="ml-results-heading">{t("mechlab.results.heading")}</h2>
           </div>
           <span className="ml-badge">{t("mechlab.common.live")}</span>
         </header>
@@ -445,9 +435,6 @@ export function ResultsPanel({
             </p>
           </div>
         </details>
-      </section>
-
-      <EquilibriumPanel supports={supports} moments={moments} equilibrium={equilibrium} />
-    </div>
+    </section>
   );
 }
